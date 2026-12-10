@@ -110,21 +110,24 @@ function dodgeShot(mission,enemy,dt) {
   if(enemy.phase==='sidestep') {
     steer(enemy,enemy.shiftX,enemy.y-1.4,dt,7.9);
     if(enemy.phaseAge>=.59) {
-      mission.fan(enemy,aimAhead(p,.14),.19,3,9.1,'enemy','strike');
+      const mirror=enemy.type==='mirror';
+      mission.fan(enemy,aimAhead(p,mirror?.25:.14),mirror?.12:.19,mirror?4:3,mirror?10.3:9.1,'enemy','strike');
       enemy.timer=1.4;
       enter(enemy,'recover');
     }
   } else {
-    const targetX=enemy.phase==='recover'?enemy.shiftX+Math.sin(enemy.phaseAge*2.15)*1.15:enemy.originX;
+    const weave=enemy.type==='mirror'?Math.sin(enemy.clock*1.7)*1.36*enemy.drift:0;
+    const targetX=enemy.phase==='recover'?enemy.shiftX+Math.sin(enemy.phaseAge*2.15)*1.15:enemy.originX+weave;
     steer(enemy,clamp(targetX,-W+.6,W-.6),enemy.y-2.1,dt);
   }
 }
 
 function siegeVolley(mission,enemy,dt) {
+  const needle=enemy.type==='needle';
   if(enemy.phase==='entry') {
-    steer(enemy,enemy.side*3.3,7.05,dt);
+    steer(enemy,enemy.side*(needle?4.5:3.3),7.05,dt);
     if(enemy.y>8.1) return;
-    enemy.lock={...aimAhead(mission.player,.16),duration:.82};
+    enemy.lock={...aimAhead(mission.player,needle?.31:.16),duration:needle?.74:.82};
     enemy.vx=enemy.vy=0;
     enter(enemy,'lock');
   } else if(enemy.phase==='lock') {
@@ -137,9 +140,9 @@ function siegeVolley(mission,enemy,dt) {
   } else if(enemy.phase==='volley') {
     if(enemy.timer>0) return;
     const x=clamp(enemy.mark.x+enemy.side*(enemy.bursts-1)*1.8,-W+.3,W-.3);
-    mission.fan(enemy,{x,y:enemy.mark.y},.14,2,10.4,'enemy','strike');
+    mission.fan(enemy,{x:needle?enemy.mark.x:x,y:enemy.mark.y},needle?.068:.14,needle?3:2,needle?15:10.4,'enemy','strike');
     enemy.timer=.22;
-    if(++enemy.bursts===3) enter(enemy,'breakaway');
+    if(++enemy.bursts===(needle?1:3)) enter(enemy,'breakaway');
   } else {
     steer(enemy,enemy.side*(W+2.6),enemy.y-1.55,dt,4.6);
   }
@@ -156,8 +159,8 @@ export function moveEnemy(mission,enemy,drone,dt) {
   if(enemy.type==='flanker') flank(mission,enemy,dt);
   else if(enemy.type==='diver') dive(mission,enemy,dt);
   else if(enemy.type==='warden') shieldShip(mission,enemy,dt);
-  else if(enemy.type==='weaver') dodgeShot(mission,enemy,dt);
-  else if(enemy.type==='siege') siegeVolley(mission,enemy,dt);
+  else if(enemy.type==='weaver' || enemy.type==='mirror') dodgeShot(mission,enemy,dt);
+  else if(enemy.type==='siege' || enemy.type==='needle') siegeVolley(mission,enemy,dt);
   else if(enemy.type==='thief' && mission.supply?.state==='falling') {
     const drop=mission.supply;
     enemy.x=approach(x,drop.x,dt*enemy.speed);
@@ -175,7 +178,7 @@ export function moveEnemy(mission,enemy,drone,dt) {
       enemy.x=approach(x,clamp(target,-W+.35,W-.35),dt*5.4);
     } else if(enemy.type==='skimmer') {
       enemy.x=approach(x,enemy.originX+Math.sin(enemy.clock*1.15)*enemy.drift*1.6,dt*4.6);
-    } else if(enemy.type==='gunship' || enemy.type==='carrier') {
+    } else if(enemy.type==='gunship' || enemy.type==='carrier' || enemy.type==='bastion') {
       const target=clamp(enemy.originX+Math.sin(enemy.clock*.9)*1.5+mission.player.x*.34,-W+.85,W-.85);
       enemy.x=approach(x,target,dt*2.2);
     } else if(enemy.type==='raider') {

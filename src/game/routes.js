@@ -31,5 +31,21 @@ export const ROUTES={
       [52,'zipper',-1],[56,'siege',1],[61,'dive',1],[65,'wedge',-1],[68,'cross',1]
     ],
     terrain:[{at:0,art:5},{at:23,art:2},{at:42,art:5}]
+  },
+  canyon:{
+    name:'赤砂峡谷',bossName:'断崖要塞',bossFamily:'storm',skillStart:3,
+    rescueAt:22,rescueX:-4.6,supplyAt:46,supplyX:3.9,
+    airframes:['kite','scout','bulwark'],
+    waves:[[1.2,'line',1],[6,'cross',-1],[11,'needles',1],[16,'dive',-1],[22,'guard',1],
+      [28,'mirrors',-1],[34,'wedge',1],[40,'cross',-1],[46,'siege',1],[52,'bastions',-1],[58,'pincer',1]],
+    bossTime:62,terrain:[{at:0,art:6},{at:22,art:1},{at:40,art:6}]
+  },
+  basalt:{
+    name:'玄岩群岛',bossName:'黑潮堡垒',bossFamily:'ice',skillStart:1,
+    rescueAt:22,rescueX:4.2,supplyAt:44,supplyX:-3.85,
+    airframes:['shade','manta','bulwark'],
+    waves:[[1.2,'zipper',1],[6,'guard',1],[11,'mirrors',-1],[16,'weavers',1],[22,'needles',-1],
+      [28,'bastions',1],[34,'flank',-1],[40,'siege',1],[46,'guard',-1],[52,'dive',1],[58,'bastions',-1]],
+    bossTime:62,terrain:[{at:0,art:7},{at:26,art:3},{at:42,art:7}]
   }
 };

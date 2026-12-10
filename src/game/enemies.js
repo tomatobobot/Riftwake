@@ -7,9 +7,10 @@ import {earnExperience} from './flight-level.js';
 const {halfWidth:W,halfHeight:H}=FIELD;
 
 export function spawn(mission,type,x,y,drift=0) {
-  const spec=ENEMIES[type],tier=mission.stage-1;
-  const hp=Math.round(spec.hp*(1+tier*.16));
-  const enemy={...spec,hp,maxHp:hp,interval:spec.interval*(1-tier*.055),
+  const spec=ENEMIES[type],tier=Math.min(mission.stage-1,3);
+  const hp=Math.round(spec.hp*(mission.operation?.enemyArmor ?? 1+tier*.16));
+  const cadence=mission.operation?.cadence ?? 1-tier*.055;
+  const enemy={...spec,hp,maxHp:hp,interval:spec.interval*cadence,
     id:++mission.nextId,type,x,y,originX:x,drift,side:Math.sign(x || drift) || 1,clock:0,phase:'entry',phaseAge:0,passes:0,
     vx:0,vy:0,heading:Math.PI,timer:spec.first,bank:0,dead:false};
   mission.enemies.push(enemy);mission.spawned++;return enemy;
@@ -99,6 +100,18 @@ export function spawnWave(mission,kind,side) {
     mission.spawn('turret',-side*4.7,15.4);
     mission.spawn('carrier',side*1.8,13.5);
     mission.spawn('skimmer',-side*2.3,13,side);
+  } else if(kind==='needles') {
+    mission.spawn('needle',side*3.7,13);
+    mission.spawn('needle',-side*2.7,14.6);
+    for(let i=0;i<2;i++) mission.spawn('skimmer',side*(i-1)*1.6,14.1+i*.9);
+  } else if(kind==='mirrors') {
+    for(let i=0;i<4;i++) mission.spawn('mirror',(i%2===0?side:-side)*(2.4+i*.83),12.2+i*.86,side);
+  } else if(kind==='bastions') {
+    const escort=mission.spawn('warden',side*2,13.7);
+    const capital=mission.spawn('bastion',side*3.2,12.5);
+    capital.guard=escort;
+    mission.spawn('raider',-side*3.1,13.8,-side);
+    mission.spawn('skimmer',-side*5.4,12.6,side);
   } else {
     mission.spawn('gunship',side*3.5,13);
     [0,1,2].forEach(i=>mission.spawn('skimmer',side*(2.4-i*3.4),13.6+i*.73,-side));
@@ -131,15 +144,16 @@ export function updateEnemies(mission,dt) {
       e.dead=true;
       continue;
     }
-    const fires=e.type!=='flanker' && e.type!=='diver' && e.type!=='siege' && e.phase!=='sidestep';
+    const fires=e.interval>0 && e.phase!=='sidestep';
     if(fires && e.y<=H-.8 && e.timer<=0 && (mission.player.y<e.y-.65 || drone)) {
-      const heavy=e.type==='gunship' || e.type==='turret' || e.type==='carrier';
-      const count=heavy?5:e.type==='raider'?3:e.type==='interceptor'?2:1;
+      const heavy=e.type==='gunship' || e.type==='turret' || e.type==='carrier' || e.type==='bastion';
+      const count=heavy?5:e.type==='raider'?3:e.type==='interceptor' || e.type==='mirror'?2:1;
       mission.fan(e,drone || mission.player,heavy?.2:.14,count,heavy?7.3:8.8,drone?'hunter':'enemy');
-      if(e.type==='carrier' && !e.deployed && e.y>3.5) {
+      if((e.type==='carrier' || e.type==='bastion') && !e.deployed && e.y>3.5) {
         e.deployed=true;
-        mission.spawn('skimmer',e.x-1,e.y-.37,-1);
-        mission.spawn('skimmer',e.x+1,e.y-.37,1);
+        const type=e.type==='bastion'?'mirror':'skimmer';
+        mission.spawn(type,e.x-1,e.y-.37,-1);
+        mission.spawn(type,e.x+1,e.y-.37,1);
       }
       e.timer=e.interval;
     }

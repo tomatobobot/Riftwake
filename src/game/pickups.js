@@ -12,6 +12,8 @@ const SKILL_KILLS=[3,15,37,62];
 const SKILL_ORDER=['missile','counter','emp','wingmen','lance','phase'];
 const SKILL_START={storm:0,harbor:1,ice:2};
 const AIRFRAME_KILLS=[6,23,46];
+const EXPEDITION_SKILL_KILLS=[2,10,22,34];
+const EXPEDITION_AIRFRAME_KILLS=[5,17,31];
 const MODULE_KILL=30;
 const {halfWidth:W,halfHeight:H}=FIELD;
 const DROP_EDGE=W-.8;
@@ -38,13 +40,16 @@ function dropAtEnemy(mission,enemy,item,drift=0) {
 }
 
 export function dropPickup(mission,enemy) {
-  const skillDrop=SKILL_KILLS.indexOf(mission.kills);
+  const {operation}=mission;
+  const skillDrop=(operation?EXPEDITION_SKILL_KILLS:SKILL_KILLS).indexOf(mission.kills);
   if(skillDrop!==-1) {
-    const skillId=SKILL_ORDER[(skillDrop+SKILL_START[mission.routeId])%SKILL_ORDER.length];
+    const offset=SKILL_START[mission.routeId] ?? mission.route.skillStart ?? 0;
+    const skillId=operation?.skills[skillDrop] ?? SKILL_ORDER[(skillDrop+offset)%SKILL_ORDER.length];
     dropAtEnemy(mission,enemy,{kind:'skill',skillId});
     mission.setRadio(`${SKILLS[skillId].name} · 技能掉落`,2.15);
   }
-  const airframe=mission.route.airframes[AIRFRAME_KILLS.indexOf(mission.kills)];
+  const airframe=(operation?.airframes ?? mission.route.airframes)[
+    (operation?EXPEDITION_AIRFRAME_KILLS:AIRFRAME_KILLS).indexOf(mission.kills)];
   if(airframe) {
     dropAtEnemy(mission,enemy,{kind:'airframe',airframe});
     mission.setRadio(`${AIRCRAFT[airframe].name} · 战机改装掉落`,2.4);
@@ -55,7 +60,8 @@ export function dropPickup(mission,enemy) {
     const kind=ORDER[(sinceFirst/KILLS_PER_CONSUMABLE)%ORDER.length];
     dropAtEnemy(mission,enemy,{kind},enemy.id%2?.38:-.38);
   }
-  if(mission.kills!==MODULE_KILL) return;
+  const moduleKill=operation?21:MODULE_KILL;
+  if(mission.kills!==moduleKill || operation && mission.stage%5!==1) return;
   const p=mission.player;
   const late=mission.stage>=2,spacing=late?2.28:1.77,inset=spacing+.48;
   const x=clamp(p.x,-W+inset,W-inset),y=Math.min(p.y+5.3,H-.55);

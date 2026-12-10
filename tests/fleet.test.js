@@ -20,11 +20,11 @@ function keepRail(g) {
   }
 }
 
-test('nine playable craft and eleven enemy aircraft are available across the fleet',()=>{
+test('twelve playable craft and fourteen enemy aircraft are available across the fleet',()=>{
   const players=Object.keys(AIRCRAFT);
   const enemies=Object.keys(ENEMIES).filter(type=>type!=='turret');
-  assert.equal(players.length,9);
-  assert.equal(enemies.length,11);
+  assert.equal(players.length,12);
+  assert.equal(enemies.length,14);
   const g=create({});
   g.spawnWave('weavers',1);
   g.spawnWave('siege',-1);

@@ -48,7 +48,7 @@ export function updateWeapons(mission,dt) {
   const elapsed=dt/intervalScale;
   for(const [id,weapon] of ARSENAL) {
     const state=p.weapons[id];
-    state.cooldown-=elapsed*(weapon.pierce?p.railRate:1);
+    state.cooldown-=elapsed*(weapon.pierce?p.railRate:id==='spread'?p.spreadRate:1);
     if(state.burstLeft>0) {
       state.burstIn-=elapsed;
       if(state.burstIn<=0) {

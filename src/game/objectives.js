@@ -8,7 +8,7 @@ const H=FIELD.halfHeight;
 function updateJammer(mission,dock,dt) {
   if(mission.boss) return;
   if(!mission.jammer && mission.time>=mission.route.rescueAt) {
-    const hp=112+mission.stage*16;
+    const hp=mission.operation?Math.round(128*mission.operation.enemyArmor):112+mission.stage*16;
     mission.jammer={
       id:'jammer',x:dock.jammerX,y:8.3,radius:.95,hp,maxHp:hp,locked:true,dead:false,
       expiresAt:mission.time+dock.jammerWindow

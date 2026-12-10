@@ -85,5 +85,5 @@ test('reserve charges cannot activate an empty slot and the three routes cover a
     assert.equal(seen.size,4);
     for(const skill of seen) available.add(skill);
   }
-  assert.deepEqual(available,new Set(Object.keys(SKILLS)));
+  assert.deepEqual(available,new Set(['missile','counter','emp','wingmen','lance','phase']));
 });

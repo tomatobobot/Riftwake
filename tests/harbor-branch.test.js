@@ -78,7 +78,7 @@ test('harbor rescue requires close escort and carries repair into the next stage
   assert.equal(abandoned.rescue.state,'lost');
   assert.equal(abandoned.marks.rescue,false);
 
-  const campaign=new Campaign(blankProfile(),()=>0),mission=campaign.session;
+  const campaign=new Campaign(blankProfile(),()=>.2),mission=campaign.session;
   startDock(mission);
   followRescue(mission,198);
   assert.equal(mission.rescue.state,'saved');

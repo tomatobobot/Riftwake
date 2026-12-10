@@ -41,6 +41,10 @@ export function updateAutomaticSkill(mission) {
   if(!id || !left || cooldown>0 || p.phase) return;
   if(id==='phase') {
     if(Math.hypot(p.vx,p.vy)>.8 && incomingFire(mission,id)) mission.useSkill({x:p.vx,y:p.vy});
+  } else if(id==='repairDrone') {
+    if(p.hull<=p.maxHull-2) mission.useSkill();
+  } else if(id==='aegis') {
+    if(p.shield<=2 && incomingFire(mission,id)) mission.useSkill();
   } else if(id==='emp' || id==='counter') {
     if(incomingFire(mission,id)) mission.useSkill();
   } else if(attackOpportunity(mission,id)) {

@@ -1,0 +1,85 @@
+import {EXPEDITION_LENGTH} from './rules.js';
+import {ROUTES} from './routes.js';
+
+const CHAPTERS=[
+  {routes:['storm','harbor','ice'],waves:['line','cross','zipper','wedge','pincer','guard'],opening:'line'},
+  {routes:['storm','canyon','harbor'],waves:['cross','needles','line','dive','guard','pincer'],opening:'needles'},
+  {routes:['harbor','ice','basalt'],waves:['guard','mirrors','blockade','cross','weavers','dive'],opening:'mirrors'},
+  {routes:['canyon','basalt','storm'],waves:['needles','bastions','wedge','flank','line','mirrors'],opening:'bastions'},
+  {routes:['ice','canyon','harbor'],waves:['dive','pincer','needles','zipper','intercept','siege'],opening:'dive'},
+  {routes:['basalt','harbor','storm'],waves:['blockade','siege','guard','mirrors','bastions','cross'],opening:'blockade'},
+  {routes:['canyon','ice','basalt'],waves:['pincer','flank','needles','weavers','dive','bastions'],opening:'pincer'},
+  {routes:['storm','harbor','basalt'],waves:['guard','escort','bastions','mirrors','siege','intercept'],opening:'guard'},
+  {routes:['ice','basalt','canyon'],waves:['needles','mirrors','bastions','dive','pincer','siege'],opening:'siege'},
+  {routes:['canyon','basalt','harbor','ice','storm'],waves:['bastions','mirrors','needles','guard','flank','siege'],opening:'bastions'}
+];
+
+const TACTICS=[
+  ['emp','missile','counter','phase'],['arc','salvo','lance','missile'],
+  ['aegis','counter','arc','wingmen'],['repairDrone','salvo','missile','emp'],
+  ['phase','arc','aegis','lance'],['salvo','wingmen','repairDrone','counter'],
+  ['aegis','arc','phase','missile'],['repairDrone','counter','salvo','wingmen'],
+  ['arc','aegis','lance','repairDrone'],['salvo','arc','aegis','repairDrone']
+];
+
+function generator(seed) {
+  let state=seed>>>0;
+  return ()=>{
+    state=(state+0x6D2B79F5)|0;
+    let value=Math.imul(state^(state>>>15),state|1);
+    value^=value+Math.imul(value^(value>>>7),value|61);
+    return ((value^(value>>>14))>>>0)/4294967296;
+  };
+}
+
+const pick=(items,random)=>items[Math.floor(random()*items.length)];
+
+function routeFor(chapter,bag,last,random) {
+  if(!bag.length) bag.push(...chapter.routes);
+  const available=bag.filter(id=>id!==last);
+  const id=pick(available.length?available:bag,random);
+  bag.splice(bag.indexOf(id),1);
+  return id;
+}
+
+function stageRoute(route,chapter,index,step,bossTime,random) {
+  const sign=random()<.5?-1:1;
+  const count=8+Math.floor(index/3)+Number(step%3===1);
+  const spacing=(bossTime-3)/count;
+  let wavesLast;
+  const waves=Array.from({length:count},(_,i)=>{
+    const palette=chapter.waves.filter(kind=>kind!==wavesLast);
+    const kind=i===0 && step%2===0?chapter.opening:pick(palette,random);
+    wavesLast=kind;
+    return [i===0?1.1:1.3+i*spacing+(random()-.5)*.64,kind,(i%3===0?sign:-sign)];
+  });
+  const rescueX=(route.dock?1:sign)*Math.abs(route.rescueX);
+  const terrain=route.terrain.filter((_,i)=>i!==1 || step%4!==1)
+    .map(({at,art},i)=>({at:i===0?0:Number((at/route.bossTime*bossTime).toFixed(2)),art}));
+  return {...route,bossTime,waves,terrain,rescueX,supplyX:-Math.sign(rescueX)*Math.abs(route.supplyX),
+    rescueAt:Math.round(bossTime*(step%3===1?.29:.34)),supplyAt:Math.round(bossTime*(step%3===2?.53:.63))};
+}
+
+export function buildExpedition(seed) {
+  const random=generator(seed),stages=[];
+  let last;
+  for(const [chapterIndex,chapter] of CHAPTERS.entries()) {
+    const bag=[];
+    for(let step=0;step<10;step++) {
+      const stage=stages.length+1;
+      const routeId=routeFor(chapter,bag,last,random);
+      last=routeId;
+      const fortress=stage%10===0,apex=stage===EXPEDITION_LENGTH;
+      const bossTime=(fortress?37:26)+chapterIndex*1.15+(step%4)*1.8+Math.floor(random()*4);
+      const route=stageRoute(ROUTES[routeId],chapter,chapterIndex,step,bossTime,random);
+      const airframes=step%3===1?['kite',...route.airframes.slice(1)]:
+        step%3===2?[route.airframes[0],'shade','bulwark']:route.airframes;
+      const progress=(stage-1)/(EXPEDITION_LENGTH-1);
+      stages.push({stage,routeId,route,chapter:chapterIndex+1,fortress,apex,
+        enemyArmor:1+progress*.61+step*.014,cadence:1-progress*.23,
+        bossArmor:1+progress*.52+step*.013,pressure:chapterIndex===0?1:Math.min(4,1+Math.floor(chapterIndex/2)),
+        airframes,skills:TACTICS[chapterIndex].map((_,i)=>TACTICS[chapterIndex][(i+step)%4])});
+    }
+  }
+  return stages;
+}

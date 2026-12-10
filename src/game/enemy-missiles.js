@@ -42,7 +42,7 @@ export function updateEnemyMissiles(mission,dt) {
   if(mission.time<mission.nextEnemyMissileAt) return;
   const source=mission.enemies.find(enemy=>{
     if(enemy.dead || enemy.missileFired || enemy.phase!=='entry' ||
-      (enemy.type!=='carrier' && enemy.type!=='warden')) return false;
+      (enemy.type!=='carrier' && enemy.type!=='warden' && enemy.type!=='bastion')) return false;
     if(Math.abs(enemy.x)>W-.4 || enemy.y>H-1.1 || enemy.y<player.y+2.4) return false;
     const range=distance(enemy,player);
     return range>=6 && range<=16;

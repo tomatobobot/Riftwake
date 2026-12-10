@@ -2,7 +2,7 @@ import {FIELD, OVERDRIVE} from '../game/rules.js';
 import {AIRCRAFT, MAX_SHIELD, MODULES, SKILLS} from '../game/equipment.js';
 import {flightLevelProgress, MAX_FLIGHT_LEVEL} from '../game/flight-level.js';
 import {drawBeam, drawHitEffect, drawRailCharge, drawShield, drawVolley} from './battle-effects.js';
-import {drawCounter, drawLance, drawPhase} from './skill-effects.js';
+import {drawArc, drawCounter, drawLance, drawPhase} from './skill-effects.js';
 import {drawEnemySignals, drawMissileLock} from './enemy-signals.js';
 
 const FONT='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
@@ -212,7 +212,8 @@ export class FlightHud {
     for(const effect of game.effects) {
       if(effect.kind==='blast') continue;
       const position=this.world(effect.x,effect.y);
-      if(effect.kind==='lance') drawLance(c,effect,position,unit,reduced);
+      if(effect.kind==='arc') drawArc(this,effect,reduced);
+      else if(effect.kind==='lance') drawLance(c,effect,position,unit,reduced);
       else drawHitEffect(c,effect,position,unit,reduced);
     }
     for(const item of game.pickups) this.pickupLabel(item,player,unit);
@@ -247,7 +248,8 @@ export class FlightHud {
     const width=Math.min(this.w*.48,204),left=(this.w-width)/2;
     this.plate(left,70,width,26);
     const core=boss.parts[2],exposed=boss.final && boss.phase>1 && !core.locked;
-    const label=boss.final?(exposed?'深海堡垒 · 核心开放':boss.phase===1?'深海堡垒':'深海堡垒 · 装甲闭合'):name;
+    const fortress=boss.apex?'终极堡垒':'深海堡垒';
+    const label=boss.final?(exposed?`${fortress} · 核心开放`:boss.phase===1?fortress:`${fortress} · 装甲闭合`):name;
     this.text(label,this.w/2,80,{color:exposed?SHIELD:AMBER,size:10,align:'center'});
     const padding=8;
     if(boss.phase===1) {

@@ -49,8 +49,8 @@ export function startGame(root) {
     setScreen(screen,focus);
   }
 
-  function begin() {
-    state.campaign=new Campaign(profile);
+  function begin(saved=profile.expedition) {
+    state.campaign=new Campaign(profile,Math.random,saved);
     deploy(state.campaign.session);
   }
 
@@ -60,6 +60,8 @@ export function startGame(root) {
     aftermath=0;
     aftermathDuration=0;
     session.setRadio(session.route.name,2);
+    profile.expedition=state.campaign.save();
+    writeProfile(profile);
     display.resetBattle();
     setScreen('playing','stage');
     display.syncBattle();
@@ -76,6 +78,7 @@ export function startGame(root) {
       (remaining,effect)=>effect.kind==='blast' || effect.kind==='missileBlast'?Math.max(remaining,effect.age):remaining,0
     );
     recordRun(profile,state.session.report());
+    profile.expedition=state.campaign.save();
     writeProfile(profile);
     setScreen('results',resultsFocus());
   }
@@ -92,6 +95,7 @@ export function startGame(root) {
     if(state.screen==='error') return;
     switch(id) {
       case 'start': begin();break;
+      case 'new-expedition': begin(null);break;
       case 'next-stage': {
         const next=state.campaign?.advance();
         if(next) deploy(next);

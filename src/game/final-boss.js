@@ -15,8 +15,12 @@ function queueAttack(mission) {
   } else {
     const side=p.x>0?-1:1,first=clamp(p.x+side*2.7,-5.3,5.3);
     const direction=first>0?-1:1;
-    const gaps=Array.from({length:b.phase===3?3:2},(_,i)=>first+direction*i*2.65);
-    b.attack={kind:'wall',gaps,row:0,nextAt:b.age+1.08,clearAt:Infinity,width:2.65};
+    const ranks=b.phase===2?2:b.apex?4:3;
+    const gaps=Array.from({length:ranks},(_,i)=>{
+      const x=first+direction*i*(b.apex?2.34:2.65);
+      return Math.abs(x)>5.65?Math.sign(x)*(11.3-Math.abs(x)):x;
+    });
+    b.attack={kind:'wall',gaps,row:0,nextAt:b.age+1.08,clearAt:Infinity,width:b.apex?2.5:2.65};
     mission.setRadio('弹幕封锁 · 找缺口',1.35);
   }
   mission.audio.push(b.attack.kind==='sweep'?'bossCharge':'warning');
@@ -37,7 +41,7 @@ function cannons(mission) {
     if(b.age<fireAt && !part.dead) return;
     if(!part.dead) {
       part.firedAt=b.age;
-      mission.fan(part,aim,.145,7,10.9,'enemy','strike');
+      mission.fan(part,aim,.145,b.apex?9:7,b.apex?12:10.9,'enemy','strike');
       mission.audio.push('bossCannon');
     }
     b.volley=null;
@@ -84,7 +88,7 @@ export function updateFinalBoss(mission) {
       const x=lane*WALL_SPACING;
       if(Math.abs(x-gap)>=attack.width/2) mission.fire(x,b.y-1.25,Math.PI,10.7,'enemy',1,'strike');
     }
-    attack.nextAt+=.55;
+    attack.nextAt+=b.apex?.51:.55;
     mission.audio.push('bossCannon');
     if(attack.row===attack.gaps.length) attack.clearAt=b.age+.52;
   }

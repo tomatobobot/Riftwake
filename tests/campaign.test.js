@@ -5,6 +5,7 @@ import {earnExperience} from '../src/game/flight-level.js';
 import {upgradeAirframe} from '../src/game/player.js';
 import {blankProfile, loadProfile, recordRun, writeProfile} from '../src/game/progress.js';
 import {ROUTES} from '../src/game/routes.js';
+import {AIRCRAFT, SKILLS} from '../src/game/equipment.js';
 import {equipSkill} from '../src/game/skills.js';
 
 function exposeCore(mission) {
@@ -28,32 +29,38 @@ function clearStage(mission) {
   mission.damagePart(core,core.hp);
 }
 
-test('a new expedition can roll every route order, visiting each route once',()=>{
-  const profile={...blankProfile(),route:'ice'};
-  const orders=new Set();
-  for(const first of [0,.5,.99]) {
-    for(const second of [0,.99]) {
-      const draws=[first,second];
-      const campaign=new Campaign(profile,()=>draws.shift());
-      assert.equal(campaign.advance(),null);
-      assert.equal(campaign.session.skill.id,null);
-      const {routes}=campaign;
-      assert.deepEqual(new Set(routes),new Set(Object.keys(ROUTES)));
-      orders.add(routes.join(','));
-      for(const [index,route] of routes.entries()) {
-        const game=campaign.session;
-        assert.deepEqual([game.routeId,game.stage,game.stageCount],[route,index+1,3]);
-        clearStage(game);
-        assert.equal(game.status,'victory');
-        assert.equal(game.report().stage,index+1);
-        assert.equal(campaign.nextRoute,routes[index+1]);
-        campaign.advance();
-      }
-      assert.equal(campaign.advance(),null);
-      assert.equal(draws.length,0);
-    }
+test('a seeded expedition progresses through every stage and ends at the hundredth boss',()=>{
+  const profile=blankProfile(),campaign=new Campaign(profile,()=>.42);
+  assert.equal(campaign.advance(),null);
+  assert.equal(campaign.session.skill.id,null);
+  const entries=campaign.stages;
+  assert.equal(entries.length,100);
+  assert.deepEqual(new Set(entries.map(entry=>entry.routeId)),new Set(Object.keys(ROUTES)));
+  assert.deepEqual(new Set(entries.flatMap(entry=>entry.skills)),new Set(Object.keys(SKILLS)));
+  assert.deepEqual(new Set(entries.flatMap(entry=>entry.airframes)),
+    new Set(Object.keys(AIRCRAFT).filter(id=>id!=='player')));
+  assert.deepEqual(new Campaign(profile,()=>.42).stages,entries);
+  assert.notDeepEqual(new Campaign(profile,()=>.84).stages,entries);
+  const waveSignatures=new Set();
+  for(const [index,entry] of entries.entries()) {
+    const game=campaign.session;
+    assert.notEqual(entry.routeId,entries[index-1]?.routeId);
+    assert.deepEqual([game.routeId,game.stage,game.stageCount],[entry.routeId,index+1,100]);
+    assert.equal(entry.fortress,(index+1)%10===0);
+    assert.equal(entry.apex,index===99);
+    assert.ok(entry.cadence>0 && entry.pressure<=4);
+    assert.ok(entry.route.waves.every(([time],i,waves)=>time<entry.route.bossTime && (!i || time>waves[i-1][0])));
+    waveSignatures.add(JSON.stringify(entry.route.waves));
+    clearStage(game);
+    assert.equal(game.status,'victory');
+    assert.equal(game.report().stage,index+1);
+    assert.equal(campaign.nextRoute,entries[index+1]?.routeId);
+    assert.equal(campaign.save()?.stage,entries[index+1]?.stage);
+    campaign.advance();
   }
-  assert.equal(orders.size,6);
+  assert.equal(waveSignatures.size,100);
+  assert.equal(campaign.advance(),null);
+  assert.equal(campaign.save(),null);
 });
 
 test('the next stage carries earned upgrades and objective rewards, and retries restore its entry state',()=>{
@@ -99,7 +106,12 @@ test('later boss phases bring reinforcements and the final core locks for the sw
   assert.equal(second.boss.beam,null);
   second.damagePart(secondCore,secondCore.hp);
 
-  const final=campaign.advance();
+  campaign.advance();
+  while(campaign.session.stage<10) {
+    clearStage(campaign.session);
+    campaign.advance();
+  }
+  const final=campaign.session;
   exposeCore(final);
   const {beam}=final.boss;
   assert.equal(beam.kind,'sweep');
@@ -113,7 +125,28 @@ test('stage labels survive local storage with older route-only records',()=>{
   let saved=JSON.stringify({history:[{route:'harbor',score:400,time:20}]});
   const storage={getItem:()=>saved,setItem:(_key,value)=>{saved=value;}};
   const profile=loadProfile(storage);
-  recordRun(profile,{route:'ice',stage:3,score:500,time:30,markCount:2});
+  recordRun(profile,{route:'basalt',stage:100,score:500,time:30,markCount:2});
   writeProfile(profile,storage);
-  assert.deepEqual(loadProfile(storage).history.map(run=>[run.route,run.stage]),[['ice',3],['harbor',null]]);
+  assert.deepEqual(loadProfile(storage).history.map(run=>[run.route,run.stage]),[['basalt',100],['harbor',null]]);
+});
+
+test('stage-entry saves preserve the route seed and loadout, including a win before Next is pressed',()=>{
+  let raw;
+  const storage={getItem:()=>raw,setItem:(_key,value)=>{raw=value;}};
+  const profile=blankProfile(),campaign=new Campaign(profile,()=>.13);
+  upgradeAirframe(campaign.session,'kite');
+  equipSkill(campaign.session.skill,'arc');
+  earnExperience(campaign.session,1720);
+  clearStage(campaign.session);
+  profile.expedition=campaign.save();
+  writeProfile(profile,storage);
+  const loaded=loadProfile(storage);
+  const resumed=new Campaign(loaded,()=>.88,loaded.expedition);
+  const expected=campaign.advance();
+  assert.deepEqual(resumed.stages,campaign.stages);
+  assert.deepEqual(resumed.session.player,expected.player);
+  assert.deepEqual(resumed.session.skill,expected.skill);
+  assert.equal(resumed.session.stage,2);
+  resumed.session.status='defeat';
+  assert.deepEqual(resumed.save(),profile.expedition);
 });

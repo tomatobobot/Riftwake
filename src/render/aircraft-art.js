@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {AIRCRAFT_IMAGES, ATLAS_SIZE, FLEET_IMAGES, PATROL_IMAGES, SQUADRON_IMAGES} from '../assets.js';
+import {AIRCRAFT_IMAGES, ATLAS_SIZE, EXPEDITION_ENEMY_IMAGES, FLEET_IMAGES, PATROL_IMAGES, SQUADRON_IMAGES} from '../assets.js';
 
 const FRAMES={
   player:{...AIRCRAFT_IMAGES.player,span:2.78,light:1.28},
@@ -11,6 +11,9 @@ const FRAMES={
   lark:{...AIRCRAFT_IMAGES.lark,span:2.85,light:1.21,fallback:'player'},
   thunder:{...AIRCRAFT_IMAGES.thunder,span:2.93,light:1.26,fallback:'player'},
   petrel:{...AIRCRAFT_IMAGES.petrel,span:2.93,light:1.18,fallback:'player'},
+  kite:{...AIRCRAFT_IMAGES.kite,span:2.81,light:1.28,fallback:'player'},
+  shade:{...AIRCRAFT_IMAGES.shade,span:2.99,light:1.42,fallback:'player'},
+  bulwark:{...AIRCRAFT_IMAGES.bulwark,span:3.16,light:1.35,fallback:'gunship'},
   coastalScout:{...PATROL_IMAGES.coastalScout,span:2.62,light:1.22,fallback:'player'},
   frostManta:{...PATROL_IMAGES.frostManta,span:3.15,light:1.24,fallback:'player'},
   skimmer:{left:24,top:712,size:288,span:2.28,light:1.26,atlas:'aircraft'},
@@ -25,12 +28,15 @@ const FRAMES={
   weaver:{...FLEET_IMAGES.weaver,span:2.68,light:1.34,fallback:'interceptor'},
   siege:{...FLEET_IMAGES.siege,span:2.95,light:1.35,fallback:'gunship'},
   jungleFlanker:{...PATROL_IMAGES.jungleFlanker,span:2.74,light:1.37,fallback:'interceptor'},
-  harborSiege:{...PATROL_IMAGES.harborSiege,span:2.95,light:1.35,fallback:'gunship'}
+  harborSiege:{...PATROL_IMAGES.harborSiege,span:2.95,light:1.35,fallback:'gunship'},
+  needle:{...EXPEDITION_ENEMY_IMAGES.needle,span:2.66,light:1.34,fallback:'interceptor'},
+  mirror:{...EXPEDITION_ENEMY_IMAGES.mirror,span:2.74,light:1.29,fallback:'drone'},
+  bastion:{...EXPEDITION_ENEMY_IMAGES.bastion,span:3.16,light:1.39,fallback:'gunship'}
 };
 
 export const PLAYER_FLIGHT_SCALE=.79;
 export function enemyFlightScale(kind) {
-  if(kind==='gunship' || kind==='carrier' || kind==='siege') return 1.08;
+  if(kind==='gunship' || kind==='carrier' || kind==='siege' || kind==='bastion') return 1.08;
   return kind==='diver'?.84:.73;
 }
 

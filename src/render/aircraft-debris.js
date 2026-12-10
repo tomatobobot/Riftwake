@@ -15,7 +15,8 @@ const SLENDER={root:.445,nose:.47,tail:.70,wingX:.378,wingY:.73};
 const BREAKUPS={
   gunship:BROAD,heavy:BROAD,tender:BROAD,carrier:BROAD,warden:BROAD,siege:BROAD,
   wing:FLYING_WING,flanker:FLYING_WING,diver:SLENDER,lark:SLENDER,
-  coastalScout:SLENDER,frostManta:BROAD,jungleFlanker:FLYING_WING,harborSiege:BROAD
+  coastalScout:SLENDER,frostManta:BROAD,jungleFlanker:FLYING_WING,harborSiege:BROAD,
+  kite:SLENDER,shade:FLYING_WING,bulwark:BROAD,needle:SLENDER,mirror:BROAD,bastion:FLYING_WING
 };
 
 function splitSkin(kind) {

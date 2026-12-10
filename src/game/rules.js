@@ -1,5 +1,6 @@
 export const FIELD = { halfWidth: 7.6, halfHeight: 12 };
 export const BOSS_TIME = 80;
+export const EXPEDITION_LENGTH = 100;
 export const MAX_PROJECTILES = 740;
 export const MAX_AIRCRAFT_WRECKS = 12;
 export const PROJECTILE_LIFE = { player: 1.8, hostile: 6 };
@@ -23,7 +24,10 @@ export const ENEMIES = {
   diver: { hp: 38, radius: .61, speed: 6.3, first: 0, interval: 0, bounty: 42 },
   warden: { hp: 72, radius: .82, speed: 2.45, first: 1.75, interval: 2.7, bounty: 54 },
   weaver: { hp: 30, radius: .58, speed: 4.6, first: 1.6, interval: 2.2, bounty: 40 },
-  siege: { hp: 86, radius: .97, speed: 3.2, first: 0, interval: 0, bounty: 68 }
+  siege: { hp: 86, radius: .97, speed: 3.2, first: 0, interval: 0, bounty: 68 },
+  needle: { hp: 56, radius: .64, speed: 4.5, first: 0, interval: 0, bounty: 51 },
+  mirror: { hp: 49, radius: .62, speed: 4.65, first: 1.05, interval: 1.85, bounty: 45 },
+  bastion: { hp: 156, radius: 1.07, speed: 1.55, first: 1.2, interval: 2.9, bounty: 92 }
 };
 
 // [time in seconds, formation, side]. The sign mirrors a formation across the channel.

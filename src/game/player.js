@@ -10,7 +10,8 @@ export function airframeTraits(aircraft) {
   return {
     speed:frame.speed,hitbox:frame.hitbox,grazeGoal:frame.grazes ?? OVERDRIVE.grazes,
     pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
-    pods:frame.pods,skillOverdrive:frame.skillOverdrive,railRate:frame.railRate ?? 1,shieldBurst:frame.shieldBurst
+    pods:frame.pods,skillOverdrive:frame.skillOverdrive,railRate:frame.railRate ?? 1,
+    spreadRate:frame.spreadRate ?? 1,shieldBurst:frame.shieldBurst
   };
 }
 
@@ -19,7 +20,7 @@ export function createPlayer(upgrades) {
   return {
     ...airframeTraits('player'),aircraft:'player',x:0,y:-8.5,vx:0,vy:0,hull:frame.hull,maxHull:frame.hull,
     shield:frame.shield+upgrades.shield,damage:frame.damage*(1+upgrades.cannon*.18),bank:0,
-    frameHull:frame.hull,frameShield:frame.shield,frameDamage:frame.damage,
+    frameHull:frame.hull,frameShield:frame.shield,frameDamage:frame.damage,refits:0,
     invuln:0,boost:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
     charge:0,overdrive:0,weapons:createWeaponState(),phase:null,counter:null,wingmen:null,
     podCycle:0,shieldPulse:false,combatModule:null,counterModuleCooldown:0,pulseSpreadReady:false
@@ -47,7 +48,9 @@ export function upgradeAirframe(mission,aircraft) {
   p.maxHull+=hullGain;
   p.hull+=hullGain;
   if(shieldGain) refillShield(mission,shieldGain);
-  p.damage*=damageGain*1.07;
+  const tuned=!mission.operation || p.refits<5;
+  p.damage*=damageGain*(tuned?1.07:1);
+  if(tuned) p.refits++;
   Object.assign(p,airframeTraits(aircraft),{aircraft,podCycle:0});
   if(p.charge>=p.grazeGoal) {
     p.charge=0;

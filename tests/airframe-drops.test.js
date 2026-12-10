@@ -79,7 +79,7 @@ test('a collected airframe improves raid progression without resetting health, f
   assert.ok(p.pickupRadius>1.06);
 });
 
-test('the three routes drop all eight upgrades without changing the starting aircraft',()=>{
+test('routes can drop every available refit without changing the starting aircraft',()=>{
   const found=new Set();
   for(const route of Object.keys(ROUTES)) {
     const g=create(route),names=[];

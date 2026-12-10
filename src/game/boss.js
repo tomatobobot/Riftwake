@@ -7,12 +7,13 @@ import {updateSweep} from './sweep-beam.js';
 const W=FIELD.halfWidth;
 
 export function enterBoss(mission) {
-  const final=mission.stage>=3;
-  const armor=1+(mission.stage-1)*.23;
-  const turretHp=Math.round((final?255:210)*armor),coreHp=final?1140:Math.round(510*armor);
+  const final=mission.operation?.fortress ?? mission.stage>=3;
+  const armor=mission.operation?.bossArmor ?? 1+(mission.stage-1)*.23;
+  const turretHp=Math.round((final?255:210)*armor);
+  const coreHp=final?Math.round(1140*(mission.operation?armor:1)):Math.round(510*armor);
   const cut=mission.marks.jammer;
   const offset=final?3.08:2.1;
-  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,shutterOpen:0,parts:[
+  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,apex:mission.operation?.apex,shutterOpen:0,parts:[
     {id:'port',offset:-offset,x:-offset,y:15,radius:1.0,hp:cut?0:turretHp,maxHp:turretHp,dead:cut},
     {id:'starboard',offset,x:offset,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
     {id:'core',offset:0,x:0,y:15,radius:1.24,hp:coreHp,maxHp:coreHp,locked:true}

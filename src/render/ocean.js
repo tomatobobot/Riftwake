@@ -9,13 +9,15 @@ const SEA=[
   {swell:1.02,storm:0,snow:0},
   {swell:1.43,storm:1,snow:0},
   {swell:.66,storm:.12,snow:0},
-  {swell:.85,storm:.15,snow:1}
+  {swell:.85,storm:.15,snow:1},
+  {swell:.81,storm:.06,snow:0},
+  {swell:1.24,storm:.38,snow:0}
 ];
 
 const planeVertex=`varying vec2 vUV; void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 
 function setMaskTile(uniform,index) {
-  uniform.value.set(index%2*.5,(2-Math.floor(index/2))/3);
+  uniform.value.set(index%2*.5,(3-Math.floor(index/2))/4);
 }
 
 export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
@@ -68,8 +70,7 @@ export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
       uniforms.surfaceSize.value.set(mesh.scale.x,mesh.scale.y);
       uniforms.crop.value=Math.min(1,(halfW/halfH)*1.58+.06);
     },
-    draw(time,playing,reduced,routeId) {
-      const terrain=ROUTES[routeId].terrain;
+    draw(time,playing,reduced,terrain=ROUTES.storm.terrain) {
       const sector=playing?terrain.findLastIndex(stage=>time>=stage.at):0;
       const target=terrain[sector],upcoming=terrain[sector+1];
       const nextArt=playing && upcoming && upcoming.at-time<=8?upcoming.art:undefined;

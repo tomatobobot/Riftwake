@@ -58,10 +58,14 @@ test('a successful module reflection spreads the next pulse burst and gets one p
 });
 
 test('the selected module crosses stages while waiting bonuses reset at entry',()=>{
-  const campaign=new Campaign(blankProfile()),first=campaign.session;
-  first.enterBoss();
-  for(const part of first.boss.parts) first.damagePart(part,part.hp);
-  const second=campaign.advance();
+  const campaign=new Campaign(blankProfile());
+  while(campaign.session.stage<6) {
+    const mission=campaign.session;
+    mission.enterBoss();
+    for(const part of mission.boss.parts) mission.damagePart(part,part.hp);
+    campaign.advance();
+  }
+  const second=campaign.session;
   collectModule(second,'counterPulse');
   second.player.pulseSpreadReady=true;
   second.player.counterModuleCooldown=1;

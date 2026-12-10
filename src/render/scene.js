@@ -25,7 +25,8 @@ const EXHAUST={
   frostManta:[],
   lark:[[-.16,1.21],[.16,1.21]],
   thunder:[[-.31,1.12],[.31,1.12]],
-  petrel:[[-.41,.39],[.41,.39]]
+  petrel:[[-.41,.39],[.41,.39]],
+  kite:[[0,1.44]],shade:[[-.26,1.1],[.26,1.1]],bulwark:[[-.64,.95],[.64,.95]]
 };
 const PROPELLERS={heavy:[.54,-.65],tender:[.95,-.15],frostManta:[.55,-.66]};
 
@@ -278,21 +279,22 @@ export class OceanScene {
     const battle=['playing','paused','results'].includes(mode)?session:null;
     if(battle && !this.battleTexturesRequested) {
       this.battleTexturesRequested=true;
-      for(const name of ['ordnance','patrol','salvage','equipment','squadron','explosion','tactics','fleet']) {
+      for(const name of ['ordnance','patrol','salvage','equipment','squadron','explosion','tactics','fleet',
+        'expeditionAircraft','expeditionEquipment']) {
         this.atlases.request(name);
       }
     }
     if(battle && (battle.boss || battle.time>=battle.route.bossTime-8)) {
-      const atlasName=bossAtlasNames[battle.routeId];
+      const atlasName=bossAtlasNames[battle.route.bossFamily ?? battle.routeId];
       if(!this.atlases.get(atlasName)) this.atlases.request(atlasName);
     }
     const time=battle?battle.time:elapsed*.32;
-    this.ocean.draw(time,Boolean(battle),this.reduced,battle?.routeId ?? 'storm');
+    this.ocean.draw(time,Boolean(battle),this.reduced,battle?.route.terrain);
     this.effects.begin();
     this.drawPlayer(battle?.player,elapsed,time,battle?.routeId);
     this.drawWingmen(battle?.player);
     this.drawEnemies(battle?.enemies ?? [],time,battle?.routeId);
-    this.drawBoss(battle?.boss,battle?.routeId,aftermath);
+    this.drawBoss(battle?.boss,battle?.route.bossFamily ?? battle?.routeId,aftermath);
     this.sweep.draw(mode==='results'?null:battle?.boss,this.worldW,this.worldH,this.reduced);
     this.drawObjectives(battle?.rescue,battle?.supply,battle?.jammer,time);
     this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced,battle?.routeId);

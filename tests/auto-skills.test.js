@@ -109,3 +109,45 @@ test('later stages flank a player who stays in one lane, and patrols wait betwee
   for(let frame=0;frame<300;frame++) fixed.step(dt);
   assert.equal(fixed.flankPressure.left,1);
 });
+
+test('expedition attack skills produce real chained hits and a crossing salvo',()=>{
+  const game=exercise(),p=game.player;
+  equipSkill(game.skill,'arc');
+  const targets=Array.from({length:5},(_,i)=>game.spawn('gunship',1,p.y+3+i*1.3));
+  game.step(dt);
+  const arc=game.effects.find(effect=>effect.kind==='arc');
+  assert.equal(arc.links.length,5);
+  assert.ok(targets.slice(0,4).every(target=>target.hp<target.maxHp));
+  assert.equal(targets[4].hp,targets[4].maxHp);
+  assert.equal(game.skill.left,0);
+
+  const salvo=exercise();
+  equipSkill(salvo.skill,'salvo');
+  salvo.spawn('gunship',0,salvo.player.y+6);
+  salvo.step(dt);
+  const shots=salvo.bullets.active.filter(shot=>shot.style==='pulse');
+  assert.equal(shots.length,14);
+  assert.ok(shots.some(shot=>shot.vx<0) && shots.some(shot=>shot.vx>0));
+  assert.equal(salvo.skill.left,0);
+});
+
+test('expedition emergency skills preserve charges until repairs or a threatened shield are needed',()=>{
+  const repair=exercise(),p=repair.player;
+  equipSkill(repair.skill,'repairDrone');
+  repair.step(dt);
+  assert.equal(repair.skill.left,1);
+  p.hull-=2;
+  repair.step(dt);
+  assert.equal(p.hull,p.maxHull);
+  assert.equal(repair.skill.left,0);
+
+  const shield=exercise(),pilot=shield.player;
+  equipSkill(shield.skill,'aegis');
+  pilot.shield=0;
+  shield.step(dt);
+  assert.equal(shield.skill.left,1);
+  shield.fire(pilot.x,pilot.y+1.4,Math.PI,12,'enemy');
+  shield.step(dt);
+  assert.equal(pilot.shield,2);
+  assert.equal(shield.skill.left,0);
+});

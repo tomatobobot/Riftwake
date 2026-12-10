@@ -7,7 +7,10 @@ export const AIRCRAFT={
   manta:{name:'银魟',description:'追加双翼侧射',hull:7,shield:1,speed:.91,damage:1.04,hitbox:1.15,pods:true},
   lark:{name:'金翎',description:'释放技能触发过载',hull:5,shield:1,speed:1.17,damage:.91,hitbox:.9,skillOverdrive:2.6},
   thunder:{name:'雷枭',description:'加快电磁轨炮蓄能',hull:6,shield:1,speed:1.02,damage:1.03,hitbox:1.02,railRate:1.27},
-  petrel:{name:'海燕',description:'破盾清除近处敌弹',hull:6,shield:1,speed:1.13,damage:.96,hitbox:.93,shieldBurst:true}
+  petrel:{name:'海燕',description:'破盾清除近处敌弹',hull:6,shield:1,speed:1.13,damage:.96,hitbox:.93,shieldBurst:true},
+  kite:{name:'苍鸢',description:'轻机身与高速扫射',hull:6,shield:1,speed:1.29,damage:.96,hitbox:.82,spreadRate:1.32},
+  shade:{name:'暮影',description:'低空掠过后快速充能',hull:6,shield:1,speed:1.14,damage:1.08,hitbox:.91,grazes:3,railRate:1.16},
+  bulwark:{name:'铁鲲',description:'厚护盾与双侧火力',hull:9,shield:3,speed:.83,damage:1.17,hitbox:1.19,pods:true,shieldBurst:true}
 };
 
 export const SKILLS={
@@ -16,7 +19,11 @@ export const SKILLS={
   lance:{name:'紫电贯穿',short:'贯穿',description:'直线贯穿前方的编队和部件',cooldown:1.55,color:'#d5b4ff'},
   counter:{name:'偏转矩阵',short:'偏转',description:'短时间把近处敌弹返射向敌机',cooldown:1.85,color:'#e3adff'},
   wingmen:{name:'僚机支援',short:'僚机',description:'两架僚机随行并各自瞄准敌机',cooldown:2.5,color:'#aee9ff'},
-  missile:{name:'追踪导弹',short:'导弹',description:'发射四枚导弹，自动锁定并造成范围伤害',cooldown:2.25,color:'#ffc98b'}
+  missile:{name:'追踪导弹',short:'导弹',description:'发射四枚导弹，自动锁定并造成范围伤害',cooldown:2.25,color:'#ffc98b'},
+  arc:{name:'弧闪链雷',short:'链雷',description:'电弧在四个邻近目标之间传导',cooldown:2.1,color:'#9af9ff'},
+  salvo:{name:'折光齐射',short:'齐射',description:'同时发射两排交错的扇形脉冲',cooldown:1.9,color:'#e2b8ff'},
+  repairDrone:{name:'应急维修',short:'急修',description:'机体受损时恢复两点耐久',cooldown:3.4,color:'#a5ffbd'},
+  aegis:{name:'回充护盾',short:'回盾',description:'敌弹即将命中时补充两道护盾',cooldown:2.8,color:'#ffe2a0'}
 };
 
 export const PICKUPS={

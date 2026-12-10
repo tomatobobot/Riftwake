@@ -14,7 +14,7 @@ import {updateAutomaticSkill} from './auto-skills.js';
 
 const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33,
   counterSpark:.25,missileLaunch:.14,enemyMissileLaunch:.20,missileUnlock:.23,
-  missileBlast:1.12,railHit:.23,levelUp:.66};
+  missileBlast:1.12,railHit:.23,levelUp:.66,arc:.32};
 
 export class Mission {
   bullets=new Projectiles();
@@ -28,12 +28,13 @@ export class Mission {
   enemyMissileLock=null;
   nextEnemyMissileAt=8;
 
-  constructor(profile,{stage=1,stageCount=1}={}) {
-    this.routeId=Object.hasOwn(ROUTES,profile.route)?profile.route:'storm';
-    this.route=ROUTES[this.routeId];
+  constructor(profile,{stage=1,stageCount=1,operation}={}) {
+    this.operation=operation;
+    this.routeId=operation?.routeId ?? (Object.hasOwn(ROUTES,profile.route)?profile.route:'storm');
+    this.route=operation?.route ?? ROUTES[this.routeId];
     this.stage=stage;
     this.stageCount=stageCount;
-    this.flankPressure=stage>1?{left:stage,nextAt:14,anchor:null,held:0}:null;
+    this.flankPressure=stage>1?{left:operation?.pressure ?? Math.min(stage,4),nextAt:14,anchor:null,held:0}:null;
     const upgrades=profile.upgrades;
     this.player=player.createPlayer(upgrades);
     this.skill=createSkill(upgrades.emp);

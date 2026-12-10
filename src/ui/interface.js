@@ -147,7 +147,7 @@ export class GameInterface {
     });
   }
 
-  ready() {
+  ready(profile) {
     const {x,y,w,h}=this.stage,c=this.ctx;
     const shade=c.createLinearGradient(0,y,0,y+h);
     shade.addColorStop(0,'#06171db5');
@@ -163,7 +163,11 @@ export class GameInterface {
     this.text('风暴水道',cx,y+titleY,{size,align:'center',weight:850,color:'#f5f7e8'});
     const bw=Math.min(300,w-28),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
-    this.button('start','开始三关远征',bx,ctaY,bw,startH,{kind:'primary'});
+    const saved=profile.expedition;
+    this.button('start',saved?`继续第 ${saved.stage} 关`:'开始百关远征',bx,ctaY,bw,startH,{kind:'primary'});
+    if(saved) this.button('new-expedition','重新开始远征',bx,ctaY-50,bw,44,{
+      label:'重新开始百关远征，覆盖当前进度'
+    });
     this.text(this.touch.matches?'拖动飞行 · 主炮自动开火':'WASD 移动 · 主炮自动开火',cx,ctaY+startH+15,{
       align:'center',size:12,color:'#c2d0ce',weight:500
     });
@@ -257,7 +261,7 @@ export class GameInterface {
     c.roundRect(x,y,w,h,radius);
     c.clip();
     c.clearRect(x,y,w,h);
-    if(screen==='ready') this.ready();
+    if(screen==='ready') this.ready(profile);
     else if(screen==='playing') this.battle(session);
     else {
       c.fillStyle='#07151bab';

@@ -4,7 +4,9 @@ export const oceanTextureUrls=[
   new URL('../assets/storm-coast.jpg',import.meta.url).href,
   new URL('../assets/storm-breakwater.jpg',import.meta.url).href,
   new URL('../assets/cargo-harbor.jpg',import.meta.url).href,
-  new URL('../assets/ice-fjord.jpg',import.meta.url).href
+  new URL('../assets/ice-fjord.jpg',import.meta.url).href,
+  new URL('../assets/canyon-channel.webp',import.meta.url).href,
+  new URL('../assets/basalt-channel.webp',import.meta.url).href
 ];
 export const mobileOceanTextureUrls=[
   new URL('../assets/tidal-reef-mobile.webp',import.meta.url).href,
@@ -12,9 +14,11 @@ export const mobileOceanTextureUrls=[
   new URL('../assets/storm-coast-mobile.webp',import.meta.url).href,
   new URL('../assets/storm-breakwater-mobile.webp',import.meta.url).href,
   new URL('../assets/cargo-harbor-mobile.webp',import.meta.url).href,
-  new URL('../assets/ice-fjord-mobile.webp',import.meta.url).href
+  new URL('../assets/ice-fjord-mobile.webp',import.meta.url).href,
+  new URL('../assets/canyon-channel-mobile.webp',import.meta.url).href,
+  new URL('../assets/basalt-channel-mobile.webp',import.meta.url).href
 ];
-export const waterMaskUrl=new URL('../assets/route-water-masks.png',import.meta.url).href;
+export const waterMaskUrl=new URL('../assets/expedition-water-masks.png',import.meta.url).href;
 export const bossAtlasNames={storm:'bossStorm',harbor:'bossHarbor',ice:'bossIce'};
 export const atlasUrls={
   aircraft:new URL('../assets/aircraft-atlas.webp',import.meta.url).href,
@@ -27,6 +31,8 @@ export const atlasUrls={
   patrol:new URL('../assets/patrol-airframes-atlas.webp',import.meta.url).href,
   salvage:new URL('../assets/salvage-items-atlas.webp',import.meta.url).href,
   ordnance:new URL('../assets/ordnance-atlas.webp',import.meta.url).href,
+  expeditionAircraft:new URL('../assets/expedition-aircraft.webp',import.meta.url).href,
+  expeditionEquipment:new URL('../assets/expedition-equipment.webp',import.meta.url).href,
   bossStorm:new URL('../assets/boss-storm-armor.webp',import.meta.url).href,
   bossHarbor:new URL('../assets/boss-harbor-armor.webp',import.meta.url).href,
   bossIce:new URL('../assets/boss-ice-armor.webp',import.meta.url).href
@@ -39,11 +45,17 @@ export const mobileAtlasUrls={
   fleet:new URL('../assets/fleet-atlas-mobile.webp',import.meta.url).href,
   patrol:new URL('../assets/patrol-airframes-atlas-mobile.webp',import.meta.url).href,
   salvage:new URL('../assets/salvage-items-atlas-mobile.webp',import.meta.url).href,
+  expeditionAircraft:new URL('../assets/expedition-aircraft-mobile.webp',import.meta.url).href,
+  expeditionEquipment:new URL('../assets/expedition-equipment-mobile.webp',import.meta.url).href,
   bossStorm:new URL('../assets/boss-storm-armor-mobile.webp',import.meta.url).href,
   bossHarbor:new URL('../assets/boss-harbor-armor-mobile.webp',import.meta.url).href,
   bossIce:new URL('../assets/boss-ice-armor-mobile.webp',import.meta.url).href
 };
 export const ATLAS_SIZE=1024;
+const expeditionPlane=(column,row)=>({atlas:'expeditionAircraft',left:16+336*column,top:16+336*row,size:320});
+export const EXPEDITION_ENEMY_IMAGES={
+  needle:expeditionPlane(0,1),mirror:expeditionPlane(1,1),bastion:expeditionPlane(2,1)
+};
 export const FLEET_IMAGES={
   thunder:{atlas:'fleet',left:16,top:16,size:320},
   petrel:{atlas:'fleet',left:352,top:16,size:320},
@@ -87,10 +99,12 @@ export const AIRCRAFT_IMAGES={
   thunder:FLEET_IMAGES.thunder,
   petrel:FLEET_IMAGES.petrel,
   coastalScout:PATROL_IMAGES.coastalScout,
-  frostManta:PATROL_IMAGES.frostManta
+  frostManta:PATROL_IMAGES.frostManta,
+  kite:expeditionPlane(0,0),shade:expeditionPlane(1,0),bulwark:expeditionPlane(2,0)
 };
 const salvageTile=(column,row)=>({atlas:'salvage',left:32+column*336,top:32+row*336,size:288});
 const counterTile={atlas:'tactics',left:16,top:592,size:224};
+const expeditionSkill=(column,row)=>({atlas:'expeditionEquipment',left:8+256*column,top:8+256*row,size:240,atlasSize:512});
 export const PICKUP_IMAGES={
   shield:salvageTile(0,0),
   rapid:salvageTile(1,0),
@@ -107,5 +121,6 @@ export const SKILL_IMAGES={
   lance:salvageTile(2,2),
   counter:counterTile,
   wingmen:{atlas:'tactics',left:272,top:592,size:224},
-  missile:{atlas:'missile',left:0,top:0,size:256,atlasSize:256}
+  missile:{atlas:'missile',left:0,top:0,size:256,atlasSize:256},
+  arc:expeditionSkill(0,0),salvo:expeditionSkill(1,0),repairDrone:expeditionSkill(0,1),aegis:expeditionSkill(1,1)
 };
