@@ -32,7 +32,8 @@ export class Mission {
   constructor(profile) {
     this.loadout=LOADOUTS[profile.loadout] || LOADOUTS.focus;
     const upgrades=profile.upgrades;
-    this.player={x:0,y:-8.5,hull:6,maxHull:6,shield:1+upgrades.shield,damage:1+upgrades.cannon*.18,bank:0,invuln:0,boost:0,cooldown:0};
+    this.player={x:0,y:-8.5,hull:6,maxHull:6,shield:1+upgrades.shield,damage:1+upgrades.cannon*.18,bank:0,
+      invuln:0,boost:0,cooldown:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null};
     this.emp={left:1+upgrades.emp,cooldown:0,radius:7.4+upgrades.emp*.6};
     this.time=0;this.wave=0;this.score=0;this.salvage=0;this.kills=0;this.spawned=0;this.hits=0;
     this.boss=null;this.rescue=null;this.supply=null;this.marks={rescue:false,supply:false};
@@ -114,17 +115,25 @@ export class Mission {
     enemy.dead=true;this.kills++;this.score+=enemy.bounty*10;this.salvage+=Math.round(enemy.bounty*.38);
     this.flash(enemy.x,enemy.y,'blast',enemy.radius);this.audio.push('blast');
   }
-  damagePlayer() {
+  damagePlayer(source) {
     const p=this.player;
     if(p.invuln>0 || this.status!=='playing') return false;
     this.hits++;p.invuln=.9;
-    if(p.shield>0) {p.shield--;this.flash(p.x,p.y,'shield',1.25);}
-    else {
+    if(p.shield>0) {
+      p.shield--;
+      p.lastDamage='shield';
+      p.shieldImpact={
+        angle:source?Math.atan2(p.y-source.y,source.x-p.x):-Math.PI/2,at:this.time,broken:p.shield===0
+      };
+      this.audio.push(p.shield?'shieldHit':'shieldBreak');
+    } else {
       p.hull--;
+      p.lastDamage='hull';
       this.flash(p.x,p.y,p.hull?'hit':'blast',p.hull?1:2.3);
+      this.audio.push('hurt');
       if(!p.hull) this.status='defeat';
     }
-    this.audio.push('hurt');return true;
+    return true;
   }
   updateEnemies(dt) {
     for(const e of this.enemies) {
@@ -149,7 +158,7 @@ export class Mission {
         this.fan(e,drone || this.player,heavy?.2:.14,heavy?5:e.type==='interceptor'?2:1,heavy?7.3:8.8,drone?'hunter':'enemy');
         e.timer=e.interval;
       }
-      if(e.type!=='turret' && distance(e,this.player)<e.radius*.7+.32) this.damagePlayer();
+      if(e.type!=='turret' && distance(e,this.player)<e.radius*.7+.32) this.damagePlayer(e);
     }
     for(let i=this.enemies.length-1;i>=0;i--) if(this.enemies[i].dead) this.enemies.splice(i,1);
   }
@@ -184,6 +193,7 @@ export class Mission {
     if(drop.age<.75) return;
     if(distance(drop,p)<1.28) {
       drop.state='taken';this.marks.supply=true;p.shield++;p.boost=8;this.salvage+=80;this.score+=820;
+      p.shieldRefillAt=this.time;
       this.setRadio('护盾恢复 · 射速提升');this.audio.push('pickup');
     } else if(!drop.thief.dead && distance(drop,drop.thief)<1.15) {
       drop.claim+=dt;
@@ -223,7 +233,9 @@ export class Mission {
     for(const part of b.parts) {part.x=b.x+part.offset;part.y=b.y+(part.id==='core'?.32:-.12);}
     if(b.beam) {
       const beam=b.beam;beam.age+=dt;
-      if(beam.age>=beam.warning && beam.age<beam.warning+.46 && Math.abs(p.x-beam.x)<beam.width/2+.26 && p.y<b.y) this.damagePlayer();
+      if(beam.age>=beam.warning && beam.age<beam.warning+.46 && Math.abs(p.x-beam.x)<beam.width/2+.26 && p.y<b.y) {
+        this.damagePlayer({x:beam.x,y:beam.from});
+      }
       if(beam.age>=beam.warning+.46) b.beam=null;
     }
     if(b.timer>0 || b.y>10.4) return;
@@ -268,7 +280,7 @@ export class Mission {
           if(t!==Infinity) {victim=rescue;hit=t;}
         }
         const t=sweptHitTime(b.x,b.y,endX,endY,p.x,p.y,.29,.36);
-        if(t<hit) {victim=p;this.damagePlayer();}
+        if(t<hit) {victim=p;this.damagePlayer(b);}
         else if(victim===rescue && rescue) {
           rescue.hp--;
           if(!rescue.hp) {rescue.state='lost';this.flash(rescue.x,rescue.y,'blast',.9);this.setRadio('救援无人机失联');}

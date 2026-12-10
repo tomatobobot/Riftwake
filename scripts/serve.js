@@ -12,7 +12,7 @@ const devBundle=preview?null:await (await import('esbuild')).context({
 });
 const port=Number(args.includes('--port')?args[args.indexOf('--port')+1]:8770);
 if(!Number.isInteger(port) || port<1 || port>65535) throw new Error('Invalid --port');
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.json':'application/json'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json'};
 const inside=path=>path.startsWith(root+sep);
 const server=createServer(async(req,res)=>{
   if(req.method!=='GET' && req.method!=='HEAD') {res.writeHead(405).end();return;}

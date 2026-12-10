@@ -23,6 +23,7 @@ try {
   await Promise.all([
     writeFile(join(temp,'index.html'),html),writeFile(join(temp,style),css),
     copyFile(join(root,'assets','storm-coast.jpg'),join(temp,'assets','storm-coast.jpg')),
+    copyFile(join(root,'assets','aircraft-atlas.webp'),join(temp,'assets','aircraft-atlas.webp')),
     copyFile(join(root,'node_modules','three','LICENSE'),join(temp,'assets','THREE-LICENSE.txt'))
   ]);
   await Promise.all([join(temp,'index.html'),join(temp,style),join(temp,'assets',entry)].map(textCompress));

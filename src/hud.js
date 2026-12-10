@@ -3,6 +3,8 @@ import {BOSS_TIME} from './mission.js';
 const FONT='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const MONO='"SF Mono",ui-monospace,monospace';
 const MINT='#c6f4e4', AMBER='#ffce97';
+const SHIELD='#9febff';
+const SHIELD_HIT_TIME=.34, SHIELD_REFILL_TIME=.42;
 
 export class FlightHud {
   constructor(canvas,view) {
@@ -53,25 +55,99 @@ export class FlightHud {
 
   playerStatus(game) {
     const c=this.ctx,p=game.player;
-    this.plate(14,14,142,44);
+    this.plate(14,14,151,49);
     this.text(game.score.toLocaleString('en-US'),24,28,{size:14,mono:true});
     for(let i=0;i<p.maxHull;i++) {
       c.fillStyle=i<p.hull?'#e8edb9':'#b1d4d238';
       c.fillRect(25+i*12,43,9,4);
     }
-    c.strokeStyle=MINT;
+    const shieldColor=p.shield?SHIELD:'#99acb4';
+    c.strokeStyle=shieldColor;
     c.lineWidth=1.2;
     c.beginPath();
-    c.moveTo(118,24);
-    c.lineTo(123,26);
-    c.lineTo(122,32);
-    c.lineTo(118,35);
-    c.lineTo(114,32);
-    c.lineTo(113,26);
+    c.moveTo(116,23);
+    c.lineTo(122,25);
+    c.lineTo(121,31);
+    c.lineTo(116,35);
+    c.lineTo(111,31);
+    c.lineTo(110,25);
     c.closePath();
     c.stroke();
-    this.text(p.shield,145,30,{color:MINT,align:'right',mono:true});
-    this.bar(113,44,32,3,game.time/BOSS_TIME,'#b1d5c4');
+    this.text(p.shield,154,29,{color:shieldColor,align:'right',mono:true});
+    for(let i=0;i<5;i++) {
+      c.fillStyle=i<p.shield?SHIELD:'#b1d4d238';
+      c.fillRect(110+i*9,43,6,4);
+    }
+    this.bar(25,54,129,2,game.time/BOSS_TIME,'#b1d5c4');
+  }
+
+  shield(player,time) {
+    const impact=player.shieldImpact;
+    const hitAge=impact?time-impact.at:Infinity;
+    const refillAge=player.shieldRefillAt===null?Infinity:time-player.shieldRefillAt;
+    const hit=hitAge<SHIELD_HIT_TIME,refill=refillAge<SHIELD_REFILL_TIME;
+    if(!player.hull || !player.shield && !hit) return;
+
+    const c=this.ctx,p=this.world(player.x,player.y),unit=this.w/(this.view.worldW*2);
+    const rx=unit*1.23,ry=unit*1.37;
+    const line=1/rx,steady=this.view.reduced;
+    c.save();
+    c.translate(p.x,p.y);
+    c.scale(rx,ry);
+    const ring=(r,start,end,color,width)=>{
+      c.strokeStyle=color;
+      c.lineWidth=width*line;
+      c.beginPath();
+      c.arc(0,0,r,start,end);
+      c.stroke();
+    };
+    const full=Math.PI*2;
+
+    if(player.shield) {
+      const glass=c.createRadialGradient(0,0,.42,0,0,1.12);
+      glass.addColorStop(0,'#1bdbff00');
+      glass.addColorStop(.57,'#45ccfa0b');
+      glass.addColorStop(.79,'#5de1ff29');
+      glass.addColorStop(.88,'#81e8ff69');
+      glass.addColorStop(.94,'#48d4ff36');
+      glass.addColorStop(1,'#43bafa00');
+      c.fillStyle=glass;
+      c.beginPath();
+      c.arc(0,0,1.12,0,full);
+      c.fill();
+      ring(1,0,full,'#8ce5ff9c',1);
+      ring(.96,-2.74,-.96,'#c5f7ffb8',1.3);
+      ring(.96,.44,1.35,'#a9ecff74',1);
+    }
+
+    if(hit) {
+      const t=hitAge/SHIELD_HIT_TIME,swell=steady?0:1-(1-t)**3;
+      c.globalAlpha=(1-t)**1.3;
+      if(impact.broken) {
+        ring(1+swell*.25,0,full,'#aceaffd7',2);
+        for(let i=0;i<8;i++){
+          const angle=impact.angle+i*full/8;
+          ring(1+swell*(.13+i%3*.06),angle-.15,angle+.11,'#d9f8ff',2.3);
+        }
+      } else {
+        ring(1+swell*.16,impact.angle-.95,impact.angle+.95,'#c0f7ff',2.7);
+        ring(.97,impact.angle-.62,impact.angle+.62,'#fff9de',2);
+      }
+      const x=Math.cos(impact.angle),y=Math.sin(impact.angle);
+      const flare=c.createRadialGradient(x,y,0,x,y,.36+swell*.18);
+      flare.addColorStop(0,'#effefff4');
+      flare.addColorStop(.3,'#baf8ffbc');
+      flare.addColorStop(1,'#53ccff00');
+      c.fillStyle=flare;
+      c.fillRect(x-.55,y-.55,1.1,1.1);
+    }
+
+    if(refill) {
+      const t=refillAge/SHIELD_REFILL_TIME;
+      c.globalAlpha=1-t;
+      ring(1+(steady?0:.23*(1-(1-t)**3)),0,full,'#cbffd7',2.1);
+    }
+    c.restore();
   }
 
   target(object,kind,color,progress=0) {
@@ -108,6 +184,7 @@ export class FlightHud {
 
     const boss=game.boss;
     if(boss?.beam) this.beam(boss.beam);
+    this.shield(game.player,game.time);
     for(const effect of game.effects) this.effect(effect);
 
     const rescue=game.rescue,drop=game.supply;
@@ -121,7 +198,7 @@ export class FlightHud {
     this.playerStatus(game);
     if(boss) this.bossStatus(boss);
     if(game.radioUntil>game.time) {
-      const width=game.radio.length*13+22,y=boss?107:74;
+      const width=game.radio.length*13+22,y=boss?111:80;
       this.plate((w-width)/2,y-12,width,24);
       this.text(game.radio,w/2,y,{align:'center'});
     }
@@ -129,15 +206,15 @@ export class FlightHud {
 
   bossStatus(boss) {
     const width=Math.min(this.w*.48,204),left=(this.w-width)/2;
-    this.plate(left,66,width,26);
-    this.text('潮汐平台',this.w/2,76,{color:AMBER,size:10,align:'center'});
+    this.plate(left,70,width,26);
+    this.text('潮汐平台',this.w/2,80,{color:AMBER,size:10,align:'center'});
     const padding=8;
     if(boss.phase===1) {
       const segment=width/2-padding-3;
-      this.bar(left+padding,84,segment,3,boss.parts[0].hp/boss.parts[0].maxHp,AMBER);
-      this.bar(this.w/2+3,84,segment,3,boss.parts[1].hp/boss.parts[1].maxHp,AMBER);
+      this.bar(left+padding,88,segment,3,boss.parts[0].hp/boss.parts[0].maxHp,AMBER);
+      this.bar(this.w/2+3,88,segment,3,boss.parts[1].hp/boss.parts[1].maxHp,AMBER);
     } else {
-      this.bar(left+padding,84,width-padding*2,3,boss.parts[2].hp/boss.parts[2].maxHp,'#ffa383');
+      this.bar(left+padding,88,width-padding*2,3,boss.parts[2].hp/boss.parts[2].maxHp,'#ffa383');
     }
   }
 

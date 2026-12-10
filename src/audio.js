@@ -1,6 +1,7 @@
 const SOUNDS={
   shot:[500,310,.055,.033,'triangle'],blast:[124,47,.22,.12,'triangle'],hurt:[80,39,.24,.13,'sawtooth'],
-  warning:[350,470,.25,.08,'square'],pickup:[450,830,.22,.10,'sine'],emp:[147,48,.38,.17,'sine']
+  warning:[350,470,.25,.08,'square'],pickup:[450,830,.22,.10,'sine'],emp:[147,48,.38,.17,'sine'],
+  shieldHit:[720,265,.14,.095,'sine'],shieldBreak:[970,115,.31,.12,'triangle']
 };
 
 export class FlightAudio {

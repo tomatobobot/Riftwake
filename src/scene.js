@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {FIELD} from './mission.js';
 import {createModels} from './models.js';
+import {AircraftArt} from './aircraft-art.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 const CAP=740;
@@ -76,6 +77,32 @@ function tracerBatch(friendly) {
   return mesh;
 }
 
+function jetExhaust() {
+  const engine=new THREE.Group();
+  const geometry=new THREE.PlaneGeometry(.31,.75);
+  geometry.rotateX(-Math.PI/2);
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,
+    uniforms:{heat:{value:.7}},
+    vertexShader:oceanVertex,
+    fragmentShader:`uniform float heat;varying vec2 vUV;
+      void main(){
+        float thrust=clamp((vUV.y-.06)/.86,0.,1.);
+        float x=abs(vUV.x-.5)*(2.6+3.8*(1.-thrust));
+        float tail=smoothstep(.04,.8,thrust)*(1.-smoothstep(.87,1.,vUV.y));
+        float alpha=exp(-x*x*4.)*tail*heat;
+        gl_FragColor=vec4(mix(vec3(.075,.43,.72),vec3(.76,.91,1.),thrust),alpha);
+        #include <colorspace_fragment>
+      }`
+  });
+  for(const x of [-.125,.125]) {
+    const plume=new THREE.Mesh(geometry,material);
+    plume.position.set(x,-.025,1.55);
+    engine.add(plume);
+  }
+  return {engine,heat:material.uniforms.heat};
+}
+
 export class OceanScene {
   constructor(canvas,onTextureLoad) {
     const r=this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
@@ -97,15 +124,18 @@ export class OceanScene {
     }));
     this.ocean.rotation.x=-Math.PI/2;this.ocean.position.y=-.05;this.scene.add(this.ocean);
     this.ocean.visible=false;
+    const anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy());
     new THREE.TextureLoader().load(seaUrl,sea=>{
       sea.colorSpace=THREE.SRGBColorSpace;
-      sea.anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy());
+      sea.anisotropy=anisotropy;
       this.ocean.material.uniforms.coast.value=sea;
       this.ocean.visible=true;
       onTextureLoad();
     });
     this.models=createModels();this.templates=new Map();this.live=new Map();this.pool=new Map();
-    this.player=this.models.aircraft('player');this.boss=this.models.bossPlatform();
+    this.aircraft=new AircraftArt(this.models,anisotropy,onTextureLoad);
+    this.player=this.aircraft.create('player');this.boss=this.models.bossPlatform();
+    this.exhaust=jetExhaust();this.player.add(this.exhaust.engine);
     this.rescue=this.models.raft();this.drone=this.models.aircraft('drone');this.supply=this.models.container();
     this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply);
     this.shadow=shadowBatch();
@@ -133,7 +163,7 @@ export class OceanScene {
     let pool=this.pool.get(type);
     if(!pool) {pool=[];this.pool.set(type,pool);}
     let model=this.templates.get(type);
-    if(!model) {model=type==='turret'?this.models.turret():this.models.aircraft(type);this.templates.set(type,model);}
+    if(!model) {model=type==='turret'?this.models.turret():this.aircraft.create(type);this.templates.set(type,model);}
     const mesh=pool.pop() || model.clone();this.scene.add(mesh);this.live.set(id,{mesh,pool});return mesh;
   }
   shadowAt(mesh,width,length) {
@@ -154,7 +184,11 @@ export class OceanScene {
     this.player.position.set(playing?p.x:0,playing?1.23:2.6,playing?-p.y:this.previewZ);
     const sway=this.reduced?0:Math.sin(elapsed*.9);
     this.player.rotation.set(playing?0:.065+sway*.014,playing?0:-.52+sway*.039,playing?p.bank:.12+sway*.037,'YXZ');
-    if(playing && p.invuln>0 && !this.reduced) this.player.visible &&= Math.floor(p.invuln*12)%2===0;
+    if(playing && p.invuln>0 && p.lastDamage==='hull' && !this.reduced) this.player.visible &&= Math.floor(p.invuln*12)%2===0;
+    this.exhaust.engine.visible=playing && this.aircraft.ready;
+    if(this.exhaust.engine.visible) {
+      this.exhaust.heat.value=.64+Math.abs(p.bank)*.19+(p.boost>0?.13:0)-(this.reduced?0:.07*Math.sin(time*26)**2);
+    }
     this.shadow.count=0;
     if(this.player.visible) this.shadowAt(this.player,2.95,3.15);
     const current=new Set();

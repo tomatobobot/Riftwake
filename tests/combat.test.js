@@ -19,10 +19,14 @@ test('enemy shots and listed shield layers deal real damage and respect invulner
   const g=fresh(),p=g.player;
   g.fire(p.x,p.y+1,Math.PI,12,'enemy');g.updateBullets(.08);
   assert.equal(p.shield,0);assert.equal(p.hull,6);assert.equal(g.hits,1);
+  assert.deepEqual(p.shieldImpact,{angle:-Math.PI/2,at:g.time,broken:true});
   g.fire(p.x,p.y+1,Math.PI,12,'enemy');g.updateBullets(.08);
   assert.equal(p.hull,6);
   p.invuln=0;g.fire(p.x,p.y+1,Math.PI,12,'enemy');g.updateBullets(.08);
-  assert.equal(p.hull,5);
+  assert.equal(p.hull,5);assert.equal(p.lastDamage,'hull');
+  p.invuln=0;p.shield=2;
+  g.fire(p.x,p.y+1,Math.PI,12,'enemy');g.updateBullets(.08);
+  assert.equal(p.shield,1);assert.equal(p.shieldImpact.broken,false);
 });
 
 test('rescue succeeds after approach and escort, and targeted enemy fire can interrupt it',()=>{
@@ -46,6 +50,7 @@ test('a contested crate grants one reward or adds an enemy gunship when stolen',
   const drop=g.supply;g.player.x=drop.x;g.player.y=drop.y-2.0;
   for(let i=0;i<90;i++) g.updateObjectives(tick);
   assert.equal(drop.state,'taken');assert.equal(g.player.shield,2);assert.equal(g.salvage,80);
+  assert.equal(g.player.shieldRefillAt,g.time);
   g.updateObjectives(1);assert.equal(g.salvage,80);
 
   const other=fresh();other.time=52;other.updateObjectives(0);

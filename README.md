@@ -29,7 +29,7 @@ npm run preview -- --port 8772
 
 - `src/mission.js` 存放武器、敌机、机库和固定时间编队配置。
 - `src/combat.js` 以固定步长推进实际战斗、AI 和关卡目标，可在 Node 中独立测试。
-- `src/scene.js`、`src/models.js` 和 `src/hud.js` 管理 Three.js 场景、建模和 Canvas 战斗 HUD。
+- `src/scene.js`、`src/models.js` 和 `src/hud.js` 管理 Three.js 场景、建模和 Canvas 战斗 HUD。`src/aircraft-art.js` 从 `assets/aircraft-atlas.webp` 加载写实战机纹理。
 - `src/interface.js` 用 Canvas 绘制导航、菜单和按钮，并提供对应的键盘焦点与读屏控件。
 - `src/main.js` 管理输入、暂停、画面与战斗调度。触屏按下时读取画布尺寸，持续拖动复用缓存。
 
