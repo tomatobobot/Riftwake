@@ -186,10 +186,9 @@ export class FlightHud {
 
     const {boss,player}=game,beam=boss?.beam;
     const unit=w/(this.view.worldW*2);
-    if(beam) {
-      const {x,from,width,start,end}=beam;
-      const sweepEdge=start===end?undefined:this.world(end+Math.sign(end-start)*width/2,from).x;
-      drawBeam(c,beam,this.world(x-width/2,from),this.world(x+width/2,from),h,sweepEdge);
+    if(beam?.kind==='column') {
+      const {x,from,width}=beam;
+      drawBeam(c,beam,this.world(x-width/2,from),this.world(x+width/2,from),h);
     }
     const attack=boss?.attack;
     if(attack?.kind==='wall' && attack.row<attack.gaps.length) {

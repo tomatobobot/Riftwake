@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile} from '../src/game/progress.js';
+import {SWEEP_MOUNT} from '../src/game/sweep-beam.js';
 
 const dt=1/60;
 
@@ -53,6 +54,51 @@ test('the core locks during attacks, and heavy damage cannot skip the emergency 
   advanceUntil(mission,()=>!core.locked);
   mission.damagePart(core,core.hp);
   assert.equal(mission.status,'victory');
+});
+
+test('the final sweep follows the emitter, only damaging players on the live ray',()=>{
+  for(const side of [-1,1]) {
+    const mission=finalFight();
+    const {boss,player}=mission;
+    player.x=side*5;
+    player.invuln=0;
+    disableGuns(mission);
+    const {beam}=boss;
+    assert.equal(Math.sign(beam.end-beam.start),-side);
+
+    function advanceTo(age,along,across=0) {
+      const sin=Math.sin(beam.heading),cos=Math.cos(beam.heading);
+      player.x=beam.x+along*sin+across*cos;
+      player.y=beam.from-along*cos+across*sin;
+      mission.updateBoss(age-beam.age);
+    }
+
+    advanceTo(beam.warning-.02,10);
+    assert.equal(mission.hits,0);
+    assert.equal(beam.heading,beam.start);
+    assert.equal(beam.x,boss.x);
+    assert.equal(beam.from,boss.y-SWEEP_MOUNT);
+    advanceTo(beam.warning+.003,10);
+    assert.equal(mission.hits,0);
+    advanceTo(beam.warning+.01,10,2);
+    assert.equal(mission.hits,0);
+    advanceTo(beam.age+dt,-2);
+    assert.equal(mission.hits,0);
+    advanceTo(beam.age+dt,7);
+    assert.equal(mission.hits,1);
+    assert.equal(mission.audio.filter(sound=>sound==='bossSweep').length,1);
+
+    player.invuln=0;
+    advanceTo(beam.warning+beam.active-.01,10,10);
+    assert.ok(Math.abs(beam.heading-beam.end)<.001);
+    advanceTo(beam.warning+beam.active+.01,10);
+    assert.equal(mission.hits,1);
+    assert.equal(boss.beam,beam);
+    assert.equal(boss.parts[2].locked,true);
+    mission.updateBoss(beam.release);
+    assert.equal(boss.beam,null);
+    assert.equal(boss.parts[2].locked,false);
+  }
 });
 
 test('the emergency curtains emit staggered ranks with a real gap and a second damage window',()=>{

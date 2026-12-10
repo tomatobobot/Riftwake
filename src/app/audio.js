@@ -22,6 +22,8 @@ const SOUNDS={
   missileLock:[560,970,.22,.07,'triangle'],
   enemyMissile:[576,183,.22,.10,'sawtooth'],
   bossCannon:[215,64,.2,.10,'triangle'],
+  bossCharge:[105,410,.8,.065,'sine'],
+  bossSweep:[480,72,.38,.105,'triangle'],
   missileImpact:[172,49,.27,.12,'triangle'],
   shieldHit:[720,265,.14,.095,'sine'],
   shieldBreak:[970,115,.31,.12,'triangle'],
@@ -41,6 +43,7 @@ const NOISE={
   missile:[1550,.25,.15],
   enemyMissile:[1110,.20,.11],
   bossCannon:[930,.17,.12],
+  bossSweep:[1840,.36,.14],
   missileImpact:[800,.29,.16],
   emp:[380,.36,.105]
 };

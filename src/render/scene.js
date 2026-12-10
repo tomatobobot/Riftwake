@@ -11,6 +11,7 @@ import {createFinalBossVisual, poseFinalBoss} from './final-boss.js';
 import {createModels} from './models.js';
 import {createOcean} from './ocean.js';
 import {PickupArt} from './pickup-art.js';
+import {SweepBeamVisual} from './sweep-beam.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 const EXHAUST={
@@ -89,6 +90,7 @@ export class OceanScene {
     this.effects=new SceneEffects(this.scene);
     this.explosions=new ExplosionEffects(this.scene,this.aircraft,atlases,lowPower);
     this.pickupArt=new PickupArt(this.scene);
+    this.sweep=new SweepBeamVisual(this.scene);
     this.worldW=W;
     this.reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   }
@@ -291,6 +293,7 @@ export class OceanScene {
     this.drawWingmen(battle?.player);
     this.drawEnemies(battle?.enemies ?? [],time,battle?.routeId);
     this.drawBoss(battle?.boss,battle?.routeId,aftermath);
+    this.sweep.draw(mode==='results'?null:battle?.boss,this.worldW,this.worldH,this.reduced);
     this.drawObjectives(battle?.rescue,battle?.supply,battle?.jammer,time);
     this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced,battle?.routeId);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH,this.atlases.get('ordnance'));

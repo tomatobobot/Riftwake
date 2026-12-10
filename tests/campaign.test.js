@@ -77,7 +77,7 @@ test('the next stage carries earned upgrades and objective rewards, and retries 
   assert.deepEqual([retry.stage,retry.player.hull,retry.player.shield,retry.skill.left],[2,6,2,3]);
 });
 
-test('later boss phases bring reinforcements and the final beam sweeps after its warning',()=>{
+test('later boss phases bring reinforcements and the final core locks for the sweep',()=>{
   const campaign=new Campaign(blankProfile());
   clearStage(campaign.session);
   const second=campaign.advance();
@@ -90,16 +90,9 @@ test('later boss phases bring reinforcements and the final beam sweeps after its
   const final=campaign.advance();
   exposeCore(final);
   const {beam}=final.boss;
-  assert.ok(beam && beam.start!==beam.end);
+  assert.equal(beam.kind,'sweep');
   assert.equal(final.boss.parts[2].locked,true);
-  final.player.x=(beam.start+beam.end)/2;
-  final.updateBoss(beam.warning-.01);
-  assert.equal(final.hits,0);
-  assert.equal(beam.x,beam.start);
-  final.updateBoss(.01+beam.active/2);
-  assert.ok(Math.abs(beam.x-final.player.x)<.001);
-  assert.equal(final.hits,1);
-  final.updateBoss(.01+beam.active/2);
+  final.updateBoss(beam.warning+beam.active+beam.release+.01);
   assert.equal(final.boss.beam,null);
   assert.equal(final.boss.parts[2].locked,false);
 });

@@ -1,5 +1,6 @@
 import {FIELD} from './rules.js';
 import {clamp} from './math.js';
+import {beginSweep} from './sweep-beam.js';
 
 const W=FIELD.halfWidth;
 const WALL_SPACING=.98;
@@ -8,10 +9,7 @@ function queueAttack(mission) {
   const b=mission.boss,p=mission.player;
   b.parts[2].locked=true;
   if(b.pattern++%2===0) {
-    const width=b.phase===3?2.4:2.05,limit=W-width/2;
-    const start=clamp(p.x,-limit,limit);
-    const end=clamp(start+(start>0?-8:8),-limit,limit);
-    b.beam={x:start,start,end,from:b.y-.85,age:0,warning:1.15,width,active:b.phase===3?1.28:1.44};
+    b.beam=beginSweep(b,p);
     b.attack={kind:'sweep'};
     mission.setRadio('横扫蓄能',1.1);
   } else {
@@ -21,7 +19,7 @@ function queueAttack(mission) {
     b.attack={kind:'wall',gaps,row:0,nextAt:b.age+1.08,clearAt:Infinity,width:2.65};
     mission.setRadio('弹幕封锁 · 找缺口',1.35);
   }
-  mission.audio.push('warning');
+  mission.audio.push(b.attack.kind==='sweep'?'bossCharge':'warning');
 }
 
 export function startFinalCore(mission,phase) {

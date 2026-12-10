@@ -2,6 +2,7 @@ import {FIELD} from './rules.js';
 import {approach, clamp} from './math.js';
 import {earnExperience} from './flight-level.js';
 import {startFinalCore, updateFinalBoss} from './final-boss.js';
+import {updateSweep} from './sweep-beam.js';
 
 const W=FIELD.halfWidth;
 
@@ -57,7 +58,7 @@ function startBeam(mission) {
   const width=harbor?3.25:ice?1.86:2.45;
   const margin=harbor || ice?width/2:1.25;
   const start=clamp(player.x,-W+margin,W-margin);
-  boss.beam={x:start,start,end:start,from:boss.y,age:0,warning:ice?1.07:1.4,width,active:.46};
+  boss.beam={kind:'column',x:start,from:boss.y,age:0,warning:ice?1.07:1.4,width,active:.46};
   boss.timer=2.45;
   mission.audio.push('warning');
 }
@@ -69,10 +70,11 @@ export function updateBoss(mission,dt) {
   const swing=b.final && b.phase>1?.64:.49;
   b.x=Math.sin(b.age*swing)*(b.phase===1?2.45:3.05);
   for(const part of b.parts) {part.x=b.x+part.offset;part.y=b.y+(part.id==='core'?.32:b.final?-.47:-.12);}
-  if(b.beam) {
+  if(b.beam?.kind==='sweep') {
+    updateSweep(mission,b.beam,dt);
+  } else if(b.beam) {
     const beam=b.beam;beam.age+=dt;
     const firing=beam.age-beam.warning;
-    beam.x=beam.start+(beam.end-beam.start)*clamp(firing/beam.active,0,1);
     if(firing>=0 && firing<beam.active && Math.abs(p.x-beam.x)<beam.width/2+.26 && p.y<beam.from) {
       mission.damagePlayer({x:beam.x,y:beam.from});
     }
@@ -81,6 +83,7 @@ export function updateBoss(mission,dt) {
   if(mission.status!=='playing') return;
   if(b.final) {
     updateFinalBoss(mission);
+    b.sweepHeading=approach(b.sweepHeading ?? 0,b.beam?.heading ?? 0,dt*3.2);
     b.shutterOpen=approach(b.shutterOpen,b.parts[2].locked?0:1,dt/.24);
     return;
   }

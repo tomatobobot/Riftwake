@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import {SWEEP_MOUNT, SWEEP_MUZZLE} from '../game/sweep-beam.js';
 import {batch, box, lit, plate, stripe, tube} from './models.js';
 
 const {clamp,smoothstep}=THREE.MathUtils;
 const COOL=new THREE.Color('#7bd9ed'), HOT=new THREE.Color('#ffc489');
 const CORE=new THREE.Color('#a1f5ff'), SEALED=new THREE.Color('#a74a32');
+const DORMANT=new THREE.Color('#56291e'), CHARGED=new THREE.Color('#fff4ba');
 
 function drum(top,bottom,height,segments,mat,y) {
   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(top,bottom,height,segments),mat);
@@ -130,19 +132,32 @@ function makeReactor(steel,armor,metal,copper) {
   return root;
 }
 
+function makeSweepEmitter({armor,metal,accent,dark}) {
+  const root=new THREE.Group(),turret=new THREE.Group();
+  const lens=lit(DORMANT);
+  root.add(drum(.43,.58,.26,12,armor,-.12));
+  turret.add(box(.73,.37,.66,metal,0,.11,.03));
+  turret.add(tube(.205,.25,.4,dark,0,.13,.32),tube(.236,.236,.13,accent,0,.13,SWEEP_MUZZLE-.085));
+  turret.add(tube(.173,.17,.055,lens,0,.13,SWEEP_MUZZLE-.028),box(.29,.027,.11,lens,0,.314,.21));
+  root.add(batch(turret));
+  root.userData={turret,lens};
+  return root;
+}
+
 export function createFinalBossVisual(appearance) {
   const root=new THREE.Group(),body=new THREE.Group(),wake=makeWake();
   const {armor,hood,metal,accent,dark,shutter}=appearance;
   const guns=[makeGun(armor,hood,accent,dark),makeGun(armor,hood,accent,dark)];
   const reactor=makeReactor(shutter,armor,metal,accent);
+  const emitter=makeSweepEmitter(appearance);
   body.add(makeHull(appearance),...guns,reactor);
-  root.add(wake,body);
-  root.userData={body,wake,guns,reactor};
+  root.add(wake,body,emitter);
+  root.userData={body,wake,guns,reactor,emitter};
   return root;
 }
 
 export function poseFinalBoss(root,boss,reduced,aftermath) {
-  const {body,wake,guns,reactor}=root.userData;
+  const {body,wake,guns,reactor,emitter}=root.userData;
   const age=boss.age+aftermath;
   const core=boss.parts[2];
   root.position.set(boss.x,0,-boss.y);
@@ -150,6 +165,14 @@ export function poseFinalBoss(root,boss,reduced,aftermath) {
   body.rotation.set(reduced?-.19:-.21+Math.cos(age*1.55)*.061,0,reduced?0:-.07+Math.sin(age*1.81)*.113);
   wake.material.uniforms.clock.value=reduced?0:age;
   wake.visible=!core.dead || aftermath<.65;
+  emitter.visible=!core.dead;
+  emitter.position.set(0,body.position.y+.87-Math.sin(body.rotation.x)*SWEEP_MOUNT,SWEEP_MOUNT);
+  const sweep=boss.beam;
+  const {turret,lens}=emitter.userData;
+  turret.rotation.y=boss.sweepHeading ?? 0;
+  const heat=sweep?clamp(sweep.age/sweep.warning,0,1)*
+    (1-smoothstep(sweep.age-sweep.warning-sweep.active,0,sweep.release)):0;
+  lens.color.copy(DORMANT).lerp(CHARGED,heat);
 
   guns.forEach((gun,index)=>{
     const part=boss.parts[index],side=index===0?-1:1;
