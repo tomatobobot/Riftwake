@@ -5,6 +5,8 @@ import * as boss from './boss.js';
 import {updateObjectives} from './objectives.js';
 import {Projectiles, updateBullets} from './projectiles.js';
 
+const EFFECT_DURATION={blast:.54,emp:.62,impact:.19,graze:.22,overdrive:.4};
+
 export class Mission {
   bullets=new Projectiles();
   enemies=[];
@@ -13,7 +15,8 @@ export class Mission {
   nextId=0;
 
   constructor(profile) {
-    this.loadout=LOADOUTS[profile.loadout] || LOADOUTS.focus;
+    this.loadoutId=Object.hasOwn(LOADOUTS,profile.loadout)?profile.loadout:'focus';
+    this.loadout=LOADOUTS[this.loadoutId];
     const upgrades=profile.upgrades;
     this.player=player.createPlayer(upgrades);
     this.emp=player.createEmp(upgrades);
@@ -23,13 +26,16 @@ export class Mission {
   }
 
   setRadio(line,seconds=3.4) {this.radio=line;this.radioUntil=this.time+seconds;}
-  flash(x,y,kind='hit',size=1) {
+  flash(x,y,kind='hit',size=1,direction=0) {
     if(this.effects.length>=48) this.effects.shift();
-    const r=kind==='blast'?.46:kind==='emp'?.62:.23;
-    this.effects.push({x,y,kind,size,age:r,life:r});
+    const life=EFFECT_DURATION[kind] ?? .23;
+    this.effects.push({x,y,kind,size,direction,age:life,life});
   }
-  fire(x,y,angle,speed,owner,damage=1) {
-    this.bullets.add({x,y,vx:Math.sin(angle)*speed,vy:Math.cos(angle)*speed,owner,damage,life:owner==='player'?1.8:6});
+  fire(x,y,angle,speed,owner,damage=1,style='focus') {
+    this.bullets.add({
+      x,y,vx:Math.sin(angle)*speed,vy:Math.cos(angle)*speed,owner,damage,style,grazed:false,
+      life:owner==='player'?1.8:6
+    });
   }
   fan(source,target,spread,count,speed,owner='enemy') {
     const a=Math.atan2(target.x-source.x,target.y-source.y);

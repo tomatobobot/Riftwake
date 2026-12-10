@@ -22,6 +22,19 @@ export function spawnWave(mission,kind,side) {
       const enemy=mission.spawn('interceptor',i===0?6.2:i===1?-5.7:2.3,10.8+i*.64,i===0?-1:1);
       enemy.huntsRescue=true;
     }
+  } else if(kind==='pincer') {
+    for(const flank of [-1,1]) {
+      for(let i=0;i<2;i++) {
+        const delay=flank===side?0:.86;
+        mission.spawn('interceptor',flank*(7.15-i*.87),12.7+i*.9+delay,-flank);
+      }
+    }
+    mission.spawn('skimmer',side*1.9,14.1,side);
+  } else if(kind==='wedge') {
+    mission.spawn('gunship',side*1.15,13.15);
+    mission.spawn('skimmer',-side*2.1,12.5,side);
+    mission.spawn('skimmer',side*3.9,12.5,-side);
+    mission.spawn('interceptor',-side*5.9,14.5,side);
   } else {
     mission.spawn('gunship',side*3.5,13);
     [0,1,2].forEach(i=>mission.spawn('skimmer',side*(2.4-i*3.4),13.6+i*.73,-side));

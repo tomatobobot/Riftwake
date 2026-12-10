@@ -1,5 +1,5 @@
-import {BOSS_TIME} from '../game/rules.js';
-import {drawBeam, drawHitEffect, drawShield} from './battle-effects.js';
+import {BOSS_TIME, OVERDRIVE} from '../game/rules.js';
+import {drawBeam, drawHitEffect, drawShield, drawVolley} from './battle-effects.js';
 
 const FONT='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const MONO='"SF Mono",ui-monospace,monospace';
@@ -81,6 +81,24 @@ export class FlightHud {
     this.bar(25,54,129,2,game.time/BOSS_TIME,'#b1d5c4');
   }
 
+  weaponStatus(player) {
+    const c=this.ctx,wide=this.w>=348;
+    const x=wide?174:14,y=wide?14:this.h-53;
+    const active=player.overdrive>0;
+    const color=active?'#ffe3a3':'#a9d9df';
+    this.plate(x,y,108,wide?49:39);
+    this.text(active?'火力过载':'擦弹充能',x+9,y+13,{size:11,color});
+    if(active) {
+      this.bar(x+9,y+(wide?34:25),90,4,player.overdrive/OVERDRIVE.duration,color);
+    } else {
+      const step=90/OVERDRIVE.grazes;
+      for(let i=0;i<OVERDRIVE.grazes;i++) {
+        c.fillStyle=i<player.charge?'#ffc56c':'#b1d4d238';
+        c.fillRect(x+9+i*step,y+(wide?34:25),step-4,4);
+      }
+    }
+  }
+
   target(object,kind,color,progress=0) {
     const c=this.ctx,p=this.world(object.x,object.y);
     if(p.y<10 || p.y>this.h-10) return;
@@ -119,8 +137,10 @@ export class FlightHud {
       const {x,from,width}=beam;
       drawBeam(c,beam,this.world(x-width/2,from),this.world(x+width/2,from),h);
     }
-    drawShield(c,player,game.time,this.world(player.x,player.y),unit,this.view.reduced);
-    for(const effect of game.effects) drawHitEffect(c,effect,this.world(effect.x,effect.y),unit);
+    const center=this.world(player.x,player.y),reduced=this.view.reduced;
+    drawShield(c,player,game.time,center,unit,reduced);
+    drawVolley(c,player,game.time,center,unit,reduced);
+    for(const effect of game.effects) drawHitEffect(c,effect,this.world(effect.x,effect.y),unit,reduced);
 
     const rescue=game.rescue,drop=game.supply;
     if(rescue?.state==='waiting') this.target(rescue,'rescue',MINT,rescue.hold/.48);
@@ -131,6 +151,7 @@ export class FlightHud {
     }
 
     this.playerStatus(game);
+    this.weaponStatus(player);
     if(boss) this.bossStatus(boss);
     if(game.radioUntil>game.time) {
       const width=game.radio.length*13+22,y=boss?111:80;

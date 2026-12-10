@@ -1,6 +1,7 @@
 export const FIELD = { halfWidth: 7.6, halfHeight: 12 };
 export const BOSS_TIME = 80;
 export const MAX_PROJECTILES = 740;
+export const OVERDRIVE = { grazes: 5, duration: 4, intervalScale: .56, damageScale: 1.52, shotSpeed: 30 };
 export const LOADOUTS = {
   focus: { name: '聚焦主炮', description: '双束直射，适合击破装甲与首领部件', interval: .145, damage: 9, angles: [-.016, .016] },
   spread: { name: '扫荡主炮', description: '五路散射，适合拦截横向编队', interval: .165, damage: 7.5, angles: [-.28, -.14, 0, .14, .28] }
@@ -23,8 +24,8 @@ export const ENEMIES = {
 // [time in seconds, formation, side]. The sign mirrors a formation across the channel.
 export const WAVES = [
   [1.2, 'line', 1], [5, 'line', -1], [9, 'cross', 1], [13, 'turrets', 1],
-  [17, 'cross', -1], [21, 'escort', 1], [25, 'line', -1], [29, 'intercept', 1],
-  [34, 'cross', 1], [38, 'turrets', -1], [42, 'escort', -1], [46, 'line', 1],
+  [17, 'pincer', -1], [21, 'escort', 1], [25, 'line', -1], [29, 'intercept', 1],
+  [34, 'cross', 1], [38, 'turrets', -1], [42, 'wedge', -1], [46, 'line', 1],
   [50, 'cross', -1], [55, 'escort', 1], [59, 'line', -1], [63, 'turrets', 1],
-  [67, 'escort', -1], [71, 'cross', 1], [75, 'escort', 1], [78, 'line', -1]
+  [67, 'wedge', -1], [71, 'pincer', 1], [75, 'escort', 1], [78, 'line', -1]
 ];

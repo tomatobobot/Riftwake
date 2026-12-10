@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile,buyUpgrade,loadProfile,recordRun,writeProfile} from '../src/game/progress.js';
+import {OVERDRIVE} from '../src/game/rules.js';
 
 const fresh=()=>new Mission(blankProfile());
 const tick=1/60;
@@ -27,6 +28,47 @@ test('enemy shots and listed shield layers deal real damage and respect invulner
   p.invuln=0;p.shield=2;
   g.fire(p.x,p.y+1,Math.PI,12,'enemy');g.updateBullets(.08);
   assert.equal(p.shield,1);assert.equal(p.shieldImpact.broken,false);
+});
+
+test('each missed projectile charges overdrive once, and upgraded volleys expire',()=>{
+  const g=fresh(),p=g.player;
+  function pass(offset) {
+    g.fire(p.x+offset,p.y+1,Math.PI,12,'enemy');
+    g.updateBullets(.095);
+  }
+  g.fire(p.x+.58,p.y+1,Math.PI,12,'enemy');
+  g.updateBullets(.04);
+  assert.equal(p.charge,0);
+  g.updateBullets(.055);
+  assert.equal(p.charge,1);
+  g.updateBullets(.025);
+  assert.equal(p.charge,1);
+  g.bullets.clear();
+  pass(1.05);
+  assert.equal(p.charge,1);
+  for(let i=1;i<OVERDRIVE.grazes;i++) pass(.58);
+  assert.equal(p.charge,0);
+  assert.equal(p.overdrive,OVERDRIVE.duration);
+  assert.equal(p.shield,1);
+  pass(.63);
+  assert.equal(p.charge,0);
+  g.move({},tick);
+  assert.ok(g.bullets.active.some(b=>b.style==='overdrive' && b.damage>g.loadout.damage));
+  p.overdrive=tick/2;
+  p.cooldown=0;
+  g.move({},tick);
+  assert.ok(g.bullets.active.some(b=>b.owner==='player' && b.style==='focus' && b.damage===g.loadout.damage));
+});
+
+test('hit feedback starts at the swept contact point',()=>{
+  const g=fresh();
+  const target=g.spawn('skimmer',0,0);
+  g.fire(0,-1.5,0,24,'player',g.loadout.damage);
+  g.updateBullets(.1);
+  const effect=g.effects.find(e=>e.kind==='impact');
+  assert.ok(effect);
+  assert.ok(Math.abs(effect.y+target.radius*.83)<1e-9);
+  assert.ok(g.audio.includes('impact'));
 });
 
 test('rescue succeeds after approach and escort, and targeted enemy fire can interrupt it',()=>{

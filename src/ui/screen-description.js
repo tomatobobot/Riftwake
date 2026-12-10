@@ -1,4 +1,4 @@
-const FLIGHT_HELP='方向键、WASD 或拖动飞行。主炮自动开火。空格释放 EMP，Esc 暂停。';
+const FLIGHT_HELP='方向键、WASD 或拖动飞行。主炮自动开火。近距离擦过 5 发敌弹会触发火力过载。空格释放 EMP，Esc 暂停。';
 
 export function describeScreen({screen,profile,session,report,hangarMessage}) {
   if(screen==='records') {

@@ -1,4 +1,5 @@
 import {FIELD, MAX_PROJECTILES} from './rules.js';
+import {graze} from './player.js';
 import {sweptHitTime} from './swept-hit.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
@@ -35,8 +36,15 @@ export function updateBullets(mission,dt) {
         if(t<hit) {hit=t;victim=part;}
       }
       if(victim) {
+        const plated=victim.locked;
         if(victim.type) mission.damageEnemy(victim,b.damage);else mission.damagePart(victim,b.damage);
-        if(mission.effects.length<24) mission.flash(endX,endY,victim.locked?'shield':'hit',.4);
+        if(!victim.dead) {
+          if(mission.effects.length<32) {
+            const x=b.x+(endX-b.x)*hit,y=b.y+(endY-b.y)*hit;
+            mission.flash(x,y,plated?'shield':'impact',b.style==='overdrive'?.68:.47,Math.atan2(-b.vy,b.vx));
+          }
+          mission.audio.push(plated?'armor':'impact');
+        }
       }
     } else {
       const rescue=mission.rescue;
@@ -50,6 +58,11 @@ export function updateBullets(mission,dt) {
         rescue.hp--;
         if(!rescue.hp) {rescue.state='lost';mission.flash(rescue.x,rescue.y,'blast',.9);mission.setRadio('救援无人机失联');}
       }
+        if(!victim && !b.grazed && p.invuln<=0 && p.overdrive<=0 &&
+          (endX-p.x)*b.vx+(endY-p.y)*b.vy>=0 &&
+          sweptHitTime(b.x,b.y,endX,endY,p.x,p.y,.77,.83)!==Infinity) {
+          graze(mission,b,endX,endY);
+        }
     }
     b.life-=dt;
     if(victim || b.life<=0 || Math.abs(endX)>W+4 || Math.abs(endY)>H+5) mission.bullets.remove(i);

@@ -40,7 +40,7 @@ export class OceanScene {
 
     const anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy());
     this.ocean=createOcean(anisotropy,invalidate);
-    this.scene.add(this.ocean);
+    this.scene.add(this.ocean.mesh);
     this.models=createModels();
     this.templates=new Map();
     this.live=new Map();
@@ -72,8 +72,7 @@ export class OceanScene {
     this.renderer.setSize(w,h,false);
     Object.assign(this.camera,{left:-this.worldW,right:this.worldW,top:halfH,bottom:-halfH});
     this.camera.updateProjectionMatrix();
-    this.ocean.scale.set(this.worldW*2.012,halfH*2.012,1);
-    this.ocean.material.uniforms.crop.value=Math.min(1,aspect*1.58+.06);
+    this.ocean.resize(this.worldW,halfH);
   }
 
   actor(type,id) {
@@ -106,7 +105,9 @@ export class OceanScene {
     }
     this.exhaust.engine.visible=Boolean(player) && this.aircraft.ready;
     if(this.exhaust.engine.visible) {
-      this.exhaust.heat.value=.64+Math.abs(player.bank)*.19+(player.boost>0?.13:0)-(this.reduced?0:.07*Math.sin(time*26)**2);
+      this.exhaust.overloaded.value=player.overdrive>0;
+      this.exhaust.heat.value=this.exhaust.overloaded.value?.96:
+        .64+Math.abs(player.bank)*.19+(player.boost>0?.13:0)-(this.reduced?0:.07*Math.sin(time*26)**2);
     }
     if(this.player.visible) this.effects.addShadow(this.player,2.95,3.15);
   }
@@ -159,9 +160,7 @@ export class OceanScene {
   draw(session,mode,elapsed) {
     const battle=mode!=='hangar' && mode!=='records' && mode!=='ready'?session:null;
     const time=battle?battle.time:elapsed*.32;
-    const uniforms=this.ocean.material.uniforms;
-    uniforms.time.value=time;
-    uniforms.menu.value=battle?0:.73;
+    this.ocean.draw(time,Boolean(battle),this.reduced);
     this.effects.begin();
     this.drawPlayer(battle?.player,elapsed,time);
     this.drawEnemies(battle?.enemies ?? []);
