@@ -28,7 +28,9 @@ export const PICKUPS={
 
 export const MODULES={
   cannon:{name:'火控模块',short:'增伤',reward:'本局主炮 +18%',color:'#ffbc71'},
-  support:{name:'战术模块',short:'技能',reward:'技能 +2 · 本局增强',color:'#85f0da'}
+  support:{name:'战术模块',short:'技能',reward:'技能 +2 · 本局增强',color:'#85f0da'},
+  railGraze:{name:'擦弹蓄能',short:'擦弹蓄能',reward:'擦弹缩短轨炮蓄能',color:'#8de9f5'},
+  counterPulse:{name:'偏转联动',short:'偏转联动',reward:'偏转后脉冲散射',color:'#e3adff'}
 };
 
 export const MAX_SHIELD=6;

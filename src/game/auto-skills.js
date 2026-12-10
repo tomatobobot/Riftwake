@@ -24,7 +24,7 @@ function attackOpportunity(mission,id) {
   const p=mission.player;
   if(id==='wingmen' && p.wingmen) return false;
   let targets=0;
-  for(const group of [mission.enemies,mission.boss?.parts ?? []]) {
+  for(const group of [mission.enemies,mission.structures]) {
     for(const target of group) {
       const ahead=target.y-p.y;
       if(target.dead || target.locked || ahead<.65 || target.y>H+.5 || Math.abs(target.x)>W+.4) continue;

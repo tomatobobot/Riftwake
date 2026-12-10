@@ -3,6 +3,7 @@ import {AIRCRAFT, SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
 import {drawRoutePicker} from './route-picker.js';
 import {CanvasControls} from './controls.js';
+import {stageObjectives} from './screen-description.js';
 
 const FONT='Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const PAGE='#0c171d', INK='#edf4f1', MUTED='#a6b9bb', ACCENT='#e4efc4', LINE='#9dbcb45c';
@@ -231,10 +232,11 @@ export class GameInterface {
   results(report,nextRoute,stageCount) {
     const title=report.victory?(nextRoute?'关卡突破':'远征完成'):'任务结束';
     const {left,top,width}=this.panel(title,244,`第${report.stage}/${stageCount}关`);
-    for(const [i,[name,key]] of [['平台','victory'],['救援','rescue'],['补给','supply']].entries()) {
-      const x=left+i*62,done=report[key];
-      this.box(x,top+23,55,24,5,done?'#d9eac52b':'#a9c5c01a');
-      this.text(`${done?'✓':'◇'} ${name}`,x+27.5,top+35,{align:'center',size:11,color:done?ACCENT:MUTED});
+    const goals=stageObjectives(report),badge=Math.min(55,(width-(goals.length-1)*6)/goals.length);
+    for(const [i,[name,done]] of goals.entries()) {
+      const x=left+i*(badge+6);
+      this.box(x,top+23,badge,24,5,done?'#d9eac52b':'#a9c5c01a');
+      this.text(`${done?'✓':'◇'} ${name}`,x+badge/2,top+35,{align:'center',size:11,width:badge-3,color:done?ACCENT:MUTED});
     }
     const stats=[['得分',money(report.score)],['等级',`Lv.${report.level}`],['击落',report.kills],['受击',report.hits]];
     const tile=(width-15)/4;
@@ -265,7 +267,7 @@ export class GameInterface {
       const chapter=run.stage?`第${run.stage}关 · `:'';
       this.text(chapter+(run.victory?'突破成功':'任务结束'),left,y+8,{size:12});
       const level=run.level?` · Lv.${run.level}`:'';
-      this.text(`${ROUTES[run.route].name} · ${run.markCount}/3 · ${run.time} 秒${level}`,left,y+21,{color:MUTED,size:10,width:width-56});
+      this.text(`${ROUTES[run.route].name} · ${run.markCount}/${run.markTotal} · ${run.time} 秒${level}`,left,y+21,{color:MUTED,size:10,width:width-56});
       this.text(money(run.score),right,y+13,{size:14,align:'right',color:ACCENT});
     }
     this.button('back','返回出击',left,top+26+listH,width,44);

@@ -234,6 +234,20 @@ function raft() {
   return batch(group);
 }
 
+function jammerTower() {
+  const root=new THREE.Group(),base=new THREE.Group(),head=new THREE.Group();
+  const steel=material('#4d5b60'),brass=material('#b48a66'),lamp=lit('#88c8db');
+  base.add(plate([[-1,-.52],[-.55,-.96],[.55,-.96],[1,-.52],[1,.52],[.55,.96],[-.55,.96],[-1,.52]],.21,.05,steel));
+  base.add(box(1.27,.16,1.25,brass,0,.29),box(.3,.65,.3,steel,0,.68));
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.43,.057,8,22),brass);
+  rim.rotation.x=-Math.PI/2;
+  rim.position.y=.99;
+  head.add(rim,box(1.38,.28,.25,steel,0,1.13),box(1.19,.036,.26,lamp,0,1.287));
+  root.add(batch(base),batch(head));
+  root.userData={head,lamp};
+  return root;
+}
+
 export function createModels() {
-  return {aircraft,turret,bossPlatform,container,raft};
+  return {aircraft,turret,bossPlatform,container,raft,jammerTower};
 }

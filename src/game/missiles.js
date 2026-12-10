@@ -12,7 +12,7 @@ function available(target) {
 
 function acquire(mission,missile,assigned) {
   let choice=null,best=Infinity;
-  for(const group of [mission.enemies,mission.boss?.parts ?? []]) {
+  for(const group of [mission.enemies,mission.structures]) {
     for(const target of group) {
       if(!available(target)) continue;
       const dx=target.x-missile.x,dy=target.y-missile.y;
@@ -67,7 +67,7 @@ export function detonateMissile(mission,missile,victim,x,y) {
   mission.flash(x,y,'missileBlast',radius);
   mission.audio.push('missileImpact');
   const secondaries=mission.enemies.filter(enemy=>enemy!==victim && !enemy.dead && distance(source,enemy)<radius);
-  const parts=mission.boss?.parts.filter(part=>part!==victim && !part.dead && !part.locked && distance(source,part)<radius) ?? [];
+  const parts=mission.structures.filter(part=>part!==victim && !part.dead && !part.locked && distance(source,part)<radius);
   if(victim.type) mission.damageEnemy(victim,missile.damage);
   else mission.damagePart(victim,missile.damage);
   for(const enemy of secondaries) mission.damageEnemy(enemy,missile.damage*.43);

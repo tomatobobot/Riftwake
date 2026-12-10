@@ -52,9 +52,12 @@ export function dropPickup(mission,enemy) {
   }
   if(mission.kills!==MODULE_KILL) return;
   const p=mission.player,w=FIELD.halfWidth,h=FIELD.halfHeight;
-  const x=clamp(p.x,-w+2.25,w-2.25),y=Math.min(p.y+5.3,h-.55);
-  for(const [kind,side] of [['cannon',-1],['support',1]]) {
-    queue(mission,{kind,x:x+side*1.77,y,drift:0,age:0,pair:mission.kills});
+  const late=mission.stage>=2,spacing=late?2.28:1.77,inset=spacing+.48;
+  const x=clamp(p.x,-w+inset,w-inset),y=Math.min(p.y+5.3,h-.55);
+  const modules=late?['railGraze','counterPulse']:['cannon','support'];
+  for(const [i,kind] of modules.entries()) {
+    const side=i===0?-1:1;
+    queue(mission,{kind,x:x+side*spacing,y,drift:0,age:0,pair:mission.kills});
   }
   mission.setRadio('战术补给 · 任选其一',2.6);
 }
@@ -74,6 +77,10 @@ function apply(mission,{kind,skillId,airframe}) {
     p.damage*=1.18;
   } else if(kind==='support') {
     improveSkill(mission.skill,2);
+  } else if(kind==='railGraze' || kind==='counterPulse') {
+    if(p.combatModule===kind) return false;
+    p.combatModule=kind;
+    p.pulseSpreadReady=false;
   } else {
     p.boost=Math.max(p.boost,6.5);
   }

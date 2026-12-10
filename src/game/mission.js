@@ -2,7 +2,7 @@ import {PROJECTILE_LIFE} from './rules.js';
 import * as player from './player.js';
 import * as enemies from './enemies.js';
 import * as boss from './boss.js';
-import {updateObjectives} from './objectives.js';
+import {damageJammer, updateObjectives} from './objectives.js';
 import {Projectiles, updateBullets} from './projectiles.js';
 import {createSkill, useSkill} from './skills.js';
 import {createFlightLevel} from './flight-level.js';
@@ -19,6 +19,7 @@ const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,picku
 export class Mission {
   bullets=new Projectiles();
   enemies=[];
+  structures=[];
   effects=[];
   audio=[];
   pickups=[];
@@ -37,7 +38,7 @@ export class Mission {
     this.skill=createSkill(upgrades.emp);
     this.flight=createFlightLevel();
     this.time=0;this.wave=0;this.score=0;this.kills=0;this.spawned=0;this.hits=0;
-    this.boss=null;this.rescue=null;this.supply=null;this.marks={rescue:false,supply:false};
+    this.boss=null;this.rescue=null;this.supply=null;this.jammer=null;this.marks={rescue:false,supply:false,jammer:false};
     this.status='playing';this.radio='';this.radioUntil=0;
   }
 
@@ -77,7 +78,10 @@ export class Mission {
   updateEnemies(dt) {return enemies.updateEnemies(this,dt);}
   updateObjectives(dt) {return updateObjectives(this,dt);}
   enterBoss() {return boss.enterBoss(this);}
-  damagePart(part,damage) {return boss.damagePart(this,part,damage);}
+  damagePart(part,damage) {
+    if(part===this.jammer) damageJammer(this,part,damage);
+    else boss.damagePart(this,part,damage);
+  }
   updateBoss(dt) {return boss.updateBoss(this,dt);}
   updateBullets(dt) {return updateBullets(this,dt);}
 
@@ -109,8 +113,8 @@ export class Mission {
 
   report() {
     const victory=this.status==='victory';
-    const markCount=Number(victory)+Number(this.marks.rescue)+Number(this.marks.supply);
-    return {victory,markCount,route:this.routeId,stage:this.stage,score:this.score,level:this.flight.level,aircraft:this.player.aircraft,kills:this.kills,
-      hits:this.hits,time:this.time,rescue:this.marks.rescue,supply:this.marks.supply};
+    const markCount=Number(victory)+Object.values(this.marks).filter(Boolean).length;
+    return {victory,markCount,markTotal:this.route.dock?4:3,route:this.routeId,stage:this.stage,score:this.score,
+      level:this.flight.level,aircraft:this.player.aircraft,kills:this.kills,hits:this.hits,time:this.time,...this.marks};
   }
 }

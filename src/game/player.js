@@ -22,7 +22,7 @@ export function createPlayer(upgrades) {
     frameHull:frame.hull,frameShield:frame.shield,frameDamage:frame.damage,
     invuln:0,boost:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
     charge:0,overdrive:0,weapons:createWeaponState(),phase:null,counter:null,wingmen:null,
-    podCycle:0,shieldPulse:false
+    podCycle:0,shieldPulse:false,combatModule:null,counterModuleCooldown:0,pulseSpreadReady:false
   };
 }
 
@@ -75,6 +75,7 @@ export function move(mission,input,dt) {
   p.bank=approach(p.bank,clamp(p.vx*.052,-.58,.58),dt*4.4);
   p.invuln=Math.max(0,p.invuln-dt);p.boost=Math.max(0,p.boost-dt);
   p.overdrive=Math.max(0,p.overdrive-dt);
+  p.counterModuleCooldown=Math.max(0,p.counterModuleCooldown-dt);
   if(p.counter) {
     p.counter.left-=dt;
     if(p.counter.left<=0) p.counter=null;
@@ -86,6 +87,7 @@ export function move(mission,input,dt) {
 export function graze(mission,bullet,x,y) {
   const p=mission.player;
   bullet.grazed=true;
+  if(p.combatModule==='railGraze') p.weapons.rail.cooldown=Math.max(0,p.weapons.rail.cooldown-.52);
   p.charge++;
   mission.flash(x,y,'graze',.45,Math.atan2(-bullet.vy,bullet.vx));
   if(p.charge<p.grazeGoal) {

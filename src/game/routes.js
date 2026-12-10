@@ -8,8 +8,9 @@ export const ROUTES={
     terrain:[{at:0,art:0},{at:11,art:1},{at:29,art:2},{at:46,art:3}]
   },
   harbor:{
-    name:'夜港突围',description:'码头炮阵与增援护航机',bossTime:76,bossName:'港口堡垒',
+    name:'夜港突围',description:'右侧救援，左侧拆塔压制堡垒',bossTime:76,bossName:'港口堡垒',
     rescueAt:24,rescueX:4.5,supplyAt:47,supplyX:-4.3,
+    dock:{jammerX:-5.15,jammerWindow:8.1,rescueWindow:6.7,escortTime:2.55,escortRange:3.15},
     airframes:['tender','heavy','manta'],
     waves:[
       [1.2,'blockade',1],[5,'guard',-1],[9,'flank',-1],[13,'blockade',-1],

@@ -200,7 +200,7 @@ export class OceanScene {
     this.effects.addShadow(this.boss,8.6,3.6);
   }
 
-  drawObjectives(rescue,drop,time) {
+  drawObjectives(rescue,drop,jammer,time) {
     this.rescue.visible=rescue?.state==='waiting';
     this.drone.visible=rescue?.state==='flight';
     this.supply.visible=drop?.state==='falling';
@@ -215,6 +215,20 @@ export class OceanScene {
     if(this.supply.visible) {
       this.supply.position.set(drop.x,.19+Math.max(0,.75-drop.age)*1.4,-drop.y);
       this.supply.rotation.y=time*.71;
+    }
+    if(jammer && !jammer.dead && !this.jammerTower) {
+      this.jammerTower=this.models.jammerTower();
+      this.scene.add(this.jammerTower);
+    }
+    if(this.jammerTower) this.jammerTower.visible=Boolean(jammer && !jammer.dead);
+    if(this.jammerTower?.visible) {
+      this.jammerTower.position.set(jammer.x,.09,-jammer.y);
+      this.jammerTower.userData.head.rotation.y=this.reduced?.55:time*.98;
+      if(this.jammerLocked!==jammer.locked) {
+        this.jammerLocked=jammer.locked;
+        this.jammerTower.userData.lamp.color.set(jammer.locked?'#88c8db':'#ffb879');
+      }
+      this.effects.addShadow(this.jammerTower,2.1,2.2);
     }
   }
 
@@ -250,7 +264,7 @@ export class OceanScene {
     this.drawWingmen(battle?.player);
     this.drawEnemies(battle?.enemies ?? [],time,battle?.routeId);
     this.drawBoss(battle?.boss);
-    this.drawObjectives(battle?.rescue,battle?.supply,time);
+    this.drawObjectives(battle?.rescue,battle?.supply,battle?.jammer,time);
     this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced,battle?.routeId);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH,this.atlases.get('ordnance'));
     this.effects.commit();

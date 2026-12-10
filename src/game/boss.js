@@ -7,12 +7,15 @@ const W=FIELD.halfWidth;
 export function enterBoss(mission) {
   const armor=1+(mission.stage-1)*.23;
   const turretHp=Math.round(210*armor),coreHp=Math.round(510*armor);
-  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,parts:[
-    {id:'port',offset:-2.1,x:-2.1,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
+  const cut=mission.marks.jammer;
+  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,parts:[
+    {id:'port',offset:-2.1,x:-2.1,y:15,radius:1.0,hp:cut?0:turretHp,maxHp:turretHp,dead:cut},
     {id:'starboard',offset:2.1,x:2.1,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
     {id:'core',offset:0,x:0,y:15,radius:1.24,hp:coreHp,maxHp:coreHp,locked:true}
   ]};
-  mission.setRadio('先击毁两侧炮舱',4);mission.audio.push('warning');
+  if(mission.jammer) mission.jammer.dead=true;
+  mission.structures=mission.boss.parts;
+  mission.setRadio(cut?'左炮停机 · 攻击右炮舱':'先击毁两侧炮舱',4);mission.audio.push('warning');
 }
 
 export function damagePart(mission,part,damage) {
@@ -26,13 +29,14 @@ export function damagePart(mission,part,damage) {
   if(mission.boss.parts.slice(0,2).every(p=>p.dead)) {
     const boss=mission.boss;
     boss.phase=2;boss.parts[2].locked=false;boss.timer=1.1;boss.pattern=0;
-    if(mission.stage>=2) mission.spawnWave('guard',mission.player.x<0?1:-1);
+    const reinforces=!boss.cut && (mission.stage>=2 || mission.route.dock);
+    if(reinforces) mission.spawnWave('guard',mission.player.x<0?1:-1);
     if(mission.stage>=3) {
       boss.pattern=1;
       startBeam(mission);
       mission.setRadio('核心暴露 · 光束横扫',3);
     } else {
-      mission.setRadio(mission.stage===2?'核心暴露 · 敌方增援':'核心暴露 · 躲避光束',4);
+      mission.setRadio(reinforces?'核心暴露 · 敌方增援':'核心暴露 · 躲避光束',4);
       mission.audio.push('warning');
     }
   }
@@ -76,7 +80,7 @@ export function updateBoss(mission,dt) {
     startBeam(mission);
   } else {
     mission.fan(b,p,.16,9,9.6);
-    mission.fan({x:b.x-2,y:b.y},p,.27,3,6.4);
+    if(!b.cut) mission.fan({x:b.x-2,y:b.y},p,.27,3,6.4);
     b.timer=1.7;
   }
 }

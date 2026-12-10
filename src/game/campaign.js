@@ -6,10 +6,10 @@ import {ROUTES} from './routes.js';
 const ROUTE_ORDER=Object.keys(ROUTES);
 
 function checkpointFrom({player,skill,flight,marks}) {
-  const {aircraft,maxHull,frameHull,frameShield,frameDamage,damage}=player;
+  const {aircraft,maxHull,frameHull,frameShield,frameDamage,damage,combatModule}=player;
   return {
     airframe:{
-      aircraft,maxHull,frameHull,frameShield,frameDamage,damage,
+      aircraft,maxHull,frameHull,frameShield,frameDamage,damage,combatModule,
       hull:Math.min(maxHull,player.hull+1+(marks.rescue?2:0)),
       shield:Math.min(MAX_SHIELD,player.shield+Number(marks.supply))
     },

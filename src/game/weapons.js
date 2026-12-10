@@ -3,6 +3,7 @@ import {OVERDRIVE, PROJECTILE_LIFE, WEAPONS} from './rules.js';
 import {sweptHitTime} from './swept-hit.js';
 
 const ARSENAL=Object.entries(WEAPONS);
+const PULSE_FAN=[-.45,-.14,.14,.45];
 
 export function createWeaponState() {
   return Object.fromEntries(ARSENAL.map(([id,weapon])=>[id,{
@@ -23,10 +24,12 @@ function fireRound(mission,id,weapon,state) {
       pierce:{left:weapon.pierce,hits:new Set()}
     });
   } else {
-    const {angles}=weapon;
+    const spread=id==='pulse' && state.spread;
+    const angles=spread?PULSE_FAN:weapon.angles;
+    const spacing=weapon.muzzleSpacing*(spread?.65:1);
     for(let i=0;i<angles.length;i++) {
-      const x=p.x+(i-(angles.length-1)*.5)*weapon.muzzleSpacing;
-      mission.fire(x,y,angles[i],speed,'player',shotDamage,style);
+      const x=p.x+(i-(angles.length-1)*.5)*spacing;
+      mission.fire(x,y,angles[i],speed,'player',shotDamage*(spread?.76:1),style);
     }
   }
   if(id==='focus' && p.pods && ++p.podCycle===4) {
@@ -57,6 +60,10 @@ export function updateWeapons(mission,dt) {
     }
     if(state.cooldown>0) continue;
     state.cooldown+=weapon.interval;
+    if(id==='pulse') {
+      state.spread=p.pulseSpreadReady;
+      p.pulseSpreadReady=false;
+    }
     fireRound(mission,id,weapon,state);
     if(state.burstCount) {
       state.burstLeft=state.burstCount-1;
@@ -67,7 +74,7 @@ export function updateWeapons(mission,dt) {
 
 export function hitWithRail(mission,bullet,endX,endY) {
   const pierce=bullet.pierce,contacts=[];
-  for(const group of [mission.enemies,mission.boss?.parts ?? []]) {
+  for(const group of [mission.enemies,mission.structures]) {
     for(const target of group) {
       if(target.dead || pierce.hits.has(target)) continue;
       const shape=target.radius*(target.type ? .83 : .77);

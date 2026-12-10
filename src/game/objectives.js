@@ -5,24 +5,64 @@ import {earnExperience} from './flight-level.js';
 
 const H=FIELD.halfHeight;
 
+function updateJammer(mission,dock,dt) {
+  if(mission.boss) return;
+  if(!mission.jammer && mission.time>=mission.route.rescueAt) {
+    const hp=112+mission.stage*16;
+    mission.jammer={
+      id:'jammer',x:dock.jammerX,y:8.3,radius:.95,hp,maxHp:hp,locked:true,dead:false,
+      expiresAt:mission.time+dock.jammerWindow
+    };
+    mission.structures.push(mission.jammer);
+    mission.setRadio('左侧靠近拆塔 · 右侧救援',3.6);
+    mission.audio.push('warning');
+  }
+  const jammer=mission.jammer;
+  if(!jammer || jammer.dead) return;
+  jammer.y-=1.32*dt;
+  if(mission.time>=jammer.expiresAt) {
+    jammer.dead=true;
+    return;
+  }
+  jammer.locked=distance(jammer,mission.player)>4.65;
+}
+
+export function damageJammer(mission,jammer,damage) {
+  if(jammer.dead || jammer.locked) return;
+  jammer.hp=Math.max(0,jammer.hp-damage);
+  if(jammer.hp>0) return;
+  jammer.dead=true;
+  mission.marks.jammer=true;
+  mission.score+=1100;
+  earnExperience(mission,80);
+  mission.flash(jammer.x,jammer.y,'blast',1.5);
+  mission.setRadio('干扰塔失效 · 堡垒左炮停机',3);
+  mission.audio.push('blast');
+}
+
 export function updateObjectives(mission,dt) {
   const p=mission.player;
-  const {rescueAt,rescueX,supplyAt,supplyX}=mission.route;
+  const {rescueAt,rescueX,supplyAt,supplyX,dock}=mission.route;
   if(mission.time>=rescueAt && !mission.rescue) {
-    mission.rescue={x:rescueX,y:10.5,hold:0,hp:3,state:'waiting',age:0};
-    mission.setRadio('靠近信标救援',4);
+    mission.rescue={x:rescueX,y:dock?8.35:10.5,hold:0,hp:3,state:'waiting',age:0,escort:0};
+    if(!dock) mission.setRadio('靠近信标救援',4);
   }
+  if(dock) updateJammer(mission,dock,dt);
   const rescue=mission.rescue;
   if(rescue?.state==='waiting') {
-    rescue.y-=2.05*dt;
+    rescue.y-=(dock?1.34:2.05)*dt;
     rescue.hold=distance(rescue,p)<2.25?rescue.hold+dt:Math.max(0,rescue.hold-dt*1.8);
-    if(rescue.hold>=.48) {rescue.state='flight';rescue.age=0;mission.setRadio('护送无人机');mission.audio.push('pickup');}
+    if(dock && mission.time>=rescueAt+dock.rescueWindow) rescue.state='missed';
+    else if(rescue.hold>=.48) {rescue.state='flight';rescue.age=0;mission.setRadio('护送无人机');mission.audio.push('pickup');}
     else if(rescue.y<-H-1) rescue.state='missed';
   } else if(rescue?.state==='flight') {
     rescue.age+=dt;rescue.y-=2.75*dt;rescue.x=approach(rescue.x,Math.sign(rescueX)*6.8,dt*1.65);
-    if(rescue.age>=3.15) {
+    if(dock && distance(rescue,p)<=dock.escortRange) rescue.escort+=dt;
+    if(dock?rescue.escort>=dock.escortTime:rescue.age>=3.15) {
       rescue.state='saved';mission.marks.rescue=true;mission.score+=1000;earnExperience(mission,95);
       mission.setRadio('救援成功');mission.audio.push('pickup');
+    } else if(dock && rescue.age>=6.5) {
+      rescue.state='lost';mission.setRadio('护送超时');mission.audio.push('warning');
     }
   }
   if(mission.time>=supplyAt && !mission.supply) {

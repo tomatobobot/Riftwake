@@ -29,7 +29,7 @@ function pulse(mission) {
     if(bullet.owner!=='player' && distance(p,bullet)<r*1.25) mission.bullets.remove(i);
   }
   for(const enemy of mission.enemies) if(!enemy.dead && distance(p,enemy)<r) mission.damageEnemy(enemy,54);
-  for(const part of mission.boss?.parts || []) if(!part.dead && !part.locked && distance(p,part)<r) mission.damagePart(part,58);
+  for(const part of mission.structures) if(!part.dead && !part.locked && distance(p,part)<r) mission.damagePart(part,58);
   mission.flash(p.x,p.y,'emp',r);
 }
 
@@ -55,7 +55,7 @@ function lance(mission) {
   for(const enemy of mission.enemies) {
     if(inLanceLane(mission,enemy)) mission.damageEnemy(enemy,damage);
   }
-  const parts=mission.boss?.parts.filter(part=>inLanceLane(mission,part)) ?? [];
+  const parts=mission.structures.filter(part=>inLanceLane(mission,part));
   for(const part of parts) mission.damagePart(part,damage);
   mission.flash(p.x,p.y+.52,'lance',lanceRadius(mission.skill));
 }

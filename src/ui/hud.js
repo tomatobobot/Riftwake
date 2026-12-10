@@ -108,9 +108,11 @@ export class FlightHud {
     const c=this.ctx,wide=this.w>=348;
     const x=wide?174:14,y=wide?14:this.h-53;
     const active=player.overdrive>0;
-    const color=active?'#ffe3a3':'#a9d9df';
+    const module=MODULES[player.combatModule];
+    const color=active?'#ffe3a3':module?.color ?? '#a9d9df';
+    const label=active?'火力过载':player.pulseSpreadReady?'散射待发':module?.short ?? '擦弹充能';
     this.plate(x,y,108,wide?49:39);
-    this.text(active?'火力过载':'擦弹充能',x+9,y+13,{size:11,color});
+    this.text(label,x+9,y+13,{size:11,color});
     if(game.stageCount>1) this.text(`${game.stage}/${game.stageCount}`,x+99,y+13,{size:10,color:MINT,align:'right',mono:true});
     if(active) {
       this.bar(x+9,y+(wide?34:25),90,4,player.overdrive/OVERDRIVE.duration,color);
@@ -123,7 +125,7 @@ export class FlightHud {
     }
   }
 
-  target(object,kind,color,progress=0) {
+  target(object,kind,color,progress=0,remaining=0) {
     const c=this.ctx,p=this.world(object.x,object.y);
     if(p.y<10 || p.y>this.h-10) return;
     const r=Math.max(12,this.w/33),y=p.y-r-7;
@@ -142,10 +144,19 @@ export class FlightHud {
     } else if(kind==='supply') {
       c.rect(p.x-3.5,iconY-3,7,6);
       c.moveTo(p.x-3.5,iconY-1);c.lineTo(p.x+3.5,iconY-1);
+    } else if(kind==='jammer') {
+      c.moveTo(p.x,iconY+4);c.lineTo(p.x,iconY-2);
+      c.moveTo(p.x-4,iconY-2);c.lineTo(p.x+4,iconY-2);
+      c.moveTo(p.x-3,iconY+4);c.lineTo(p.x+3,iconY+4);
     } else {
       c.moveTo(p.x-4,iconY-1);c.lineTo(p.x,iconY+2.5);c.lineTo(p.x+4,iconY-1);
     }
     c.stroke();
+    if(remaining>0) {
+      c.beginPath();
+      c.arc(p.x,iconY,10,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.min(1,remaining));
+      c.stroke();
+    }
     if(progress>0) this.bar(p.x-17,p.y+r,34,3,progress,color);
   }
 
@@ -162,7 +173,8 @@ export class FlightHud {
     c.shadowColor='#030a10';
     c.shadowBlur=5;
     c.shadowOffsetY=1;
-    this.text(spec.short ?? spec.name,x,y+unit*(isAirframe?1.02:.89),{align:'center',size:11,color:spec.color ?? MINT});
+    const label=item.kind===player.combatModule?'已装备':spec.short ?? spec.name;
+    this.text(label,x,y+unit*(isAirframe?1.02:.89),{align:'center',size:11,color:spec.color ?? MINT});
     c.restore();
   }
 
@@ -196,9 +208,16 @@ export class FlightHud {
     for(const item of game.pickups) this.pickupLabel(item,player,unit);
     this.levelNotice(game,center,unit);
 
-    const rescue=game.rescue,drop=game.supply;
-    if(rescue?.state==='waiting') this.target(rescue,'rescue',MINT,rescue.hold/.48);
-    if(rescue?.state==='flight') this.target(rescue,'rescue',MINT,rescue.hp/3);
+    const {rescue,supply:drop,jammer}=game,{dock,rescueAt}=game.route;
+    if(rescue?.state==='waiting') {
+      const remaining=dock?(rescueAt+dock.rescueWindow-game.time)/dock.rescueWindow:0;
+      this.target(rescue,'rescue',MINT,rescue.hold/.48,remaining);
+    }
+    if(rescue?.state==='flight') this.target(rescue,'rescue',MINT,dock?rescue.escort/dock.escortTime:rescue.hp/3);
+    if(jammer && !jammer.dead) {
+      const remaining=(jammer.expiresAt-game.time)/dock.jammerWindow;
+      this.target(jammer,'jammer',jammer.locked?'#93c3d3':AMBER,jammer.hp/jammer.maxHp,remaining);
+    }
     if(drop?.state==='falling') {
       this.target(drop,'supply',AMBER,drop.claim/2.6);
       if(!drop.thief.dead) this.target(drop.thief,'enemy','#ffa182');

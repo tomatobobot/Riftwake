@@ -2,10 +2,11 @@ import {FIELD, PROJECTILE_LIFE} from './rules.js';
 import {clamp} from './math.js';
 
 const W=FIELD.halfWidth;
+const MODULE_DEFLECTION={radius:.89,damage:16};
 
 function aim(mission,x,y) {
   let best=Infinity,target=null;
-  const candidates=[mission.enemies,mission.boss?.parts || []];
+  const candidates=[mission.enemies,mission.structures];
   for(const list of candidates) for(const object of list) {
     if(object.dead || object.locked || object.y<=y+.25 || object.y>FIELD.halfHeight+2) continue;
     const distance=Math.hypot(object.x-x,object.y-y);
@@ -37,7 +38,10 @@ export function updateWingmen(mission,dt) {
 }
 
 export function reflectBullet(mission,bullet,endX,endY) {
-  const p=mission.player,field=p.counter;
+  const p=mission.player;
+  const linked=p.combatModule==='counterPulse';
+  const passive=linked && !p.phase && !p.invuln && p.counterModuleCooldown===0;
+  const field=p.counter ?? (passive?MODULE_DEFLECTION:null);
   if(!field) return false;
   const dx=endX-bullet.x,dy=endY-bullet.y;
   const length=dx*dx+dy*dy;
@@ -49,6 +53,8 @@ export function reflectBullet(mission,bullet,endX,endY) {
     x,y,vx:Math.sin(heading)*26,vy:Math.cos(heading)*26,owner:'player',
     damage:field.damage,style:'counter',life:PROJECTILE_LIFE.player,grazed:false,guidance:null
   });
+  if(linked) p.pulseSpreadReady=true;
+  if(field===MODULE_DEFLECTION) p.counterModuleCooldown=5.8;
   if(mission.effects.length<32) mission.flash(x,y,'counterSpark',.57,Math.atan2(-bullet.vy,bullet.vx));
   mission.audio.push('counterHit');
   return true;

@@ -85,19 +85,22 @@ export const AIRCRAFT_IMAGES={
   frostManta:PATROL_IMAGES.frostManta
 };
 const salvageTile=(column,row)=>({atlas:'salvage',left:32+column*336,top:32+row*336,size:288});
+const counterTile={atlas:'tactics',left:16,top:592,size:224};
 export const PICKUP_IMAGES={
   shield:salvageTile(0,0),
   rapid:salvageTile(1,0),
   charge:salvageTile(0,1),
   repair:salvageTile(2,0),
   cannon:salvageTile(2,1),
-  support:salvageTile(1,1)
+  support:salvageTile(1,1),
+  railGraze:salvageTile(1,1),
+  counterPulse:counterTile
 };
 export const SKILL_IMAGES={
   emp:salvageTile(0,2),
   phase:salvageTile(1,2),
   lance:salvageTile(2,2),
-  counter:{atlas:'tactics',left:16,top:592,size:224},
+  counter:counterTile,
   wingmen:{atlas:'tactics',left:272,top:592,size:224},
   missile:{atlas:'missile',left:0,top:0,size:256,atlasSize:256}
 };
