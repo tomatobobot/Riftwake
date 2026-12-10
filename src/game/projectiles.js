@@ -56,13 +56,13 @@ export function updateBullets(mission,dt) {
         const t=sweptHitTime(b.x,b.y,endX,endY,rescue.x,rescue.y,.48,.53);
         if(t!==Infinity) {victim=rescue;hit=t;}
       }
-      const t=sweptHitTime(b.x,b.y,endX,endY,p.x,p.y,.29,.36);
+      const t=p.phase?Infinity:sweptHitTime(b.x,b.y,endX,endY,p.x,p.y,.29*p.hitbox,.36*p.hitbox);
       if(t<hit) {victim=p;mission.damagePlayer(b);}
       else if(victim===rescue && rescue) {
         rescue.hp--;
         if(!rescue.hp) {rescue.state='lost';mission.flash(rescue.x,rescue.y,'blast',.9);mission.setRadio('救援无人机失联');}
       }
-      if(!victim && !b.grazed && p.invuln<=0 && p.overdrive<=0 &&
+      if(!victim && !b.grazed && !p.phase && p.invuln<=0 && p.overdrive<=0 &&
         (endX-p.x)*b.vx+(endY-p.y)*b.vy>=0 &&
         sweptHitTime(b.x,b.y,endX,endY,p.x,p.y,.77,.83)!==Infinity) {
         graze(mission,b,endX,endY);

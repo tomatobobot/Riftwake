@@ -1,5 +1,6 @@
 import {ENEMIES, FIELD} from './rules.js';
 import {approach, clamp, distance} from './math.js';
+import {dropPickup} from './pickups.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
@@ -45,6 +46,7 @@ export function damageEnemy(mission,enemy,amount) {
   enemy.hp-=amount;
   if(enemy.hp>0 || enemy.dead) return;
   enemy.dead=true;mission.kills++;mission.score+=enemy.bounty*10;mission.salvage+=Math.round(enemy.bounty*.38);
+  dropPickup(mission,enemy);
   mission.flash(enemy.x,enemy.y,'blast',enemy.radius);mission.audio.push('blast');
 }
 
@@ -71,7 +73,7 @@ export function updateEnemies(mission,dt) {
       mission.fan(e,drone || mission.player,heavy?.2:.14,heavy?5:e.type==='interceptor'?2:1,heavy?7.3:8.8,drone?'hunter':'enemy');
       e.timer=e.interval;
     }
-    if(e.type!=='turret' && distance(e,mission.player)<e.radius*.7+.32) mission.damagePlayer(e);
+    if(e.type!=='turret' && distance(e,mission.player)<e.radius*.7+.32*mission.player.hitbox) mission.damagePlayer(e);
   }
   for(let i=mission.enemies.length-1;i>=0;i--) if(mission.enemies[i].dead) mission.enemies.splice(i,1);
 }

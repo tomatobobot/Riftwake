@@ -9,6 +9,8 @@ const SOUNDS={
   warning:[350,470,.25,.08,'square'],
   pickup:[450,830,.22,.10,'sine'],
   emp:[147,48,.38,.17,'sine'],
+  phase:[215,735,.2,.092,'sine'],
+  lance:[498,137,.31,.14,'triangle'],
   shieldHit:[720,265,.14,.095,'sine'],
   shieldBreak:[970,115,.31,.12,'triangle'],
   graze:[500,890,.09,.038,'sine'],
@@ -21,6 +23,7 @@ const NOISE={
   overdriveShot:[1160,.105,.075],
   impact:[2550,.048,.036],
   blast:[630,.35,.19],
+  lance:[1850,.25,.1],
   emp:[380,.36,.105]
 };
 

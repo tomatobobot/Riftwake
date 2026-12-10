@@ -1,0 +1,54 @@
+import {SKILLS} from './equipment.js';
+import {FIELD} from './rules.js';
+import {distance} from './math.js';
+
+export function createSkill(id,rank) {
+  return {id,rank,left:1+rank,cooldown:0,radius:7.4+rank*.6};
+}
+
+function pulse(mission) {
+  const p=mission.player,r=mission.skill.radius;
+  for(let i=mission.bullets.active.length-1;i>=0;i--) {
+    const bullet=mission.bullets.active[i];
+    if(bullet.owner!=='player' && distance(p,bullet)<r*1.25) mission.bullets.remove(i);
+  }
+  for(const enemy of mission.enemies) if(!enemy.dead && distance(p,enemy)<r) mission.damageEnemy(enemy,54);
+  for(const part of mission.boss?.parts || []) if(!part.dead && !part.locked && distance(p,part)<r) mission.damagePart(part,58);
+  mission.flash(p.x,p.y,'emp',r);
+}
+
+function dash(mission,input) {
+  const p=mission.player;
+  const dx=input.touch?input.touch.x-p.x:input.x || 0;
+  const dy=input.touch?input.touch.y-p.y:input.y || 0;
+  const magnitude=Math.hypot(dx,dy);
+  const duration=.29+mission.skill.rank*.035;
+  p.phase={x:magnitude>.05?dx/magnitude:0,y:magnitude>.05?dy/magnitude:1,left:duration,duration};
+}
+
+function lance(mission) {
+  const p=mission.player;
+  const radius=.86+mission.skill.rank*.09;
+  const damage=104+mission.skill.rank*17;
+  const from=p.y+.52;
+  const intersects=object=>!object.dead && object.y>=from && object.y<=FIELD.halfHeight+3 &&
+    Math.abs(object.x-p.x)<radius+object.radius*.5;
+  for(const enemy of mission.enemies) {
+    if(intersects(enemy)) mission.damageEnemy(enemy,damage);
+  }
+  const parts=mission.boss?.parts.filter(part=>!part.locked && intersects(part)) ?? [];
+  for(const part of parts) mission.damagePart(part,damage);
+  mission.flash(p.x,from,'lance',radius);
+}
+
+export function useSkill(mission,input) {
+  const skill=mission.skill;
+  if(mission.status!=='playing' || skill.left<=0 || skill.cooldown>0) return false;
+  skill.left--;
+  skill.cooldown=SKILLS[skill.id].cooldown;
+  if(skill.id==='phase') dash(mission,input);
+  else if(skill.id==='lance') lance(mission);
+  else pulse(mission);
+  mission.audio.push(skill.id);
+  return true;
+}

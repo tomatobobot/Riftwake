@@ -16,7 +16,7 @@ export class GameDisplay {
     this.sceneDirty=true;
     this.uiDirty=true;
     this.lastRadio='';
-    this.lastEmp='';
+    this.lastSkill='';
 
     this.shell=create('div','shell','game');
     this.stage=create('main','stage','flight-stage');
@@ -95,15 +95,15 @@ export class GameDisplay {
 
   resetBattle() {
     this.lastRadio='';
-    this.lastEmp='';
+    this.lastSkill='';
     this.announce('');
   }
 
   syncBattle() {
-    const {session}=this.state,{left,cooldown}=session.emp;
-    const emp=`${left}:${cooldown>0}`;
-    if(this.lastEmp!==emp) {
-      this.lastEmp=emp;
+    const {session}=this.state,{id,left,cooldown}=session.skill;
+    const skill=`${id}:${left}:${cooldown>0}`;
+    if(this.lastSkill!==skill) {
+      this.lastSkill=skill;
       this.uiDirty=true;
     }
     if(this.lastRadio!==session.radio) {
@@ -121,7 +121,7 @@ export class GameDisplay {
   draw(elapsed,ticked,aftermath) {
     const {session,screen}=this.state;
     if(ticked || this.sceneDirty) {
-      this.view.draw(session,screen,elapsed,aftermath);
+      this.view.draw(session,screen,elapsed,aftermath,this.state.profile.aircraft);
       this.hud.draw(session,screen);
       this.sceneDirty=false;
     }

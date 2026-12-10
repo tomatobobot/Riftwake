@@ -1,5 +1,7 @@
 import {BOSS_TIME, OVERDRIVE} from '../game/rules.js';
+import {MAX_SHIELD, PICKUPS} from '../game/equipment.js';
 import {drawBeam, drawHitEffect, drawShield, drawVolley} from './battle-effects.js';
+import {drawLance, drawPhase} from './skill-effects.js';
 
 const FONT='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const MONO='"SF Mono",ui-monospace,monospace';
@@ -57,9 +59,10 @@ export class FlightHud {
     const c=this.ctx,p=game.player;
     this.plate(14,14,151,49);
     this.text(game.score.toLocaleString('en-US'),24,28,{size:14,mono:true});
+    const hullStep=72/p.maxHull;
     for(let i=0;i<p.maxHull;i++) {
       c.fillStyle=i<p.hull?'#e8edb9':'#b1d4d238';
-      c.fillRect(25+i*12,43,9,4);
+      c.fillRect(25+i*hullStep,43,hullStep-3,4);
     }
     const shieldColor=p.shield?SHIELD:'#99acb4';
     c.strokeStyle=shieldColor;
@@ -74,9 +77,9 @@ export class FlightHud {
     c.closePath();
     c.stroke();
     this.text(p.shield,154,29,{color:shieldColor,align:'right',mono:true});
-    for(let i=0;i<5;i++) {
+    for(let i=0;i<MAX_SHIELD;i++) {
       c.fillStyle=i<p.shield?SHIELD:'#b1d4d238';
-      c.fillRect(110+i*9,43,6,4);
+      c.fillRect(110+i*7.5,43,5,4);
     }
     this.bar(25,54,129,2,game.time/BOSS_TIME,'#b1d5c4');
   }
@@ -125,6 +128,19 @@ export class FlightHud {
     if(progress>0) this.bar(p.x-17,p.y+r,34,3,progress,color);
   }
 
+  pickup(item,unit,reduced) {
+    const c=this.ctx,{x,y}=this.world(item.x,item.y);
+    const radius=Math.max(9,unit*.62);
+    c.save();
+    c.strokeStyle=PICKUPS[item.kind].color;
+    c.globalAlpha=reduced?.58:.51+.12*Math.sin(item.age*5);
+    c.lineWidth=1.45;
+    c.beginPath();
+    c.arc(x,y,radius,item.age*.75,item.age*.75+Math.PI*1.44);
+    c.stroke();
+    c.restore();
+  }
+
   draw(game,mode) {
     const c=this.ctx,w=this.w,h=this.h;
     c.setTransform(this.dpr,0,0,this.dpr,0,0);
@@ -139,10 +155,15 @@ export class FlightHud {
     }
     const center=this.world(player.x,player.y),reduced=this.view.reduced;
     drawShield(c,player,game.time,center,unit,reduced);
+    if(player.phase) drawPhase(c,player.phase,center,unit,reduced);
     drawVolley(c,player,game.time,center,unit,reduced);
     for(const effect of game.effects) {
-      if(effect.kind!=='blast') drawHitEffect(c,effect,this.world(effect.x,effect.y),unit,reduced);
+      if(effect.kind==='blast') continue;
+      const position=this.world(effect.x,effect.y);
+      if(effect.kind==='lance') drawLance(c,effect,position,unit,reduced);
+      else drawHitEffect(c,effect,position,unit,reduced);
     }
+    for(const item of game.pickups) this.pickup(item,unit,reduced);
 
     const rescue=game.rescue,drop=game.supply;
     if(rescue?.state==='waiting') this.target(rescue,'rescue',MINT,rescue.hold/.48);

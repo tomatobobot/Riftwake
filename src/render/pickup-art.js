@@ -1,0 +1,48 @@
+import * as THREE from 'three';
+import {ATLAS_SIZE, PICKUP_IMAGES} from '../assets.js';
+import {MAX_PICKUPS} from '../game/equipment.js';
+
+export class PickupArt {
+  constructor(scene) {
+    this.pose=new THREE.Object3D();
+    this.batches=new Map();
+    for(const [kind,frame] of Object.entries(PICKUP_IMAGES)) {
+      const shape=new THREE.PlaneGeometry(1.03,1.03);
+      shape.rotateX(-Math.PI/2);
+      const uv=shape.getAttribute('uv');
+      for(let i=0;i<uv.count;i++) {
+        uv.setXY(i,(frame.left+frame.size*uv.getX(i))/ATLAS_SIZE,
+          1-(frame.top+frame.size*(1-uv.getY(i)))/ATLAS_SIZE);
+      }
+      const material=new THREE.MeshBasicMaterial({transparent:true,toneMapped:false,alphaTest:.035,color:'#ffffff'});
+      const batch=new THREE.InstancedMesh(shape,material,MAX_PICKUPS);
+      batch.frustumCulled=false;
+      batch.count=0;
+      batch.renderOrder=1;
+      batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.batches.set(kind,batch);
+      scene.add(batch);
+    }
+  }
+
+  draw(pickups,texture,reduced) {
+    for(const batch of this.batches.values()) batch.count=0;
+    if(!texture) return;
+    const pose=this.pose;
+    for(const pickup of pickups) {
+      const batch=this.batches.get(pickup.kind);
+      if(batch.count>=MAX_PICKUPS) continue;
+      if(!batch.material.map) {
+        batch.material.map=texture;
+        batch.material.needsUpdate=true;
+      }
+      pose.position.set(pickup.x,.35,-pickup.y);
+      const turn=reduced?0:Math.sin(pickup.age*1.38)*.28;
+      pose.rotation.set(0,turn,0);
+      pose.scale.setScalar(.74+.26*Math.min(1,pickup.age*3));
+      pose.updateMatrix();
+      batch.setMatrixAt(batch.count++,pose.matrix);
+    }
+    for(const batch of this.batches.values()) if(batch.count) batch.instanceMatrix.needsUpdate=true;
+  }
+}

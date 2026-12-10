@@ -1,33 +1,38 @@
 import {FIELD, OVERDRIVE} from './rules.js';
-import {approach, clamp, distance} from './math.js';
+import {approach, clamp} from './math.js';
+import {AIRCRAFT} from './equipment.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
-export function createPlayer(upgrades) {
+export function createPlayer(upgrades,aircraft) {
+  const frame=AIRCRAFT[aircraft];
   return {
-    x:0,y:-8.5,hull:6,maxHull:6,shield:1+upgrades.shield,damage:1+upgrades.cannon*.18,bank:0,
+    aircraft,speed:frame.speed,hitbox:frame.hitbox,x:0,y:-8.5,hull:frame.hull,maxHull:frame.hull,
+    shield:frame.shield+upgrades.shield,damage:frame.damage*(1+upgrades.cannon*.18),bank:0,
     invuln:0,boost:0,cooldown:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
-    charge:0,overdrive:0,lastVolley:null
+    charge:0,overdrive:0,lastVolley:null,phase:null
   };
-}
-
-export function createEmp(upgrades) {
-  return {left:1+upgrades.emp,cooldown:0,radius:7.4+upgrades.emp*.6};
 }
 
 export function move(mission,input,dt) {
   const p=mission.player,x=p.x;
-  if(input.touch) {
-    p.x=approach(p.x,input.touch.x,19*dt);p.y=approach(p.y,input.touch.y,19*dt);
+  if(p.phase) {
+    const stride=Math.min(dt,p.phase.left)*26*p.speed;
+    p.x+=p.phase.x*stride;
+    p.y+=p.phase.y*stride;
+    p.phase.left-=dt;
+    if(p.phase.left<=0) p.phase=null;
+  } else if(input.touch) {
+    p.x=approach(p.x,input.touch.x,19*p.speed*dt);p.y=approach(p.y,input.touch.y,19*p.speed*dt);
   } else {
     const norm=Math.hypot(input.x || 0,input.y || 0) || 1;
-    p.x+=(input.x || 0)*11.5*dt/norm;p.y+=(input.y || 0)*11.5*dt/norm;
+    p.x+=(input.x || 0)*11.5*p.speed*dt/norm;p.y+=(input.y || 0)*11.5*p.speed*dt/norm;
   }
   p.x=clamp(p.x,-W+.43,W-.43);p.y=clamp(p.y,-H+.8,H-3.2);
   p.bank=approach(p.bank,clamp((p.x-x)/Math.max(dt,.001)*.052,-.58,.58),dt*4.4);
   p.invuln=Math.max(0,p.invuln-dt);p.boost=Math.max(0,p.boost-dt);
   p.overdrive=Math.max(0,p.overdrive-dt);
-  mission.emp.cooldown=Math.max(0,mission.emp.cooldown-dt);
+  mission.skill.cooldown=Math.max(0,mission.skill.cooldown-dt);
   p.cooldown-=dt;
   if(p.cooldown>0) return;
   const {angles,interval,damage}=mission.loadout;
@@ -59,22 +64,9 @@ export function graze(mission,bullet,x,y) {
   mission.audio.push('overdrive');
 }
 
-export function useEmp(mission) {
-  if(mission.status!=='playing' || mission.emp.left===0 || mission.emp.cooldown>0) return false;
-  const p=mission.player,r=mission.emp.radius;
-  mission.emp.left--;mission.emp.cooldown=1.35;
-  for(let i=mission.bullets.active.length-1;i>=0;i--) {
-    const b=mission.bullets.active[i];
-    if(b.owner!=='player' && distance(p,b)<r*1.25) mission.bullets.remove(i);
-  }
-  for(const enemy of mission.enemies) if(!enemy.dead && distance(p,enemy)<r) mission.damageEnemy(enemy,54);
-  for(const part of mission.boss?.parts || []) if(!part.dead && !part.locked && distance(p,part)<r) mission.damagePart(part,58);
-  mission.flash(p.x,p.y,'emp',r);mission.audio.push('emp');return true;
-}
-
 export function damagePlayer(mission,source) {
   const p=mission.player;
-  if(p.invuln>0 || mission.status!=='playing') return false;
+  if(p.phase || p.invuln>0 || mission.status!=='playing') return false;
   mission.hits++;p.invuln=.9;
   if(p.shield>0) {
     p.shield--;

@@ -1,4 +1,5 @@
 import {Mission} from '../game/mission.js';
+import {AIRCRAFT, SKILLS} from '../game/equipment.js';
 import {buyUpgrade, loadProfile, recordRun, writeProfile} from '../game/progress.js';
 import {FlightAudio} from './audio.js';
 import {GameDisplay} from './display.js';
@@ -9,7 +10,7 @@ const STEP=1/60;
 
 export function startGame(root) {
   const profile=loadProfile();
-  const state={screen:'ready',profile,session:null,report:null,hangarMessage:''};
+  const state={screen:'ready',profile,session:null,report:null,hangarTab:'aircraft',hangarMessage:''};
   const clock=new FrameClock();
   const audio=new FlightAudio(profile.muted);
   const display=new GameDisplay(root,state,activate);
@@ -60,8 +61,8 @@ export function startGame(root) {
     setScreen('results','retry');
   }
 
-  function launchEmp() {
-    if(state.screen==='playing' && state.session.useEmp()) display.syncBattle();
+  function launchSkill() {
+    if(state.screen==='playing' && state.session.useSkill(input.read())) display.syncBattle();
   }
 
   function activate(id) {
@@ -76,7 +77,24 @@ export function startGame(root) {
       display.refreshInterface();
       return;
     }
-    if(id.startsWith('upgrade-') && state.session?.status!=='playing') {
+    if(state.screen==='hangar' && id.startsWith('hangar-tab-')) {
+      const tab=id.slice(11);
+      if(!['aircraft','skill','upgrades','pickups'].includes(tab)) return;
+      state.hangarTab=tab;
+      display.refreshInterface();
+      return;
+    }
+    const equipment=/^(aircraft|skill)-(.+)$/.exec(id);
+    if(equipment && state.screen==='hangar' && state.session?.status!=='playing') {
+      const [,slot,option]=equipment,choices=slot==='aircraft'?AIRCRAFT:SKILLS;
+      if(!Object.hasOwn(choices,option)) return;
+      profile[slot]=option;
+      writeProfile(profile);
+      display.refreshInterface();
+      display.announce(`已装备${choices[option].name}`);
+      return;
+    }
+    if(id.startsWith('upgrade-') && state.screen==='hangar' && state.session?.status!=='playing') {
       if(buyUpgrade(profile,id.slice(8))) {
         writeProfile(profile);
         state.hangarMessage='升级完成';
@@ -91,7 +109,7 @@ export function startGame(root) {
       case 'retry': begin();break;
       case 'resume': resume();break;
       case 'pause': setScreen('paused','resume');break;
-      case 'emp': launchEmp();break;
+      case 'skill': launchSkill();break;
       case 'brand':
       case 'back': go('ready');break;
       case 'result-hangar': go('hangar','nav-hangar');break;
@@ -156,7 +174,7 @@ export function startGame(root) {
     input=new FlightInput(display.stage,{
       canFly:()=>state.screen==='playing',
       flight:()=>({player:state.session.player,worldW:display.view.worldW,worldH:display.view.worldH}),
-      onEscape:escape,onEmp:launchEmp,onSuspend:suspend
+      onEscape:escape,onSkill:launchSkill,onSuspend:suspend
     });
     setScreen('ready');
     requestAnimationFrame(frame);

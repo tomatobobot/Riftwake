@@ -1,0 +1,60 @@
+import {SKILLS} from '../game/equipment.js';
+
+export function drawPhase(c,{x,y,left,duration},center,unit,reduced) {
+  const opacity=.42+.31*Math.min(1,left/duration);
+  c.save();
+  c.translate(center.x,center.y);
+  c.rotate(Math.atan2(x,y));
+  c.strokeStyle=SKILLS.phase.color;
+  c.globalAlpha=opacity;
+  c.lineWidth=1.5;
+  c.beginPath();
+  c.ellipse(0,0,unit*1.08,unit*1.49,0,-2.86,-.28);
+  c.stroke();
+  if(!reduced) {
+    const length=unit*2.9;
+    const tail=c.createLinearGradient(0,-unit,0,length);
+    tail.addColorStop(0,'#caffef00');
+    tail.addColorStop(.37,'#a2ffeac0');
+    tail.addColorStop(1,'#35c59c00');
+    c.strokeStyle=tail;
+    c.lineWidth=2.4;
+    for(const side of [-1,1]) {
+      c.beginPath();
+      c.moveTo(side*unit*.45,-unit*.97);
+      c.quadraticCurveTo(side*unit*1.49,.42*unit,side*unit*.51,length);
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+
+export function drawLance(c,e,center,unit,reduced) {
+  const left=Math.max(0,e.age/e.life);
+  const width=unit*e.size*(reduced?1:Math.min(1,left*1.65));
+  const length=Math.max(0,center.y);
+  if(!width || !length) return;
+  const {x}=center;
+  c.save();
+  c.globalAlpha=left;
+  c.globalCompositeOperation='lighter';
+  const glow=c.createLinearGradient(x-width,0,x+width,0);
+  glow.addColorStop(0,'#8e45ff00');
+  glow.addColorStop(.24,'#773dff8f');
+  glow.addColorStop(.42,'#b997ffdd');
+  glow.addColorStop(.5,'#ffefffff');
+  glow.addColorStop(.58,'#b997ffdd');
+  glow.addColorStop(.76,'#773dff8f');
+  glow.addColorStop(1,'#8e45ff00');
+  c.fillStyle=glow;
+  c.fillRect(x-width,0,width*2,length);
+  if(!reduced) {
+    c.strokeStyle='#c5a1ff';
+    c.lineWidth=1.5;
+    c.beginPath();
+    c.moveTo(x-width*.58,length);c.lineTo(x-width*.58,0);
+    c.moveTo(x+width*.58,length);c.lineTo(x+width*.58,0);
+    c.stroke();
+  }
+  c.restore();
+}

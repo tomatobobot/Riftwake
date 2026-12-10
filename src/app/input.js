@@ -4,7 +4,7 @@ const MOVE_KEYS=new Set([...LEFT,...RIGHT,...DOWN,...UP]);
 const axis=(held,positive,negative)=>Number(positive.some(key=>held.has(key)))-Number(negative.some(key=>held.has(key)));
 
 export class FlightInput {
-  constructor(stage,{canFly,flight,onEscape,onEmp,onSuspend}) {
+  constructor(stage,{canFly,flight,onEscape,onSkill,onSuspend}) {
     this.stage=stage;
     this.held=new Set();
     this.drag=null;
@@ -41,7 +41,7 @@ export class FlightInput {
       if(e.code==='Space') {
         if(e.target.closest?.('button')) return;
         e.preventDefault();
-        if(!e.repeat) onEmp();
+        if(!e.repeat) onSkill();
       }
       if(MOVE_KEYS.has(e.code)) {
         e.preventDefault();

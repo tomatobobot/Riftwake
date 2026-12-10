@@ -1,5 +1,6 @@
 import {FIELD} from './rules.js';
 import {approach, distance} from './math.js';
+import {refillShield} from './pickups.js';
 
 const H=FIELD.halfHeight;
 
@@ -32,9 +33,10 @@ export function updateObjectives(mission,dt) {
   drop.age+=dt;drop.y-=2.1*dt;
   if(drop.age<.75) return;
   if(distance(drop,p)<1.28) {
-    drop.state='taken';mission.marks.supply=true;p.shield++;p.boost=8;mission.salvage+=80;mission.score+=820;
-    p.shieldRefillAt=mission.time;
-    mission.setRadio('护盾恢复 · 射速提升');mission.audio.push('pickup');
+    drop.state='taken';mission.marks.supply=true;
+    const refilled=refillShield(mission);
+    p.boost=8;mission.salvage+=80;mission.score+=820;
+    mission.setRadio(refilled?'护盾恢复 · 射速提升':'射速提升');mission.audio.push('pickup');
   } else if(!drop.thief.dead && distance(drop,drop.thief)<1.15) {
     drop.claim+=dt;
     if(drop.claim>=2.6) {

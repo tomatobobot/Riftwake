@@ -57,6 +57,32 @@ export function jetExhaust() {
   return {engine,heat:material.uniforms.heat,overloaded:material.uniforms.overloaded};
 }
 
+export function propellerWash() {
+  const engine=new THREE.Group();
+  const geometry=new THREE.PlaneGeometry(.68,.68);
+  geometry.rotateX(-Math.PI/2);
+  const clock={value:0};
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,uniforms:{clock},vertexShader:effectVertex,
+    fragmentShader:`uniform float clock;varying vec2 vUV;
+      void main(){
+        vec2 p=(vUV-.5)*2.;
+        float r=length(p),angle=atan(p.y,p.x);
+        float disc=smoothstep(.18,.37,r)*(1.-smoothstep(.77,.98,r));
+        float sweep=.22+.19*pow(.5+.5*sin(angle*4.+clock*58.),3.);
+        float rim=smoothstep(.71,.89,r)*(1.-smoothstep(.9,.98,r));
+        gl_FragColor=vec4(.67,.75,.74,disc*sweep*.44+rim*.14);
+      }`
+  });
+  for(const x of [-.54,.54]) {
+    const rotor=new THREE.Mesh(geometry,material);
+    rotor.position.set(x,.04,-.65);
+    rotor.renderOrder=2;
+    engine.add(rotor);
+  }
+  return {engine,clock};
+}
+
 export class SceneEffects {
   constructor(scene) {
     this.pose=new THREE.Object3D();

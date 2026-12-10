@@ -11,7 +11,7 @@ export const LOADOUTS = {
 export const UPGRADES = {
   cannon: { name: '主炮', description: '伤害 +18%', prices: [180, 340, 580] },
   shield: { name: '护盾', description: '起始护盾 +1', prices: [160, 310, 520] },
-  emp: { name: 'EMP', description: '次数 +1，范围扩大', prices: [210, 370, 620] }
+  emp: { name: '技能', description: '次数 +1，效果增强', prices: [210, 370, 620] }
 };
 
 export const ENEMIES = {

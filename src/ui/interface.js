@@ -1,4 +1,6 @@
-import {UPGRADES} from '../game/rules.js';
+import {aircraftAtlasUrl, equipmentAtlasUrl, SKILL_IMAGES} from '../assets.js';
+import {SKILLS} from '../game/equipment.js';
+import {drawHangar} from './hangar.js';
 import {CanvasControls} from './controls.js';
 
 const FONT='Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
@@ -12,6 +14,15 @@ export class GameInterface {
     this.controls=new CanvasControls(controls,activate,invalidate);
     this.touch=matchMedia('(pointer: coarse)');
     this.touch.addEventListener('change',invalidate);
+    this.art={};
+    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl]]) {
+      const image=new Image();
+      image.addEventListener('load',()=>{
+        this.art[name]=image;
+        invalidate();
+      });
+      image.src=url;
+    }
   }
 
   resize(w,h,stage) {
@@ -43,6 +54,13 @@ export class GameInterface {
     c.fillStyle=color;
     if(width) c.fillText(value,x,y,width);
     else c.fillText(value,x,y);
+  }
+
+  sprite({atlas,left,top,size},x,y,displaySize) {
+    const image=this.art[atlas];
+    if(!image) return false;
+    this.ctx.drawImage(image,left,top,size,size,x,y,displaySize,displaySize);
+    return true;
   }
 
   icon(name,x,y,color) {
@@ -106,7 +124,7 @@ export class GameInterface {
       this.text(text,x+w/2,cy,{weight:800,size:16,align:'center',color});
       this.icon('arrow',x+w-25,cy,color);
     } else if(icon && text) {
-      const size=kind==='emp'?11:13,iconWidth=14,gap=7;
+      const size=13,iconWidth=14,gap=7;
       this.ctx.font=`600 ${size}px ${FONT}`;
       const labelLeft=x+(w-this.ctx.measureText(text).width-iconWidth-gap)/2+iconWidth+gap;
       this.icon(icon,labelLeft-gap-iconWidth/2,cy,selected?ACCENT:color);
@@ -163,12 +181,19 @@ export class GameInterface {
   }
 
   battle(session) {
-    const {x,y,w,h}=this.stage,count=session.emp.left;
+    const {x,y,w,h}=this.stage,{id,left,cooldown}=session.skill;
+    const {name,short,color}=SKILLS[id];
     this.button('pause','',x+w-58,y+14,44,44,{icon:'pause',label:'暂停游戏',title:'暂停 · Esc'});
-    this.button('emp',`EMP ${count}`,x+w-94,y+h-60,80,46,{
-      kind:'emp',icon:'emp',disabled:count===0 || session.emp.cooldown>0,
-      label:`释放 EMP，剩余 ${count} 次`,title:'EMP · 空格'
+    const bx=x+w-116,by=y+h-60,disabled=left===0 || cooldown>0;
+    this.button('skill','',bx,by,102,46,{
+      disabled,label:`释放 ${name}，剩余 ${left} 次`,title:`${name} · 空格`
     });
+    const c=this.ctx;
+    c.save();
+    c.globalAlpha=disabled?.53:1;
+    if(!this.sprite(SKILL_IMAGES[id],bx+8,by+6,34)) this.icon('emp',bx+25,by+23,color);
+    this.text(`${short} ${left}`,bx+67,by+23,{color,align:'center',size:12,width:53});
+    c.restore();
   }
 
   panel(title,height,aside='') {
@@ -206,23 +231,6 @@ export class GameInterface {
     this.button('result-hangar','前往机库',left,top+166,width,44);
   }
 
-  hangar(profile,locked,message) {
-    const status=locked?'任务结束后可升级':message;
-    const {left,right,top,width}=this.panel('机库',status?249:233,`${money(profile.credits)} 回收点`);
-    for(const [i,[id,upgrade]] of Object.entries(UPGRADES).entries()) {
-      const level=profile.upgrades[id],price=upgrade.prices[level],y=top+18+i*44;
-      this.text(`${upgrade.name} · ${level}/${upgrade.prices.length}`,left,y+13,{size:13});
-      this.text(upgrade.description,left,y+31,{color:MUTED,size:11,width:width-85});
-      const label=price===undefined?'满级':`${price} 点升级`;
-      this.button(`upgrade-${id}`,label,right-75,y,75,44,{
-        disabled:locked || price===undefined || price>profile.credits,
-        label:`${upgrade.name} ${level} 级，${upgrade.description}，${label}`,description:true
-      });
-    }
-    if(status) this.text(status,left,top+159,{color:MUTED,size:11});
-    this.button('back','返回出击',left,top+(status?169:153),width,44,{description:true});
-  }
-
   records(profile) {
     const rows=profile.history,rowH=this.stage.h<360?26:38,listH=Math.max(34,rows.length*rowH);
     const {left,right,top,width}=this.panel('战绩',112+listH,rows.length?`最佳 ${money(profile.best)}`:'');
@@ -236,7 +244,8 @@ export class GameInterface {
     this.button('back','返回出击',left,top+26+listH,width,44,{description:true});
   }
 
-  draw({screen,profile,session,report,hangarMessage}) {
+  draw(state) {
+    const {screen,profile,session,report}=state;
     const c=this.ctx,{x,y,w,h,radius}=this.stage;
     c.setTransform(this.canvas.width/this.w,0,0,this.canvas.height/this.h,0,0);
     c.clearRect(0,0,this.w,this.h);
@@ -259,7 +268,7 @@ export class GameInterface {
       c.fillRect(x,y,w,h);
       if(screen==='paused') this.paused();
       if(screen==='results') this.results(report);
-      if(screen==='hangar') this.hangar(profile,session?.status==='playing',hangarMessage);
+      if(screen==='hangar') drawHangar(this,state);
       if(screen==='records') this.records(profile);
       if(screen==='error') {
         c.fillStyle=PAGE;

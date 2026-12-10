@@ -4,22 +4,28 @@ import * as enemies from './enemies.js';
 import * as boss from './boss.js';
 import {updateObjectives} from './objectives.js';
 import {Projectiles, updateBullets} from './projectiles.js';
+import {AIRCRAFT, SKILLS} from './equipment.js';
+import {createSkill, useSkill} from './skills.js';
+import {updatePickups} from './pickups.js';
 
-const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4};
+const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33};
 
 export class Mission {
   bullets=new Projectiles();
   enemies=[];
   effects=[];
   audio=[];
+  pickups=[];
   nextId=0;
 
   constructor(profile) {
     this.loadoutId=Object.hasOwn(LOADOUTS,profile.loadout)?profile.loadout:'focus';
     this.loadout=LOADOUTS[this.loadoutId];
     const upgrades=profile.upgrades;
-    this.player=player.createPlayer(upgrades);
-    this.emp=player.createEmp(upgrades);
+    const aircraft=Object.hasOwn(AIRCRAFT,profile.aircraft)?profile.aircraft:'player';
+    const skill=Object.hasOwn(SKILLS,profile.skill)?profile.skill:'emp';
+    this.player=player.createPlayer(upgrades,aircraft);
+    this.skill=createSkill(skill,upgrades.emp);
     this.time=0;this.wave=0;this.score=0;this.salvage=0;this.kills=0;this.spawned=0;this.hits=0;
     this.boss=null;this.rescue=null;this.supply=null;this.marks={rescue:false,supply:false};
     this.status='playing';this.radio='';this.radioUntil=0;
@@ -43,7 +49,9 @@ export class Mission {
   }
 
   move(input,dt) {return player.move(this,input,dt);}
-  useEmp() {return player.useEmp(this);}
+  get emp() {return this.skill;}
+  useEmp() {return this.skill.id==='emp' && this.useSkill();}
+  useSkill(input={}) {return useSkill(this,input);}
   damagePlayer(source) {return player.damagePlayer(this,source);}
   spawn(type,x,y,drift=0) {return enemies.spawn(this,type,x,y,drift);}
   spawnWave(kind,side) {return enemies.spawnWave(this,kind,side);}
@@ -58,6 +66,7 @@ export class Mission {
   step(dt,input={}) {
     if(this.status!=='playing' || dt<=0) return;
     this.time+=dt;this.move(input,dt);
+    updatePickups(this,dt);
     while(this.wave<WAVES.length && this.time>=WAVES[this.wave][0]) {
       const [,kind,side]=WAVES[this.wave++];this.spawnWave(kind,side);
     }

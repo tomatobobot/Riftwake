@@ -181,6 +181,10 @@ export function drawHitEffect(c,e,p,scale,reduced) {
     case 'shield':
       ring(c,p,size*(.48+movement*.65),'#b5e6fa',1.4);
       break;
+    case 'pickup':
+      ring(c,p,size*(.52+movement*.73),'#c0ffe2',1.8);
+      if(!reduced) sparks(c,p,progress,size*(.62+movement*.51),6,-Math.PI/2,Math.PI*2,'#c0ffe2');
+      break;
     default:
       light(c,p.x,p.y,size*(.42+movement*.85),HOT);
   }
