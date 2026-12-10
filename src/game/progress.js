@@ -9,13 +9,12 @@ const level=value=>num(value)?Math.min(MAX_FLIGHT_LEVEL,num(value)):null;
 const stage=value=>num(value)?Math.min(STAGE_COUNT,num(value)):null;
 const markTotal=value=>value===4?4:3;
 export function blankProfile() {
-  return {credits:0,best:0,route:'storm',muted:true,upgrades:emptyUpgrades(),history:[]};
+  return {credits:0,best:0,muted:true,upgrades:emptyUpgrades(),history:[]};
 }
 export function loadProfile(storage) {
   try {
     const raw=JSON.parse((storage ?? globalThis.localStorage)?.getItem(KEY)) || {},profile=blankProfile();
     profile.credits=num(raw.credits);profile.best=num(raw.best);profile.muted=raw.muted!==false;
-    if(Object.hasOwn(ROUTES,raw.route)) profile.route=raw.route;
     for(const id of Object.keys(profile.upgrades)) profile.upgrades[id]=Math.min(3,num(raw.upgrades?.[id]));
     profile.history=Array.isArray(raw.history)?raw.history.filter(r=>r && Number.isFinite(r.score) && Number.isFinite(r.time)).slice(0,5).map(r=>({
       score:num(r.score),time:num(r.time),victory:r.victory===true,markTotal:markTotal(r.markTotal),

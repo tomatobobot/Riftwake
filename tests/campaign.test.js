@@ -4,6 +4,7 @@ import {Campaign} from '../src/game/campaign.js';
 import {earnExperience} from '../src/game/flight-level.js';
 import {upgradeAirframe} from '../src/game/player.js';
 import {blankProfile, loadProfile, recordRun, writeProfile} from '../src/game/progress.js';
+import {ROUTES} from '../src/game/routes.js';
 import {equipSkill} from '../src/game/skills.js';
 
 function exposeCore(mission) {
@@ -27,22 +28,32 @@ function clearStage(mission) {
   mission.damagePart(core,core.hp);
 }
 
-test('a chosen starting route leads to all three stages in order without skipping a boss',()=>{
+test('a new expedition can roll every route order, visiting each route once',()=>{
   const profile={...blankProfile(),route:'ice'};
-  const campaign=new Campaign(profile);
-  assert.equal(campaign.advance(),null);
-  assert.equal(campaign.session.skill.id,null);
-  for(const [index,route] of ['ice','storm','harbor'].entries()) {
-    const game=campaign.session;
-    assert.deepEqual([game.routeId,game.stage,game.stageCount],[route,index+1,3]);
-    clearStage(game);
-    assert.equal(game.status,'victory');
-    assert.equal(game.report().stage,index+1);
-    assert.equal(campaign.nextRoute,['storm','harbor',undefined][index]);
-    campaign.advance();
+  const orders=new Set();
+  for(const first of [0,.5,.99]) {
+    for(const second of [0,.99]) {
+      const draws=[first,second];
+      const campaign=new Campaign(profile,()=>draws.shift());
+      assert.equal(campaign.advance(),null);
+      assert.equal(campaign.session.skill.id,null);
+      const {routes}=campaign;
+      assert.deepEqual(new Set(routes),new Set(Object.keys(ROUTES)));
+      orders.add(routes.join(','));
+      for(const [index,route] of routes.entries()) {
+        const game=campaign.session;
+        assert.deepEqual([game.routeId,game.stage,game.stageCount],[route,index+1,3]);
+        clearStage(game);
+        assert.equal(game.status,'victory');
+        assert.equal(game.report().stage,index+1);
+        assert.equal(campaign.nextRoute,routes[index+1]);
+        campaign.advance();
+      }
+      assert.equal(campaign.advance(),null);
+      assert.equal(draws.length,0);
+    }
   }
-  assert.equal(campaign.advance(),null);
-  assert.equal(profile.route,'ice');
+  assert.equal(orders.size,6);
 });
 
 test('the next stage carries earned upgrades and objective rewards, and retries restore its entry state',()=>{
@@ -74,11 +85,12 @@ test('the next stage carries earned upgrades and objective rewards, and retries 
   next.status='defeat';
   assert.equal(campaign.advance(),null);
   const retry=campaign.retry();
+  assert.equal(retry.routeId,next.routeId);
   assert.deepEqual([retry.stage,retry.player.hull,retry.player.shield,retry.skill.left],[2,6,2,3]);
 });
 
 test('later boss phases bring reinforcements and the final core locks for the sweep',()=>{
-  const campaign=new Campaign(blankProfile());
+  const campaign=new Campaign(blankProfile(),()=>.99);
   clearStage(campaign.session);
   const second=campaign.advance();
   assert.ok(second.spawn('skimmer',0,8).maxHp>25);

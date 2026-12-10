@@ -86,10 +86,9 @@ export class GameDisplay {
     if(focus) this.menu.focus(focus==='stage'?null:focus);
   }
 
-  refreshInterface({scene=false}={}) {
+  refreshInterface() {
     this.updateDescription();
     this.uiDirty=true;
-    if(scene) this.sceneDirty=true;
     this.requestFrame();
   }
 
@@ -124,7 +123,7 @@ export class GameDisplay {
   draw(elapsed,ticked,aftermath) {
     const {session,screen}=this.state;
     if(ticked || this.sceneDirty) {
-      this.view.draw(session,screen,elapsed,aftermath,this.state.profile.route);
+      this.view.draw(session,screen,elapsed,aftermath);
       this.hud.draw(session,screen);
       this.sceneDirty=false;
     }

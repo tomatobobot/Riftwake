@@ -1,7 +1,6 @@
-import {ATLAS_SIZE, SKILL_IMAGES, terrainPreviewColumns, terrainPreviewUrl} from '../assets.js';
+import {ATLAS_SIZE, SKILL_IMAGES} from '../assets.js';
 import {AIRCRAFT, SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
-import {drawRoutePicker} from './route-picker.js';
 import {CanvasControls} from './controls.js';
 import {stageObjectives} from './screen-description.js';
 
@@ -17,7 +16,6 @@ export class GameInterface {
     this.touch=matchMedia('(pointer: coarse)');
     this.touch.addEventListener('change',invalidate);
     this.atlases=atlases;
-    this.invalidate=invalidate;
   }
 
   resize(w,h,stage,dpr) {
@@ -59,22 +57,6 @@ export class GameInterface {
     const scale=image.naturalWidth/atlasSize,region=size*scale;
     this.ctx.drawImage(image,left*scale,top*scale,region,region,x,y,displaySize,displaySize);
     return true;
-  }
-
-  terrainPreview(index,x,y,w,h) {
-    if(!this.terrainArt) {
-      this.terrainArt=new Image();
-      this.terrainArt.addEventListener('load',this.invalidate,{once:true});
-      this.terrainArt.src=terrainPreviewUrl;
-    }
-    const image=this.terrainArt,column=terrainPreviewColumns.indexOf(index);
-    if(!image.naturalWidth || column<0) return;
-    const tileW=image.naturalWidth/terrainPreviewColumns.length,tileH=image.naturalHeight;
-    const scale=Math.max(w/tileW,h/tileH),sourceW=w/scale,sourceH=h/scale,c=this.ctx;
-    c.save();
-    c.beginPath();c.roundRect(x,y,w,h,5);c.clip();
-    c.drawImage(image,column*tileW+(tileW-sourceW)/2,(tileH-sourceH)/2,sourceW,sourceH,x,y,w,h);
-    c.restore();
   }
 
   icon(name,x,y,color) {
@@ -166,7 +148,7 @@ export class GameInterface {
     });
   }
 
-  ready(profile) {
+  ready() {
     const {x,y,w,h}=this.stage,c=this.ctx;
     const shade=c.createLinearGradient(0,y,0,y+h);
     shade.addColorStop(0,'#06171db5');
@@ -180,10 +162,6 @@ export class GameInterface {
     const size=short?34:Math.min(70,Math.max(45,innerWidth*.094));
     const titleY=short?30:Math.min(92,Math.max(42,innerHeight*.1))+size/2;
     this.text('风暴水道',cx,y+titleY,{size,align:'center',weight:850,color:'#f5f7e8'});
-    const route=ROUTES[profile.route];
-    this.button('route-open',`${route.name} ›`,x+w-118,y+(short?54:13),104,44,{
-      label:`选择远征起点，当前${route.name}`
-    });
     const bw=Math.min(300,w-28),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
     this.button('start','开始三关远征',bx,ctaY,bw,startH,{kind:'primary'});
@@ -294,14 +272,13 @@ export class GameInterface {
     c.roundRect(x,y,w,h,radius);
     c.clip();
     c.clearRect(x,y,w,h);
-    if(screen==='ready') this.ready(profile);
+    if(screen==='ready') this.ready();
     else if(screen==='playing') this.battle(session);
     else {
       c.fillStyle='#07151bab';
       c.fillRect(x,y,w,h);
       if(screen==='paused') this.paused();
       if(screen==='results') this.results(report,campaign?.nextRoute,session.stageCount);
-      if(screen==='routes') drawRoutePicker(this,profile);
       if(screen==='records') this.records(profile);
       if(screen==='error') {
         c.fillStyle=PAGE;

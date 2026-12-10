@@ -1,5 +1,4 @@
 import {Campaign} from '../game/campaign.js';
-import {ROUTES} from '../game/routes.js';
 import {loadProfile, recordRun, writeProfile} from '../game/progress.js';
 import {FlightAudio} from './audio.js';
 import {GameDisplay} from './display.js';
@@ -61,6 +60,7 @@ export function startGame(root) {
     state.report=null;
     aftermath=0;
     aftermathDuration=0;
+    session.setRadio(session.route.name,2);
     display.resetBattle();
     setScreen('playing','stage');
     display.syncBattle();
@@ -92,14 +92,6 @@ export function startGame(root) {
 
   function activate(id) {
     if(state.screen==='error') return;
-    if(state.screen==='routes' && id.startsWith('route-')) {
-      const route=id.slice(6);
-      if(!Object.hasOwn(ROUTES,route)) return;
-      profile.route=route;
-      writeProfile(profile);
-      display.refreshInterface({scene:true});
-      return;
-    }
     switch(id) {
       case 'start': begin();break;
       case 'next-stage': {
@@ -115,7 +107,6 @@ export function startGame(root) {
       case 'resume': resume();break;
       case 'pause': setScreen('paused','resume');break;
       case 'skill': launchSkill();break;
-      case 'route-open': go('routes');break;
       case 'nav-records': go('records');break;
       case 'nav-ready':
       case 'brand':

@@ -5,10 +5,10 @@ import {brotliCompress,gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {basename,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {atlasUrls,mobileAtlasUrls,mobileOceanTextureUrls,oceanTextureUrls,terrainPreviewUrl,waterMaskUrl} from '../src/assets.js';
+import {atlasUrls,mobileAtlasUrls,mobileOceanTextureUrls,oceanTextureUrls,waterMaskUrl} from '../src/assets.js';
 
 const root=dirname(dirname(fileURLToPath(import.meta.url))),dist=join(root,'dist');
-const images=[...oceanTextureUrls,...mobileOceanTextureUrls,waterMaskUrl,terrainPreviewUrl,
+const images=[...oceanTextureUrls,...mobileOceanTextureUrls,waterMaskUrl,
   ...Object.values(atlasUrls),...Object.values(mobileAtlasUrls)].map(url=>fileURLToPath(url));
 const temp=await mkdtemp(join(root,'.build-')),backup=`${temp}-old`;
 const textCompress=async file=>{

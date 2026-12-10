@@ -97,7 +97,7 @@ test('legacy weapon selections migrate to the combined arsenal while keeping equ
   assert.equal(Object.hasOwn(profile,'aircraft'),false);
   assert.equal(Object.hasOwn(profile,'skill'),false);
   assert.equal(profile.upgrades.cannon,2);
-  assert.equal(profile.route,'ice');
+  assert.equal(Object.hasOwn(profile,'route'),false);
   assert.equal(Object.hasOwn(profile,'loadout'),false);
   const g=new Mission(profile);
   moveFor(g,71);

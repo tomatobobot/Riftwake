@@ -3,8 +3,6 @@ import {Mission} from './mission.js';
 import {airframeTraits} from './player.js';
 import {ROUTES} from './routes.js';
 
-const ROUTE_ORDER=Object.keys(ROUTES);
-
 function checkpointFrom({player,skill,flight,marks}) {
   const {aircraft,maxHull,frameHull,frameShield,frameDamage,damage,combatModule}=player;
   return {
@@ -20,9 +18,12 @@ function checkpointFrom({player,skill,flight,marks}) {
 }
 
 export class Campaign {
-  constructor(profile) {
-    const start=Math.max(0,ROUTE_ORDER.indexOf(profile.route));
-    this.routes=[...ROUTE_ORDER.slice(start),...ROUTE_ORDER.slice(0,start)];
+  constructor(profile,random=Math.random) {
+    this.routes=Object.keys(ROUTES);
+    for(let i=this.routes.length-1;i>0;i--) {
+      const j=Math.floor(random()*(i+1));
+      [this.routes[i],this.routes[j]]=[this.routes[j],this.routes[i]];
+    }
     this.profile=profile;
     this.index=0;
     this.checkpoint=null;

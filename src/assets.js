@@ -15,8 +15,6 @@ export const mobileOceanTextureUrls=[
   new URL('../assets/ice-fjord-mobile.webp',import.meta.url).href
 ];
 export const waterMaskUrl=new URL('../assets/route-water-masks.png',import.meta.url).href;
-export const terrainPreviewUrl=new URL('../assets/route-thumbnails.webp',import.meta.url).href;
-export const terrainPreviewColumns=[0,4,5];
 export const bossAtlasNames={storm:'bossStorm',harbor:'bossHarbor',ice:'bossIce'};
 export const atlasUrls={
   aircraft:new URL('../assets/aircraft-atlas.webp',import.meta.url).href,

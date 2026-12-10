@@ -96,16 +96,15 @@ test('each module drop consumes both choices and strengthens only the selected s
   }
 });
 
-test('route selection and records survive reload with old runs on the original route',()=>{
-  let data=JSON.stringify({history:[{score:410,time:42}]});
+test('the retired route preference is dropped and real route records survive reload',()=>{
+  let data=JSON.stringify({route:'harbor',history:[{score:410,time:42}]});
   const storage={getItem:()=>data,setItem:(_key,value)=>{data=value;}};
   const profile=loadProfile(storage);
-  assert.equal(profile.route,'storm');
+  assert.equal(Object.hasOwn(profile,'route'),false);
   assert.equal(profile.history[0].route,'storm');
-  profile.route='ice';
-  recordRun(profile,new Mission(profile).report());
+  recordRun(profile,new Mission({...profile,route:'ice'}).report());
   writeProfile(profile,storage);
   const restored=loadProfile(storage);
-  assert.equal(restored.route,'ice');
+  assert.equal(Object.hasOwn(restored,'route'),false);
   assert.equal(restored.history[0].route,'ice');
 });
