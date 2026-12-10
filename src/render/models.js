@@ -9,8 +9,7 @@ const palettes={
   interceptor:['#b68b69','#715247','#352e30','#f1b27d'],
   gunship:['#a16659','#534348','#2b252b','#ee9278'],
   thief:['#5c6a70','#353e48','#222933','#ef9369'],
-  drone:['#c7af6e','#658785','#273f46','#adf1d6'],
-  boss:['#697778','#454d55','#28363b','#d28c50']
+  drone:['#c7af6e','#658785','#273f46','#adf1d6']
 };
 
 function plate(points,depth,bevel,mat) {
@@ -165,15 +164,27 @@ function turret() {
   return batch(base);
 }
 
-function bossPlatform() {
-  const [shell,dark,rail,orange]=palettes.boss;
-  const hull=material(shell),armor=material(dark),deck=material(rail),accent=material(orange);
+const BOSS_OUTLINES={
+  storm:[[0,-1.55],[1.28,-.91],[3.41,-.81],[3.65,-.12],[3.17,.81],[1.16,1.2],[.59,1.49],
+    [-.59,1.49],[-1.16,1.2],[-3.17,.81],[-3.65,-.12],[-3.41,-.81],[-1.28,-.91]],
+  harbor:[[-1.25,-1.55],[1.25,-1.55],[1.48,-1.05],[3.58,-1.05],[3.77,-.79],[3.77,.66],
+    [3.4,1.12],[1.44,1.12],[1.15,1.44],[-1.15,1.44],[-1.44,1.12],[-3.4,1.12],[-3.77,.66],
+    [-3.77,-.79],[-3.58,-1.05],[-1.48,-1.05]],
+  ice:[[0,-1.89],[1.11,-1.04],[2.75,-1.1],[3.56,-.61],[3.5,.39],[2.88,1.15],[1.12,1.22],
+    [.6,1.52],[-.6,1.52],[-1.12,1.22],[-2.88,1.15],[-3.5,.39],[-3.56,-.61],[-2.75,-1.1],[-1.11,-1.04]]
+};
+
+function bossPlatform({route,deck:hull,flank,hood,shutter,armor,dark:deck,accent}) {
   const root=new THREE.Group(),structure=new THREE.Group();
   structure.add(
-    plate([[0,-1.55],[1.28,-.91],[3.41,-.81],[3.65,-.12],[3.17,.81],[1.16,1.2],[.59,1.49],[-.59,1.49],[-1.16,1.2],[-3.17,.81],[-3.65,-.12],[-3.41,-.81],[-1.28,-.91]],.23,.087,hull),
+    plate(BOSS_OUTLINES[route],.25,.087,hull),
     plate([[0,-1.22],[.92,-.58],[1.42,.37],[.73,1.02],[-.73,1.02],[-1.42,.37],[-.92,-.58]],.36,.06,armor)
   );
   for(const side of [-1,1]) {
+    const sideDeck=plate([[1.53,-.64],[3.23,-.78],[3.46,-.37],[3.13,.56],[1.43,.78]]
+      .map(([x,z])=>[side*x,z]),.13,.04,flank);
+    sideDeck.position.y=.25;
+    structure.add(sideDeck);
     structure.add(box(2.04,.057,.2,deck,side*2.08,.32,-.63),box(.27,.08,1,deck,side*3.13,.31,-.05));
     for(let i=0;i<6;i++) structure.add(box(.068,.028,.12,accent,side*(1.35+i*.29),.364,-.64));
   }
@@ -181,7 +192,7 @@ function bossPlatform() {
   const parts=[];
   for(const side of [-1,1]) {
     const pod=new THREE.Group();
-    pod.add(plate([[-.83,-.57],[.59,-.57],[.8,-.28],[.73,.65],[-.73,.7],[-.85,.4]],.41,.07,armor));
+    pod.add(plate([[-.83,-.57],[.59,-.57],[.8,-.28],[.73,.65],[-.73,.7],[-.85,.4]],.41,.07,hood));
     for(const x of [-.31,.31]) {
       pod.add(tube(.13,.16,.73,deck,x,.43,.64),tube(.14,.14,.17,hull,x,.43,1.04),tube(.092,.092,.025,deck,x,.43,1.135));
       for(const z of [-.27,-.12,.03,.18]) pod.add(box(.42,.045,.041,hull,x,.48,z));
@@ -193,7 +204,7 @@ function bossPlatform() {
     parts.push(pod);
   }
   const core=new THREE.Group();
-  const ring=new THREE.Mesh(new THREE.CylinderGeometry(.66,.78,.34,24),hull);
+  const ring=new THREE.Mesh(new THREE.CylinderGeometry(.66,.78,.34,24),shutter);
   ring.position.y=.52;
   const cell=new THREE.Mesh(new THREE.CylinderGeometry(.43,.5,.15,24),lit('#f5bc70'));
   cell.position.y=.725;

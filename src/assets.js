@@ -17,6 +17,7 @@ export const mobileOceanTextureUrls=[
 export const waterMaskUrl=new URL('../assets/route-water-masks.png',import.meta.url).href;
 export const terrainPreviewUrl=new URL('../assets/route-thumbnails.webp',import.meta.url).href;
 export const terrainPreviewColumns=[0,4,5];
+export const bossAtlasNames={storm:'bossStorm',harbor:'bossHarbor',ice:'bossIce'};
 export const atlasUrls={
   aircraft:new URL('../assets/aircraft-atlas.webp',import.meta.url).href,
   explosion:new URL('../assets/explosion-atlas.webp',import.meta.url).href,
@@ -27,7 +28,10 @@ export const atlasUrls={
   fleet:new URL('../assets/fleet-atlas.webp',import.meta.url).href,
   patrol:new URL('../assets/patrol-airframes-atlas.webp',import.meta.url).href,
   salvage:new URL('../assets/salvage-items-atlas.webp',import.meta.url).href,
-  ordnance:new URL('../assets/ordnance-atlas.webp',import.meta.url).href
+  ordnance:new URL('../assets/ordnance-atlas.webp',import.meta.url).href,
+  bossStorm:new URL('../assets/boss-storm-armor.webp',import.meta.url).href,
+  bossHarbor:new URL('../assets/boss-harbor-armor.webp',import.meta.url).href,
+  bossIce:new URL('../assets/boss-ice-armor.webp',import.meta.url).href
 };
 export const mobileAtlasUrls={
   explosion:new URL('../assets/explosion-atlas-mobile.webp',import.meta.url).href,
@@ -36,7 +40,10 @@ export const mobileAtlasUrls={
   squadron:new URL('../assets/squadron-atlas-mobile.webp',import.meta.url).href,
   fleet:new URL('../assets/fleet-atlas-mobile.webp',import.meta.url).href,
   patrol:new URL('../assets/patrol-airframes-atlas-mobile.webp',import.meta.url).href,
-  salvage:new URL('../assets/salvage-items-atlas-mobile.webp',import.meta.url).href
+  salvage:new URL('../assets/salvage-items-atlas-mobile.webp',import.meta.url).href,
+  bossStorm:new URL('../assets/boss-storm-armor-mobile.webp',import.meta.url).href,
+  bossHarbor:new URL('../assets/boss-harbor-armor-mobile.webp',import.meta.url).href,
+  bossIce:new URL('../assets/boss-ice-armor-mobile.webp',import.meta.url).href
 };
 export const ATLAS_SIZE=1024;
 export const FLEET_IMAGES={

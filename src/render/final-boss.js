@@ -1,52 +1,9 @@
 import * as THREE from 'three';
-import {batch, box, lit, material, plate, stripe, tube} from './models.js';
+import {batch, box, lit, plate, stripe, tube} from './models.js';
 
 const {clamp,smoothstep}=THREE.MathUtils;
 const COOL=new THREE.Color('#7bd9ed'), HOT=new THREE.Color('#ffc489');
 const CORE=new THREE.Color('#a1f5ff'), SEALED=new THREE.Color('#a74a32');
-
-function deckSteel(color,metalness,roughness) {
-  const steel=material(color,metalness,roughness);
-  steel.onBeforeCompile=shader=>{
-    const coordinates='varying vec3 deckPoint; varying vec3 deckNormal;\n';
-    shader.vertexShader=coordinates+shader.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      deckPoint=position;
-      deckNormal=normal;
-    `);
-    shader.fragmentShader=`
-      ${coordinates}
-      float deckHash(vec2 point) {
-        vec3 p=fract(vec3(point.xyx)*.11369);
-        p+=dot(p,p.yzx+19.17);
-        return fract((p.x+p.y)*p.z);
-      }
-      float deckNoise(vec2 p){
-        vec2 cell=floor(p), f=fract(p);
-        f=f*f*(3.-2.*f);
-        return mix(mix(deckHash(cell),deckHash(cell+vec2(1.,0.)),f.x),
-          mix(deckHash(cell+vec2(0.,1.)),deckHash(cell+vec2(1.)),f.x),f.y);
-      }
-    `+shader.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      vec2 raw=deckPoint.xz;
-      vec2 sheet=raw*vec2(1.42,.82);
-      sheet.y+=.5*mod(floor(sheet.x),2.);
-      vec2 cell=fract(sheet);
-      float rim=min(min(cell.x,1.-cell.x),min(cell.y,1.-cell.y));
-      float seam=1.-smoothstep(.009,.028,rim);
-      float lip=smoothstep(.023,.036,rim)*(1.-smoothstep(.04,.077,rim));
-      float grime=deckNoise(raw*vec2(6.,2.65));
-      float grain=deckNoise(raw*vec2(17.,8.));
-      float top=smoothstep(.34,.9,deckNormal.y);
-      float coat=.81+.27*grime+.10*grain;
-      coat+=top*(.11*deckHash(floor(sheet))-.45*seam+.22*lip);
-      diffuseColor.rgb*=coat;
-      diffuseColor.rgb+=vec3(.046,.022,.009)*top*smoothstep(.57,.95,grime)*seam;
-    `);
-  };
-  return steel;
-}
 
 function drum(top,bottom,height,segments,mat,y) {
   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(top,bottom,height,segments),mat);
@@ -87,12 +44,18 @@ function makeWake() {
   return mesh;
 }
 
-function makeHull(steel,armor,metal,copper,dark) {
+const FINAL_OUTLINES={
+  storm:[[0,-3.3],[1.13,-2.52],[1.94,-1.27],[2.14,.9],[1.72,2.56],[.64,2.95],
+    [-.64,2.95],[-1.72,2.56],[-2.14,.9],[-1.94,-1.27],[-1.13,-2.52]],
+  harbor:[[-1.12,-3.1],[1.12,-3.1],[1.92,-2.46],[2.14,-1.45],[2.17,1.91],[1.72,2.67],[.84,3.04],
+    [-.84,3.04],[-1.72,2.67],[-2.17,1.91],[-2.14,-1.45],[-1.92,-2.46]],
+  ice:[[0,-3.57],[.79,-2.95],[1.32,-1.99],[2.02,-.67],[2.06,1.03],[1.36,2.65],[.64,2.98],
+    [-.64,2.98],[-1.36,2.65],[-2.06,1.03],[-2.02,-.67],[-1.32,-1.99],[-.79,-2.95]]
+};
+
+function makeHull({route,deck:steel,flank,armor,metal,accent:copper,dark}) {
   const hull=new THREE.Group();
-  hull.add(plate([
-    [0,-3.3],[1.13,-2.52],[1.94,-1.27],[2.14,.9],[1.72,2.56],[.64,2.95],
-    [-.64,2.95],[-1.72,2.56],[-2.14,.9],[-1.94,-1.27],[-1.13,-2.52]
-  ],.65,.13,armor));
+  hull.add(plate(FINAL_OUTLINES[route],.65,.13,armor));
   const deck=plate([
     [0,-2.95],[1,-2.26],[1.55,-.85],[1.66,1.44],[.92,2.45],[-.92,2.45],[-1.66,1.44],[-1.55,-.85],[-1,-2.26]
   ],.25,.12,steel);
@@ -101,7 +64,7 @@ function makeHull(steel,armor,metal,copper,dark) {
   for(const side of [-1,1]) {
     const pontoon=plate([
       [-1.03,-1.99],[.52,-2.2],[1.26,-1.24],[1.16,1.43],[.57,2.05],[-.98,1.49]
-    ].map(([x,z])=>[x*side,z]),.6,.105,steel);
+    ].map(([x,z])=>[x*side,z]),.6,.105,flank);
     pontoon.position.set(side*3.08,.07,.3);
     hull.add(pontoon,box(2.19,.38,.56,armor,side*2.37,.5,.52));
     for(const z of [-1.15,.25,1.62]) {
@@ -125,11 +88,11 @@ function makeHull(steel,armor,metal,copper,dark) {
   return batch(hull);
 }
 
-function makeGun(armor,metal,copper,dark) {
+function makeGun(armor,hoodSteel,copper,dark) {
   const root=new THREE.Group(),turn=new THREE.Group(),slide=new THREE.Group();
   const lamp=lit('#7bd9ed'),base=new THREE.Group();
   base.add(drum(.73,.92,.36,10,armor,.75),torus(.66,.055,copper,.916));
-  const hood=plate([[-.62,-.46],[.62,-.46],[.72,.34],[.48,.61],[-.48,.61],[-.72,.34]],.39,.09,metal);
+  const hood=plate([[-.62,-.46],[.62,-.46],[.72,.34],[.48,.61],[-.48,.61],[-.72,.34]],.39,.09,hoodSteel);
   hood.position.y=.97;
   turn.add(hood,box(.67,.075,.28,armor,0,1.44,.1),box(.48,.042,.07,lamp,0,1.49,.08));
   for(const x of [-.27,.27]) {
@@ -167,13 +130,12 @@ function makeReactor(steel,armor,metal,copper) {
   return root;
 }
 
-export function createFinalBossVisual() {
+export function createFinalBossVisual(appearance) {
   const root=new THREE.Group(),body=new THREE.Group(),wake=makeWake();
-  const steel=deckSteel('#687986',.51,.39),armor=deckSteel('#283c49',.34,.53);
-  const metal=deckSteel('#a2b3bd',.59,.36),copper=material('#c48049',.42,.44),dark=material('#172630',.18,.54);
-  const guns=[makeGun(armor,metal,copper,dark),makeGun(armor,metal,copper,dark)];
-  const reactor=makeReactor(steel,armor,metal,copper);
-  body.add(makeHull(steel,armor,metal,copper,dark),...guns,reactor);
+  const {armor,hood,metal,accent,dark,shutter}=appearance;
+  const guns=[makeGun(armor,hood,accent,dark),makeGun(armor,hood,accent,dark)];
+  const reactor=makeReactor(shutter,armor,metal,accent);
+  body.add(makeHull(appearance),...guns,reactor);
   root.add(wake,body);
   root.userData={body,wake,guns,reactor};
   return root;

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {aircraftImageId} from '../assets.js';
+import {aircraftImageId, bossAtlasNames} from '../assets.js';
 import {FIELD} from '../game/rules.js';
 import {wingPositions} from '../game/air-support.js';
 import {AircraftArt, enemyFlightScale, PLAYER_FLIGHT_SCALE} from './aircraft-art.js';
+import {createBossAppearance, disposeBossVisual} from './boss-surface.js';
 import {jetExhaust, propellerWash, SceneEffects} from './effects.js';
 import {ExplosionEffects} from './explosions.js';
 import {createFinalBossVisual, poseFinalBoss} from './final-boss.js';
@@ -77,14 +78,13 @@ export class OceanScene {
     this.player=new THREE.Group();
     this.playerBodies=new Map();
     this.wingmen=[];
-    this.boss=this.models.bossPlatform();
     this.exhaust=jetExhaust();
     this.propellers=propellerWash();
     this.player.add(this.exhaust.engine,this.propellers.engine);
     this.rescue=this.models.raft();
     this.drone=this.models.aircraft('drone');
     this.supply=this.models.container();
-    this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply);
+    this.scene.add(this.player,this.rescue,this.drone,this.supply);
 
     this.effects=new SceneEffects(this.scene);
     this.explosions=new ExplosionEffects(this.scene,this.aircraft,atlases,lowPower);
@@ -193,22 +193,34 @@ export class OceanScene {
     }
   }
 
-  drawBoss(boss,aftermath) {
-    this.boss.visible=Boolean(boss && !boss.final);
-    if(this.finalBoss) this.finalBoss.visible=Boolean(boss?.final);
-    if(!boss) return;
-    if(boss.final) {
-      if(!this.finalBoss) {
-        this.finalBoss=createFinalBossVisual();
-        this.scene.add(this.finalBoss);
-      }
-      poseFinalBoss(this.finalBoss,boss,this.reduced,aftermath);
-      this.effects.addShadow(this.finalBoss,10.2,6.6);
+  drawBoss(boss,route,aftermath) {
+    if(!boss) {
+      if(this.bossModel) this.bossModel.visible=false;
       return;
     }
-    this.boss.position.set(boss.x,.58,-boss.y);
-    this.boss.userData.parts.forEach((part,i)=>{part.visible=!boss.parts[i].dead;});
-    this.effects.addShadow(this.boss,8.6,3.6);
+    const key=`${route}:${boss.final}`;
+    if(this.bossAppearanceKey!==key) {
+      if(this.bossModel) disposeBossVisual(this.bossModel);
+      this.bossAppearance=createBossAppearance(route,boss.final);
+      this.bossAppearanceKey=key;
+      this.bossModel=boss.final?createFinalBossVisual(this.bossAppearance):this.models.bossPlatform(this.bossAppearance);
+      this.scene.add(this.bossModel);
+    }
+    const model=this.bossModel,art=this.bossAppearance.art;
+    const atlas=this.atlases.get(bossAtlasNames[route]);
+    if(atlas && !art.armorReady.value) {
+      art.armorAtlas.value=atlas;
+      art.armorReady.value=true;
+    }
+    model.visible=true;
+    if(boss.final) {
+      poseFinalBoss(model,boss,this.reduced,aftermath);
+      this.effects.addShadow(model,10.2,6.6);
+      return;
+    }
+    model.position.set(boss.x,.58,-boss.y);
+    model.userData.parts.forEach((part,i)=>{part.visible=!boss.parts[i].dead;});
+    this.effects.addShadow(model,8.6,3.6);
   }
 
   drawObjectives(rescue,drop,jammer,time) {
@@ -268,13 +280,17 @@ export class OceanScene {
         this.atlases.request(name);
       }
     }
+    if(battle && (battle.boss || battle.time>=battle.route.bossTime-8)) {
+      const atlasName=bossAtlasNames[battle.routeId];
+      if(!this.atlases.get(atlasName)) this.atlases.request(atlasName);
+    }
     const time=battle?battle.time:elapsed*.32;
     this.ocean.draw(time,Boolean(battle),this.reduced,battle?.routeId ?? previewRoute);
     this.effects.begin();
     this.drawPlayer(battle?.player,elapsed,time,battle?.routeId);
     this.drawWingmen(battle?.player);
     this.drawEnemies(battle?.enemies ?? [],time,battle?.routeId);
-    this.drawBoss(battle?.boss,aftermath);
+    this.drawBoss(battle?.boss,battle?.routeId,aftermath);
     this.drawObjectives(battle?.rescue,battle?.supply,battle?.jammer,time);
     this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced,battle?.routeId);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH,this.atlases.get('ordnance'));
