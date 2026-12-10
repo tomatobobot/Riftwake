@@ -19,6 +19,8 @@ const SOUNDS={
   wingmen:[380,765,.23,.074,'sine'],
   wingShot:[485,240,.059,.027,'triangle'],
   missile:[410,188,.26,.12,'triangle'],
+  missileLock:[560,970,.22,.07,'triangle'],
+  enemyMissile:[576,183,.22,.10,'sawtooth'],
   missileImpact:[172,49,.27,.12,'triangle'],
   shieldHit:[720,265,.14,.095,'sine'],
   shieldBreak:[970,115,.31,.12,'triangle'],
@@ -36,6 +38,7 @@ const NOISE={
   blast:[630,.35,.19],
   lance:[1850,.25,.1],
   missile:[1550,.25,.15],
+  enemyMissile:[1110,.20,.11],
   missileImpact:[800,.29,.16],
   emp:[380,.36,.105]
 };

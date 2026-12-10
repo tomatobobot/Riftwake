@@ -12,7 +12,9 @@ export const TRACERS={
   counter:{tint:'#c472ff',core:'#fff0ff',width:.7,length:1.65,beam:true,tile:5,body:.72},
   wingmen:{tint:'#b2efff',core:'#f0ffff',width:.45,length:1.12,beam:true,tile:2,body:.36},
   pods:{tint:'#7ef1d8',core:'#effffc',width:.61,length:1.25,beam:true,tile:1,body:.46},
-  missile:{tint:'#ff8136',core:'#fff1b8',width:1.02,length:2.27,beam:false,missile:true,tile:4,body:.89}
+  missile:{tint:'#ff8136',core:'#fff1b8',width:1.02,length:2.27,beam:false,missile:true,tile:4,body:.89},
+  enemyMissile:{tint:'#ff3269',core:'#ffd1bc',width:1.22,length:2.35,beam:false,missile:true,
+    enemyMissile:true,tile:4,body:1.06}
 };
 
 const nose=.76;
@@ -31,6 +33,7 @@ void main(){
 const tracerFragment=`
 uniform bool beam;
 uniform bool missile;
+uniform bool enemyMissile;
 uniform vec3 tint;
 uniform vec3 hot;
 uniform float clock;
@@ -90,6 +93,7 @@ void main(){
     vec2 dx=dFdx(spriteUV)*artRect.zw,dy=dFdy(spriteUV)*artRect.zw;
     if(all(greaterThanEqual(spriteUV,vec2(0.))) && all(lessThanEqual(spriteUV,vec2(1.)))){
       vec4 shell=textureGrad(atlas,artRect.xy+spriteUV*artRect.zw,dx,dy);
+      if(enemyMissile) shell.rgb*=vec3(1.,.34,.43);
       float visibleTrail=tracer.a*(1.-shell.a);
       float opacity=shell.a+visibleTrail;
       tracer=vec4((shell.rgb*shell.a+tracer.rgb*visibleTrail)/max(.001,opacity),opacity);
@@ -99,7 +103,7 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
-export function createTracerBatch({tint,core,beam,missile=false,width,tile,body},artUniforms) {
+export function createTracerBatch({tint,core,beam,missile=false,enemyMissile=false,width,tile,body},artUniforms) {
   const shape=new THREE.PlaneGeometry(1,1);
   // The brightest point sits at the simulated projectile position as its trail grows back.
   shape.translate(0,.5-nose,0);
@@ -111,7 +115,8 @@ export function createTracerBatch({tint,core,beam,missile=false,width,tile,body}
   const material=new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,toneMapped:false,blending:missile?THREE.NormalBlending:THREE.AdditiveBlending,
     uniforms:{
-      beam:{value:beam},missile:{value:missile},tint:{value:new THREE.Color(tint)},hot:{value:new THREE.Color(core)},
+      beam:{value:beam},missile:{value:missile},enemyMissile:{value:enemyMissile},
+      tint:{value:new THREE.Color(tint)},hot:{value:new THREE.Color(core)},
       clock:{value:0},nose:{value:nose},...artUniforms,
       artRect:{value:new THREE.Vector4(left/atlasSize,1-(top+tileSize)/atlasSize,size,size)},
       bodyScale:{value:new THREE.Vector2(width/body,1/body)}

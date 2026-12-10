@@ -9,9 +9,11 @@ import {createFlightLevel} from './flight-level.js';
 import {updatePickups} from './pickups.js';
 import {ROUTES} from './routes.js';
 import {updateWingmen} from './air-support.js';
+import {updateEnemyMissiles} from './enemy-missiles.js';
 
 const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33,
-  counterSpark:.25,missileLaunch:.14,missileBlast:1.12,railHit:.23,levelUp:.66};
+  counterSpark:.25,missileLaunch:.14,enemyMissileLaunch:.20,missileUnlock:.23,
+  missileBlast:1.12,railHit:.23,levelUp:.66};
 
 export class Mission {
   bullets=new Projectiles();
@@ -20,6 +22,8 @@ export class Mission {
   audio=[];
   pickups=[];
   nextId=0;
+  enemyMissileLock=null;
+  nextEnemyMissileAt=8;
 
   constructor(profile) {
     this.routeId=Object.hasOwn(ROUTES,profile.route)?profile.route:'storm';
@@ -87,6 +91,7 @@ export class Mission {
     if(this.status!=='playing') return;
     if(this.boss) this.updateBoss(dt);
     if(this.status!=='playing') return;
+    updateEnemyMissiles(this,dt);
     updateWingmen(this,dt);
     this.updateBullets(dt);
     player.dischargeShield(this);

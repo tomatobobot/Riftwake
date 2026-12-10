@@ -118,7 +118,8 @@ export class SceneEffects {
     }
     for(const batch of this.batches) batch.material.uniforms.clock.value=time;
     for(const bullet of bullets) {
-      const style=bullet.owner==='player'?(bullet.style ?? 'focus'):bullet.style==='strike'?'strike':'hostile';
+      const hostileStyle=bullet.style==='strike' || bullet.style==='enemyMissile';
+      const style=bullet.owner==='player'?(bullet.style ?? 'focus'):hostileStyle?bullet.style:'hostile';
       const {width,length,body}=TRACERS[style];
       if(Math.abs(bullet.x)>halfWidth+length || Math.abs(bullet.y)>halfHeight+length) continue;
       const batch=this.trails[style];

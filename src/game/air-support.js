@@ -47,7 +47,7 @@ export function reflectBullet(mission,bullet,endX,endY) {
   const heading=aim(mission,x,y);
   Object.assign(bullet,{
     x,y,vx:Math.sin(heading)*26,vy:Math.cos(heading)*26,owner:'player',
-    damage:field.damage,style:'counter',life:PROJECTILE_LIFE.player,grazed:false
+    damage:field.damage,style:'counter',life:PROJECTILE_LIFE.player,grazed:false,guidance:null
   });
   if(mission.effects.length<32) mission.flash(x,y,'counterSpark',.57,Math.atan2(-bullet.vy,bullet.vx));
   mission.audio.push('counterHit');

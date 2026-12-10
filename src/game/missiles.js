@@ -1,14 +1,10 @@
-import {approach, clamp, distance} from './math.js';
+import {angleDelta, approach, clamp, distance} from './math.js';
 import {FIELD, MAX_PROJECTILES} from './rules.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 const LAUNCH_ANGLES=[-.84,-.41,.41,.84];
 const LIFETIME=2.75;
 const SEPARATION=.18;
-
-function angleDelta(heading,current) {
-  return Math.atan2(Math.sin(heading-current),Math.cos(heading-current));
-}
 
 function available(target) {
   return target && !target.dead && !target.locked && Math.abs(target.x)<=W+1.2 && Math.abs(target.y)<=H+1.1;

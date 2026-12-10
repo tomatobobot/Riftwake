@@ -4,6 +4,7 @@ import {reflectBullet} from './air-support.js';
 import {protectedBy} from './enemy-flight.js';
 import {sweptHitTime} from './swept-hit.js';
 import {detonateMissile, guideMissile} from './missiles.js';
+import {guideEnemyMissile} from './enemy-missiles.js';
 import {hitWithRail} from './weapons.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
@@ -30,7 +31,10 @@ export function updateBullets(mission,dt) {
   const parts=mission.boss?.parts;
   for(let i=mission.bullets.active.length-1;i>=0;i--) {
     const b=mission.bullets.active[i];
-    if(b.guidance) guideMissile(mission,b,dt);
+    if(b.guidance) {
+      if(b.owner==='player') guideMissile(mission,b,dt);
+      else guideEnemyMissile(mission,b,dt);
+    }
     const endX=b.x+b.vx*dt,endY=b.y+b.vy*dt;
     let victim=null,hit=Infinity,stopped=false;
     if(b.pierce) {
@@ -71,7 +75,14 @@ export function updateBullets(mission,dt) {
         if(t!==Infinity) {victim=rescue;hit=t;}
       }
       const t=p.phase?Infinity:sweptHitTime(b.x,b.y,endX,endY,p.x,p.y,.29*p.hitbox,.36*p.hitbox);
-      if(t<hit) {victim=p;mission.damagePlayer(b);}
+      if(t<hit) {
+        victim=p;
+        const damaged=mission.damagePlayer(b);
+        if(damaged && b.guidance) {
+          mission.flash(b.x+(endX-b.x)*t,b.y+(endY-b.y)*t,'missileBlast',.65);
+          mission.audio.push('missileImpact');
+        }
+      }
       else if(victim===rescue && rescue) {
         rescue.hp--;
         if(!rescue.hp) {rescue.state='lost';mission.flash(rescue.x,rescue.y,'blast',.9);mission.setRadio('救援无人机失联');}
