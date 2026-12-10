@@ -1,8 +1,7 @@
 import {ATLAS_SIZE, SKILL_IMAGES} from '../assets.js';
-import {AIRCRAFT, SKILLS} from '../game/equipment.js';
+import {SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
 import {CanvasControls} from './controls.js';
-import {stageObjectives} from './screen-description.js';
 
 const FONT='Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const PAGE='#0c171d', INK='#edf4f1', MUTED='#a6b9bb', ACCENT='#e4efc4', LINE='#9dbcb45c';
@@ -207,33 +206,19 @@ export class GameInterface {
     this.button('restart','重打本关',left,top+78,width,44);
   }
 
-  results(report,nextRoute,stageCount) {
-    const title=report.victory?(nextRoute?'关卡突破':'远征完成'):'任务结束';
-    const {left,top,width}=this.panel(title,244,`第${report.stage}/${stageCount}关`);
-    const goals=stageObjectives(report),badge=Math.min(55,(width-(goals.length-1)*6)/goals.length);
-    for(const [i,[name,done]] of goals.entries()) {
-      const x=left+i*(badge+6);
-      this.box(x,top+23,badge,24,5,done?'#d9eac52b':'#a9c5c01a');
-      this.text(`${done?'✓':'◇'} ${name}`,x+badge/2,top+35,{align:'center',size:11,width:badge-3,color:done?ACCENT:MUTED});
-    }
-    const stats=[['得分',money(report.score)],['等级',`Lv.${report.level}`],['击落',report.kills],['受击',report.hits]];
-    const tile=(width-15)/4;
-    for(const [i,[label,value]] of stats.entries()) {
-      const x=left+i*(tile+5);
-      this.box(x,top+54,tile,39,5,'#a9c5c00d',LINE);
-      this.text(label,x+tile/2,top+65,{align:'center',color:MUTED,size:10});
-      this.text(value,x+tile/2,top+81,{align:'center',weight:750,width:tile-7});
-    }
-    const note=nextRoute?`下一站 · ${ROUTES[nextRoute].name}`:AIRCRAFT[report.aircraft].name;
-    this.text(note,left+width/2,top+105,{align:'center',color:MUTED,size:11,width});
+  results(nextRoute) {
+    const {x,y,w,h}=this.stage;
+    const width=Math.min(w-36,264),left=x+(w-width)/2;
+    const height=46,gap=10;
+    const top=y+(h-(nextRoute?height*2+gap:height))/2;
     if(nextRoute) {
-      this.button('next-stage','进入下一关',left,top+116,width,44,{
-        kind:'primary',label:`进入下一关，${ROUTES[nextRoute].name}`
+      this.button('next-stage','下一关',left,top,width,height,{
+        kind:'primary',label:`下一关，${ROUTES[nextRoute].name}`
       });
-    } else {
-      this.button('retry',report.victory?'再次远征':'重打本关',left,top+116,width,44,{kind:'primary'});
     }
-    this.button('back',report.victory && !nextRoute?'返回出击':'结束远征',left,top+166,width,44);
+    this.button('back','结束征程',left,nextRoute?top+height+gap:top,width,height,{
+      kind:nextRoute?'quiet':'primary'
+    });
   }
 
   records(profile) {
@@ -252,7 +237,7 @@ export class GameInterface {
   }
 
   draw(state) {
-    const {screen,profile,session,report,campaign}=state;
+    const {screen,profile,session,campaign}=state;
     if(screen!==this.screen) {
       this.controls.reset();
       this.screen=screen;
@@ -278,7 +263,7 @@ export class GameInterface {
       c.fillStyle='#07151bab';
       c.fillRect(x,y,w,h);
       if(screen==='paused') this.paused();
-      if(screen==='results') this.results(report,campaign?.nextRoute,session.stageCount);
+      if(screen==='results') this.results(campaign?.nextRoute);
       if(screen==='records') this.records(profile);
       if(screen==='error') {
         c.fillStyle=PAGE;

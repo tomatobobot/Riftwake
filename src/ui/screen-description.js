@@ -2,13 +2,7 @@ import {AIRCRAFT} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
 import {OVERDRIVE} from '../game/rules.js';
 
-export function stageObjectives(report) {
-  const items=[['平台',report.victory],['救援',report.rescue],['补给',report.supply]];
-  if(report.markTotal===4) items.push(['拆塔',report.jammer]);
-  return items;
-}
-
-export function describeScreen({screen,profile,report,session,campaign}) {
+export function describeScreen({screen,profile,session,campaign}) {
   if(screen==='records') {
     return profile.history.map(run=>{
       const level=run.level?`达到 ${run.level} 级，`:'';
@@ -16,10 +10,8 @@ export function describeScreen({screen,profile,report,session,campaign}) {
     }).join('') || '暂无战绩';
   }
   if(screen==='results') {
-    const progress=stageObjectives(report).map(([name,done])=>`${name}${done?'已完成':'未完成'}`).join('，');
-    const next=campaign?.nextRoute;
-    const outcome=report.victory?(next?`关卡突破。下一关为${ROUTES[next].name}，保留战机、技能与装备。`:'远征完成。'):'任务结束，可以重打本关。';
-    return `第 ${report.stage} 关，${outcome}${report.score} 分，${AIRCRAFT[report.aircraft].name}达到 ${report.level} 级，击落 ${report.kills}，受击 ${report.hits}。${progress}。`;
+    if(campaign?.nextRoute) return '本关通过。';
+    return session.status==='victory'?'远征完成。':'任务结束。';
   }
   if(screen==='error') return '图形初始化失败。请用支持 WebGL2 的浏览器打开游戏。';
   const player=screen==='playing' || screen==='paused'?session.player:null;

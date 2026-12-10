@@ -10,7 +10,7 @@ const STEP=1/60;
 
 export function startGame(root) {
   const profile=loadProfile();
-  const state={screen:'ready',profile,campaign:null,session:null,report:null};
+  const state={screen:'ready',profile,campaign:null,session:null};
   const clock=new FrameClock();
   const audio=new FlightAudio(profile.muted);
   const renderBudget=new RenderBudget(matchMedia('(pointer: coarse)').matches);
@@ -40,11 +40,11 @@ export function startGame(root) {
         setScreen('paused','resume');
         return;
       }
-      if(state.report && state.screen!=='results') {
+      if(state.screen!=='results') {
         setScreen('results',resultsFocus());
         return;
       }
-      state.campaign=state.session=state.report=null;
+      state.campaign=state.session=null;
     }
     setScreen(screen,focus);
   }
@@ -57,7 +57,6 @@ export function startGame(root) {
   function deploy(session) {
     audio.unlock();
     state.session=session;
-    state.report=null;
     aftermath=0;
     aftermathDuration=0;
     session.setRadio(session.route.name,2);
@@ -73,17 +72,16 @@ export function startGame(root) {
   }
 
   function finish() {
-    state.report=state.session.report();
     aftermathDuration=state.session.effects.reduce(
       (remaining,effect)=>effect.kind==='blast' || effect.kind==='missileBlast'?Math.max(remaining,effect.age):remaining,0
     );
-    recordRun(profile,state.report);
+    recordRun(profile,state.session.report());
     writeProfile(profile);
     setScreen('results',resultsFocus());
   }
 
   function resultsFocus() {
-    return state.campaign?.nextRoute?'next-stage':'retry';
+    return state.campaign?.nextRoute?'next-stage':'back';
   }
 
   function launchSkill() {
@@ -100,9 +98,7 @@ export function startGame(root) {
         break;
       }
       case 'restart':
-      case 'retry':
-        if(state.campaign && !state.report?.victory) deploy(state.campaign.retry());
-        else begin();
+        if(state.screen==='paused') deploy(state.campaign.retry());
         break;
       case 'resume': resume();break;
       case 'pause': setScreen('paused','resume');break;
