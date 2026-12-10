@@ -4,6 +4,7 @@ import {explosionAtlasUrl} from '../assets.js';
 const MAX_BLASTS=18;
 const TAU=Math.PI*2;
 const {clamp,lerp}=THREE.MathUtils;
+const TRAIL_LIFE=.52;
 
 const particleVertex=`
 attribute vec4 intensity;
@@ -99,10 +100,13 @@ export class ExplosionEffects {
     const atlas={value:null};
     this.surfaceLight=particles(glowFragment,1,0,{},THREE.AdditiveBlending);
     this.smoke=particles(puffFragment,8,3,{atlas,slot:{value:.5},flame:{value:false}});
+    this.missileSmoke=particles(puffFragment,7,2,{atlas,slot:{value:.5},flame:{value:false}});
     this.flames=particles(puffFragment,5,4,{atlas,slot:{value:0},flame:{value:true}});
     this.embers=particles(glowFragment,14,5,{},THREE.AdditiveBlending);
     this.debris=metalFragments();
-    this.batches=[this.surfaceLight,this.smoke,this.flames,this.embers,this.debris];
+    this.batches=[this.surfaceLight,this.smoke,this.missileSmoke,this.flames,this.embers,this.debris];
+    this.trail=[];
+    this.lastPuff=new WeakMap();
     this.coldMetal=new THREE.Color('#64727b');
     this.hotMetal=new THREE.Color('#ffb77b');
     this.fragmentColor=new THREE.Color();
@@ -210,19 +214,47 @@ export class ExplosionEffects {
     }
   }
 
-  draw(effects,afterward,reduced) {
+  drawMissileSmoke(mission,afterward,reduced) {
+    if(this.flight!==mission || reduced) {
+      this.flight=mission;
+      this.trail.length=0;
+    }
+    if(!mission || !this.ready || reduced) return;
+    const time=mission.time+afterward;
+    if(mission.status==='playing') for(const missile of mission.bullets.active) {
+      const flight=missile.guidance;
+      if(!flight || time-(this.lastPuff.get(flight) ?? -Infinity)<.029) continue;
+      this.lastPuff.set(flight,time);
+      const x=missile.x-Math.sin(flight.heading)*.63,z=-missile.y+Math.cos(flight.heading)*.63;
+      this.trail.push({x,z,time,seed:x*9.1+z*1.7+time*3.7});
+    }
+    const limit=this.missileSmoke.instanceMatrix.count;
+    while(this.trail.length && (time-this.trail[0].time>=TRAIL_LIFE || this.trail.length>limit)) this.trail.shift();
+    for(const cloud of this.trail) {
+      const age=time-cloud.time,t=age/TRAIL_LIFE;
+      const size=.46+.52*t;
+      this.particle(this.missileSmoke,cloud.x+age*.27,1.15,cloud.z+age*.19,cloud.seed+age*.4,
+        size,size*1.35,(1-t)**1.35*.46,Math.max(0,1-t*5)*.64,t,cloud.seed);
+    }
+  }
+
+  draw(mission,afterward,reduced) {
     for(const batch of this.batches) batch.count=0;
+    this.drawMissileSmoke(mission,afterward,reduced);
+    const effects=mission?.effects ?? [];
     let visible=0;
     for(let i=effects.length-1;i>=0 && visible<MAX_BLASTS;i--) {
       const event=effects[i];
-      if(event.kind!=='blast' || event.age<=afterward) continue;
+      const missile=event.kind==='missileBlast';
+      if((!missile && event.kind!=='blast') || event.age<=afterward) continue;
       visible++;
       const time=clamp(event.life-event.age+afterward,0,event.life);
-      const {x,y,size}=event,z=-y;
+      const {x,y}=event,z=-y;
+      const size=event.size*(missile?.78:1);
       const seed=x*2.173+z*3.711+(event.startedAt ?? 0)*5.431;
       this.drawFire(x,z,size,time,seed,reduced);
       this.drawSmoke(x,z,size,time,seed+3,reduced);
-      if(!reduced) this.drawDebris(x,z,size,time,seed+11);
+      if(!reduced && !missile) this.drawDebris(x,z,size,time,seed+11);
       this.drawEmbers(x,z,size,time,seed+21,reduced);
     }
 

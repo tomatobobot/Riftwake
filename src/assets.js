@@ -12,6 +12,7 @@ export const explosionAtlasUrl=new URL('../assets/explosion-atlas.webp',import.m
 export const equipmentAtlasUrl=new URL('../assets/flight-expansion.webp',import.meta.url).href;
 export const tacticsAtlasUrl=new URL('../assets/tactics-atlas.webp',import.meta.url).href;
 export const squadronAtlasUrl=new URL('../assets/squadron-atlas.webp',import.meta.url).href;
+export const missileIconUrl=new URL('../assets/missile-icon.webp',import.meta.url).href;
 export const ATLAS_SIZE=1024;
 export const SQUADRON_IMAGES={
   flanker:{atlas:'squadron',left:16,top:16,size:320},
@@ -44,5 +45,6 @@ export const SKILL_IMAGES={
   phase:{atlas:'equipment',left:272,top:784,size:224},
   lance:{atlas:'equipment',left:528,top:784,size:224},
   counter:{atlas:'tactics',left:16,top:592,size:224},
-  wingmen:{atlas:'tactics',left:272,top:592,size:224}
+  wingmen:{atlas:'tactics',left:272,top:592,size:224},
+  missile:{atlas:'missile',left:0,top:0,size:256}
 };

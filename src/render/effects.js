@@ -116,8 +116,8 @@ export class SceneEffects {
       pose.position.set(bullet.x,1.17,-bullet.y);
       pose.rotation.set(0,-Math.atan2(bullet.vx,bullet.vy),0);
       const life=bullet.owner==='player'?PROJECTILE_LIFE.player:PROJECTILE_LIFE.hostile;
-      const age=Math.max(0,life-bullet.life);
-      const reach=Math.min(length,.24+age*Math.hypot(bullet.vx,bullet.vy));
+      const age=bullet.guidance?.age ?? Math.max(0,life-bullet.life);
+      const reach=bullet.guidance?length:Math.min(length,.24+age*Math.hypot(bullet.vx,bullet.vy));
       pose.scale.set(width,1,reach);
       pose.updateMatrix();
       const index=batch.count++;

@@ -224,7 +224,7 @@ export class OceanScene {
     this.pickupArt.draw(battle?.pickups ?? [],this.aircraft.textures,this.reduced);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time);
     this.effects.commit();
-    this.explosions.draw(battle?.effects ?? [],mode==='results'?aftermath:0,this.reduced);
+    this.explosions.draw(battle,mode==='results'?aftermath:0,this.reduced);
     this.renderer.render(this.scene,this.camera);
   }
 }

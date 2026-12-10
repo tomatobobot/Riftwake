@@ -10,7 +10,7 @@ import {updatePickups} from './pickups.js';
 import {ROUTES} from './routes.js';
 import {updateWingmen} from './air-support.js';
 
-const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33,counterSpark:.25};
+const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33,counterSpark:.25,missileLaunch:.14,missileBlast:1.12};
 
 export class Mission {
   bullets=new Projectiles();

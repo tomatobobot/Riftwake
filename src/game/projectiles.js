@@ -3,6 +3,7 @@ import {graze} from './player.js';
 import {reflectBullet} from './air-support.js';
 import {protectedBy} from './enemy-flight.js';
 import {sweptHitTime} from './swept-hit.js';
+import {detonateMissile, guideMissile} from './missiles.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
@@ -16,6 +17,7 @@ export class Projectiles {
   remove(index) {
     const removed=this.active[index],tail=this.active.pop();
     if(index<this.active.length) this.active[index]=tail;
+    removed.guidance=null;
     this.free.push(removed);
   }
   clear() {while(this.active.length) this.remove(this.active.length-1);}
@@ -24,7 +26,9 @@ export class Projectiles {
 export function updateBullets(mission,dt) {
   const p=mission.player;
   for(let i=mission.bullets.active.length-1;i>=0;i--) {
-    const b=mission.bullets.active[i],endX=b.x+b.vx*dt,endY=b.y+b.vy*dt;
+    const b=mission.bullets.active[i];
+    if(b.guidance) guideMissile(mission,b,dt);
+    const endX=b.x+b.vx*dt,endY=b.y+b.vy*dt;
     let victim=null,hit=Infinity;
     if(b.owner==='player') {
       for(const target of mission.enemies) {
@@ -37,7 +41,9 @@ export function updateBullets(mission,dt) {
         const t=sweptHitTime(b.x,b.y,endX,endY,part.x,part.y,part.radius,part.radius*.77);
         if(t<hit) {hit=t;victim=part;}
       }
-      if(victim) {
+      if(victim && b.guidance) {
+        detonateMissile(mission,b,victim,b.x+(endX-b.x)*hit,b.y+(endY-b.y)*hit);
+      } else if(victim) {
         const plated=victim.locked || protectedBy(victim);
         if(victim.type) mission.damageEnemy(victim,b.damage);else mission.damagePart(victim,b.damage);
         if(!victim.dead) {

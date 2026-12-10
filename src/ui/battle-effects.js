@@ -191,6 +191,19 @@ export function drawHitEffect(c,e,p,scale,reduced) {
       light(c,p.x,p.y,size*(.43+movement*.9),VIOLET);
       if(!reduced) sparks(c,p,progress,size*(.7+movement*.69),4,e.direction,1.1,'#e6c9ff');
       break;
+    case 'missileLaunch':
+      c.globalCompositeOperation='lighter';
+      for(const side of [-1,1]) light(c,p.x+side*scale*.66,p.y,size*.51,HOT);
+      break;
+    case 'missileBlast': {
+      const shock=Math.min(1,(e.life-e.age)/.29);
+      if(shock>=1) break;
+      c.globalAlpha=(1-shock)**1.3;
+      const radius=size*(reduced?.77:.24+shock*.91);
+      ring(c,p,radius,'#ffc991',1.6);
+      if(!reduced && shock<.45) sparks(c,p,shock,radius*1.34,7,0,Math.PI*2,'#fff3c4');
+      break;
+    }
     default:
       light(c,p.x,p.y,size*(.42+movement*.85),HOT);
   }

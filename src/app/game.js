@@ -55,7 +55,7 @@ export function startGame(root) {
   function finish() {
     state.report=state.session.report();
     aftermathDuration=state.session.effects.reduce(
-      (remaining,effect)=>effect.kind==='blast'?Math.max(remaining,effect.age):remaining,0
+      (remaining,effect)=>effect.kind==='blast' || effect.kind==='missileBlast'?Math.max(remaining,effect.age):remaining,0
     );
     recordRun(profile,state.report);
     writeProfile(profile);

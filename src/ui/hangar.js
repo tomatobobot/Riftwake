@@ -58,7 +58,7 @@ export function drawHangar(ui,{profile,session,hangarTab,hangarMessage}) {
       const artX=horizontal?x+4:cx-art/2;
       const artY=horizontal?y+(44-art)/2:y+4;
       if(!ui.sprite(frames[id],artX,artY,art)) {
-        ui.icon(choosingAircraft?'plane':'emp',artX+art/2,artY+art/2,color);
+        ui.icon(choosingAircraft?'plane':id==='missile'?id:'emp',artX+art/2,artY+art/2,color);
       }
       const labelX=horizontal?x+(cell+art+3)/2:cx;
       const labelWidth=horizontal?cell-art-7:cell-6;

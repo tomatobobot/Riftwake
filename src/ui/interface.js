@@ -1,4 +1,4 @@
-import {aircraftAtlasUrl, equipmentAtlasUrl, oceanTextureUrls, SKILL_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
+import {aircraftAtlasUrl, equipmentAtlasUrl, missileIconUrl, oceanTextureUrls, SKILL_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
 import {SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
 import {drawHangar} from './hangar.js';
@@ -19,7 +19,8 @@ export class GameInterface {
     this.art={};
     this.terrainArt=new Map();
     this.invalidate=invalidate;
-    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],['tactics',tacticsAtlasUrl],['squadron',squadronAtlasUrl]]) {
+    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],
+      ['tactics',tacticsAtlasUrl],['squadron',squadronAtlasUrl],['missile',missileIconUrl]]) {
       const image=new Image();
       image.addEventListener('load',()=>{
         this.art[name]=image;
@@ -113,6 +114,14 @@ export class GameInterface {
       c.fillRect(2,-7,3,14);
     } else if(name==='emp') {
       c.moveTo(1,-8);c.lineTo(-4,1);c.lineTo(3,1);c.lineTo(-1,8);c.stroke();
+    } else if(name==='missile') {
+      c.rotate(.46);
+      for(const side of [-4,4]) {
+        c.moveTo(side,-8);c.lineTo(side+2,-4);c.lineTo(side+2,4);
+        c.lineTo(side-2,4);c.lineTo(side-2,-4);c.closePath();
+        c.moveTo(side,6);c.lineTo(side,9);
+      }
+      c.stroke();
     } else if(name==='arrow') {
       c.moveTo(-8,0);c.lineTo(8,0);c.moveTo(3,-5);c.lineTo(8,0);c.lineTo(3,5);c.stroke();
     } else {
@@ -216,7 +225,7 @@ export class GameInterface {
     const c=this.ctx;
     c.save();
     c.globalAlpha=disabled?.53:1;
-    if(!this.sprite(SKILL_IMAGES[id],bx+8,by+6,34)) this.icon('emp',bx+25,by+23,color);
+    if(!this.sprite(SKILL_IMAGES[id],bx+8,by+6,34)) this.icon(id==='missile'?id:'emp',bx+25,by+23,color);
     this.text(`${short} ${left}`,bx+67,by+23,{color,align:'center',size:12,width:53});
     c.restore();
   }

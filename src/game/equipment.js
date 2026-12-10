@@ -13,7 +13,8 @@ export const SKILLS={
   phase:{name:'相位冲刺',short:'冲刺',description:'沿操控方向冲刺，期间可穿过敌弹',cooldown:1.1,color:'#83ffd6'},
   lance:{name:'紫电贯穿',short:'贯穿',description:'直线贯穿前方的编队和部件',cooldown:1.55,color:'#d5b4ff'},
   counter:{name:'偏转矩阵',short:'偏转',description:'短时间把近处敌弹返射向敌机',cooldown:1.85,color:'#e3adff'},
-  wingmen:{name:'僚机支援',short:'僚机',description:'两架僚机随行并各自瞄准敌机',cooldown:2.5,color:'#aee9ff'}
+  wingmen:{name:'僚机支援',short:'僚机',description:'两架僚机随行并各自瞄准敌机',cooldown:2.5,color:'#aee9ff'},
+  missile:{name:'追踪导弹',short:'导弹',description:'发射四枚导弹，自动锁定并造成范围伤害',cooldown:2.25,color:'#ffc98b'}
 };
 
 export const PICKUPS={
