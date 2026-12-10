@@ -1,6 +1,6 @@
 import {FIELD} from './rules.js';
-import {AIRCRAFT, MAX_PICKUPS, MAX_SKILL_CHARGES, MODULES, PICKUPS, SKILLS} from './equipment.js';
-import {clamp, distance} from './math.js';
+import {AIRCRAFT, MAX_PICKUPS, MAX_SKILL_CHARGES, MODULES, PICKUPS, PICKUP_SPRITE_SIZE, SKILLS, pickupScale} from './equipment.js';
+import {clamp} from './math.js';
 import {equipSkill, improveSkill} from './skills.js';
 import {refillShield, upgradeAirframe} from './player.js';
 
@@ -13,6 +13,12 @@ const SKILL_ORDER=['missile','counter','emp','wingmen','lance','phase'];
 const SKILL_START={storm:0,harbor:1,ice:2};
 const AIRFRAME_KILLS=[6,23,46];
 const MODULE_KILL=30;
+const {halfWidth:W,halfHeight:H}=FIELD;
+const DROP_EDGE=W-.8;
+const FULL_STATUS={
+  shield:'护盾已满',repair:'机体完好',charge:'充能已满',airframe:'已是当前战机',
+  railGraze:'沿用当前模块',counterPulse:'沿用当前模块'
+};
 const isEquipment=item=>item.kind==='skill' || item.kind==='airframe';
 const isConsumable=item=>!item.pair && !isEquipment(item);
 
@@ -25,10 +31,9 @@ function queue(mission,pickup) {
   mission.pickups.push(pickup);
 }
 
-function dropEquipment(mission,enemy,item) {
-  const {halfWidth:W,halfHeight:H}=FIELD;
+function dropAtEnemy(mission,enemy,item,drift=0) {
   queue(mission,{
-    ...item,x:clamp(enemy.x,-W+.8,W-.8),y:clamp(enemy.y,-H+1.4,H-.75),drift:0,age:0
+    ...item,x:clamp(enemy.x,-DROP_EDGE,DROP_EDGE),y:clamp(enemy.y,-H+1.4,H-.75),drift,age:0
   });
 }
 
@@ -36,24 +41,24 @@ export function dropPickup(mission,enemy) {
   const skillDrop=SKILL_KILLS.indexOf(mission.kills);
   if(skillDrop!==-1) {
     const skillId=SKILL_ORDER[(skillDrop+SKILL_START[mission.routeId])%SKILL_ORDER.length];
-    dropEquipment(mission,enemy,{kind:'skill',skillId});
+    dropAtEnemy(mission,enemy,{kind:'skill',skillId});
     mission.setRadio(`${SKILLS[skillId].name} · 技能掉落`,2.15);
   }
   const airframe=mission.route.airframes[AIRFRAME_KILLS.indexOf(mission.kills)];
   if(airframe) {
-    dropEquipment(mission,enemy,{kind:'airframe',airframe});
+    dropAtEnemy(mission,enemy,{kind:'airframe',airframe});
     mission.setRadio(`${AIRCRAFT[airframe].name} · 战机改装掉落`,2.4);
   }
   const sinceFirst=mission.kills-FIRST_CONSUMABLE;
   if(sinceFirst>=0 && sinceFirst%KILLS_PER_CONSUMABLE===0 &&
     mission.pickups.filter(isConsumable).length<MAX_CONSUMABLES) {
     const kind=ORDER[(sinceFirst/KILLS_PER_CONSUMABLE)%ORDER.length];
-    queue(mission,{kind,x:enemy.x,y:enemy.y,drift:enemy.id%2?.38:-.38,age:0});
+    dropAtEnemy(mission,enemy,{kind},enemy.id%2?.38:-.38);
   }
   if(mission.kills!==MODULE_KILL) return;
-  const p=mission.player,w=FIELD.halfWidth,h=FIELD.halfHeight;
+  const p=mission.player;
   const late=mission.stage>=2,spacing=late?2.28:1.77,inset=spacing+.48;
-  const x=clamp(p.x,-w+inset,w-inset),y=Math.min(p.y+5.3,h-.55);
+  const x=clamp(p.x,-W+inset,W-inset),y=Math.min(p.y+5.3,H-.55);
   const modules=late?['railGraze','counterPulse']:['cannon','support'];
   for(const [i,kind] of modules.entries()) {
     const side=i===0?-1:1;
@@ -87,27 +92,47 @@ function apply(mission,{kind,skillId,airframe}) {
   return true;
 }
 
-export function updatePickups(mission,dt) {
+// Measure separation over the relative motion of the ship and falling item.
+function closestDistanceSquared(x,y,endX,endY) {
+  const dx=endX-x,dy=endY-y,length=dx*dx+dy*dy;
+  const t=length?clamp(-(x*dx+y*dy)/length,0,1):0;
+  return (x+dx*t)**2+(y+dy*t)**2;
+}
+
+export function updatePickups(mission,dt,startX=mission.player.x,startY=mission.player.y) {
   if(!mission.pickups.length) return;
+  const {player}=mission;
   for(const item of mission.pickups) {
     if(item.expired) continue;
+    const {x,y}=item;
     item.age+=dt;
     const equipment=isEquipment(item);
     item.y-=dt*(item.kind==='airframe'?1.6:equipment?1.95:item.pair?2.2:2.8);
-    item.x+=Math.sin(item.age*2.1)*item.drift*dt;
-    if(item.y < -FIELD.halfHeight-1 || item.age>=(equipment?13:10)) {
+    if(item.drift) item.x=clamp(item.x+Math.sin(item.age*2.1)*item.drift*dt,-DROP_EDGE,DROP_EDGE);
+    const radius=player.pickupRadius+PICKUP_SPRITE_SIZE*pickupScale(item)*.5;
+    const distanceSq=closestDistanceSquared(startX-x,startY-y,player.x-item.x,player.y-item.y);
+    item.contactDistanceSq=distanceSq<=radius*radius?distanceSq:Infinity;
+    if(Number.isFinite(item.contactDistanceSq)) continue;
+    if(item.y < -H-1 || item.age>=(equipment?13:10)) {
       item.expired=true;
-      continue;
     }
-    if(item.age<.18 || distance(mission.player,item)>=mission.player.pickupRadius || !apply(mission,item)) continue;
+  }
+  for(const item of mission.pickups) {
+    if(item.expired || !Number.isFinite(item.contactDistanceSq)) continue;
+    if(item.pair && mission.pickups.some(other=>!other.expired && other.pair===item.pair &&
+      other.contactDistanceSq<item.contactDistanceSq)) continue;
     item.expired=true;
     if(item.pair) {
       for(const other of mission.pickups) if(other.pair===item.pair) other.expired=true;
     }
-    const refit=item.kind==='airframe';
+    const applied=apply(mission,item);
+    const refit=applied && item.kind==='airframe';
     mission.audio.push(refit?'levelUp':'pickup');
     mission.flash(item.x,item.y,refit?'levelUp':'pickup',refit?1.63:.76);
-    if(refit) {
+    if(!applied) {
+      const message=FULL_STATUS[item.kind];
+      if(message && mission.radioUntil<=mission.time) mission.setRadio(message,1.15);
+    } else if(refit) {
       const {name,description}=AIRCRAFT[item.airframe];
       mission.setRadio(`${name} · ${description}`,2.4);
     } else if(item.kind==='skill') {

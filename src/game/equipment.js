@@ -36,3 +36,8 @@ export const MODULES={
 export const MAX_SHIELD=6;
 export const MAX_SKILL_CHARGES=5;
 export const MAX_PICKUPS=12;
+export const PICKUP_SPRITE_SIZE=1.03;
+
+export function pickupScale(item) {
+  return item.kind==='airframe'?1.61:item.kind==='skill'?1.35:item.pair?1.22:1;
+}

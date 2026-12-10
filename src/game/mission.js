@@ -87,8 +87,9 @@ export class Mission {
 
   step(dt,input={}) {
     if(this.status!=='playing' || dt<=0) return;
+    const {x,y}=this.player;
     this.time+=dt;this.move(input,dt);
-    updatePickups(this,dt);
+    updatePickups(this,dt,x,y);
     const {waves,bossTime}=this.route;
     while(this.wave<waves.length && this.time>=waves[this.wave][0]) {
       const [,kind,side]=waves[this.wave++];this.spawnWave(kind,side);

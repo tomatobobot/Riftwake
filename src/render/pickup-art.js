@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {AIRCRAFT_IMAGES, aircraftImageId, ATLAS_SIZE, PICKUP_IMAGES, SKILL_IMAGES} from '../assets.js';
-import {MAX_PICKUPS, MODULES, PICKUPS, SKILLS} from '../game/equipment.js';
+import {MAX_PICKUPS, MODULES, PICKUPS, PICKUP_SPRITE_SIZE, SKILLS, pickupScale} from '../game/equipment.js';
 import {uploadInstances} from './instance-upload.js';
 
 const FRAMES={
@@ -46,7 +46,7 @@ export class PickupArt {
     this.halo=makeHalo();
     scene.add(this.halo);
     for(const [kind,frame] of Object.entries(FRAMES)) {
-      const shape=new THREE.PlaneGeometry(1.03,1.03);
+      const shape=new THREE.PlaneGeometry(PICKUP_SPRITE_SIZE,PICKUP_SPRITE_SIZE);
       shape.rotateX(-Math.PI/2);
       const uv=shape.getAttribute('uv');
       const atlasSize=frame.atlasSize ?? ATLAS_SIZE;
@@ -91,7 +91,7 @@ export class PickupArt {
       const bank=reduced?0:Math.cos(pickup.age*1.55+pickup.y*.13);
       pose.position.set(pickup.x,.38+sway*.09,-pickup.y);
       pose.rotation.set(bank*.12,sway*.16,bank*.085);
-      const scale=airframe?1.61:skill?1.35:pickup.pair?1.22:1;
+      const scale=pickupScale(pickup);
       const appear=.77+.23*Math.min(1,pickup.age*3);
       pose.scale.setScalar(scale*appear*(1+sway*.035));
       pose.updateMatrix();
