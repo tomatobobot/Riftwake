@@ -2,30 +2,15 @@ import {protectedBy} from '../game/enemy-flight.js';
 
 function drawLock(c,hud,enemy,unit) {
   const lock=enemy.lock;
-  const from=hud.world(enemy.x,enemy.y),target=hud.world(lock.x,lock.y);
+  const target=hud.world(lock.x,lock.y);
   const dive=enemy.type==='diver',progress=Math.min(1,enemy.phaseAge/lock.duration);
   const tint=dive?'#ff8068':'#ffc67d';
   const radius=Math.max(7,unit*(1.02-progress*.48));
   c.save();
   c.fillStyle=tint;
-  c.setLineDash(dive?[7,6]:[3,7]);
-  c.beginPath();
-  c.moveTo(from.x,from.y);
-  if(dive) {
-    const control=hud.world(lock.cx,lock.cy);
-    c.quadraticCurveTo(control.x,control.y,target.x,target.y);
-  } else {
-    c.lineTo(target.x,target.y);
-  }
-  c.globalAlpha=.72;
-  c.strokeStyle='#351b1c';
-  c.lineWidth=3.6;
-  c.stroke();
   c.globalAlpha=.66+progress*.3;
   c.strokeStyle=tint;
   c.lineWidth=dive?1.65:1.45;
-  c.stroke();
-  c.setLineDash([]);
   c.beginPath();
   c.arc(target.x,target.y,radius,0,Math.PI*2);
   c.stroke();
@@ -72,20 +57,10 @@ export function drawMissileLock(hud,lock,center,unit,reduced) {
   const c=hud.ctx,source=hud.world(lock.source.x,lock.source.y);
   const progress=1-lock.left/lock.duration;
   const radius=Math.max(13,unit*(reduced?1.45:1.9-progress*.48));
-  const x=source.x-center.x,y=source.y-center.y;
-  const reach=Math.hypot(x,y);
 
   c.save();
   c.strokeStyle='#ff607d';
   c.lineWidth=1.5;
-  if(reach>radius+12) {
-    c.setLineDash([6,5]);
-    c.beginPath();
-    c.moveTo(source.x-x*11/reach,source.y-y*11/reach);
-    c.lineTo(center.x+x*radius/reach,center.y+y*radius/reach);
-    c.stroke();
-    c.setLineDash([]);
-  }
   c.beginPath();
   c.moveTo(source.x,source.y-8);
   c.lineTo(source.x+8,source.y);
