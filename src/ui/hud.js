@@ -1,7 +1,7 @@
-import {BOSS_TIME, OVERDRIVE} from '../game/rules.js';
-import {MAX_SHIELD, PICKUPS} from '../game/equipment.js';
+import {OVERDRIVE} from '../game/rules.js';
+import {MAX_SHIELD, MODULES, PICKUPS} from '../game/equipment.js';
 import {drawBeam, drawHitEffect, drawShield, drawVolley} from './battle-effects.js';
-import {drawLance, drawPhase} from './skill-effects.js';
+import {drawCounter, drawLance, drawPhase} from './skill-effects.js';
 
 const FONT='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const MONO='"SF Mono",ui-monospace,monospace';
@@ -81,7 +81,7 @@ export class FlightHud {
       c.fillStyle=i<p.shield?SHIELD:'#b1d4d238';
       c.fillRect(110+i*7.5,43,5,4);
     }
-    this.bar(25,54,129,2,game.time/BOSS_TIME,'#b1d5c4');
+    this.bar(25,54,129,2,game.time/game.route.bossTime,'#b1d5c4');
   }
 
   weaponStatus(player) {
@@ -94,8 +94,8 @@ export class FlightHud {
     if(active) {
       this.bar(x+9,y+(wide?34:25),90,4,player.overdrive/OVERDRIVE.duration,color);
     } else {
-      const step=90/OVERDRIVE.grazes;
-      for(let i=0;i<OVERDRIVE.grazes;i++) {
+      const step=90/player.grazeGoal;
+      for(let i=0;i<player.grazeGoal;i++) {
         c.fillStyle=i<player.charge?'#ffc56c':'#b1d4d238';
         c.fillRect(x+9+i*step,y+(wide?34:25),step-4,4);
       }
@@ -130,15 +130,20 @@ export class FlightHud {
 
   pickup(item,unit,reduced) {
     const c=this.ctx,{x,y}=this.world(item.x,item.y);
-    const radius=Math.max(9,unit*.62);
+    const radius=Math.max(9,unit*(item.pair?.76:.62));
+    const spec=PICKUPS[item.kind] || MODULES[item.kind];
     c.save();
-    c.strokeStyle=PICKUPS[item.kind].color;
+    c.strokeStyle=spec.color;
     c.globalAlpha=reduced?.58:.51+.12*Math.sin(item.age*5);
     c.lineWidth=1.45;
     c.beginPath();
     c.arc(x,y,radius,item.age*.75,item.age*.75+Math.PI*1.44);
     c.stroke();
     c.restore();
+    if(item.pair && y>28 && y<this.h-28) {
+      this.plate(x-21,y+radius+2,42,16);
+      this.text(spec.short,x,y+radius+10,{align:'center',size:10,color:spec.color});
+    }
   }
 
   draw(game,mode) {
@@ -155,6 +160,7 @@ export class FlightHud {
     }
     const center=this.world(player.x,player.y),reduced=this.view.reduced;
     drawShield(c,player,game.time,center,unit,reduced);
+    if(player.counter) drawCounter(c,player.counter,center,unit,game.time,reduced);
     if(player.phase) drawPhase(c,player.phase,center,unit,reduced);
     drawVolley(c,player,game.time,center,unit,reduced);
     for(const effect of game.effects) {
@@ -175,7 +181,7 @@ export class FlightHud {
 
     this.playerStatus(game);
     this.weaponStatus(player);
-    if(boss) this.bossStatus(boss);
+    if(boss) this.bossStatus(boss,game.route.bossName);
     if(game.radioUntil>game.time) {
       const width=game.radio.length*13+22,y=boss?111:80;
       this.plate((w-width)/2,y-12,width,24);
@@ -183,10 +189,10 @@ export class FlightHud {
     }
   }
 
-  bossStatus(boss) {
+  bossStatus(boss,name) {
     const width=Math.min(this.w*.48,204),left=(this.w-width)/2;
     this.plate(left,70,width,26);
-    this.text('潮汐平台',this.w/2,80,{color:AMBER,size:10,align:'center'});
+    this.text(name,this.w/2,80,{color:AMBER,size:10,align:'center'});
     const padding=8;
     if(boss.phase===1) {
       const segment=width/2-padding-3;

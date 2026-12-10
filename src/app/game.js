@@ -1,5 +1,6 @@
 import {Mission} from '../game/mission.js';
 import {AIRCRAFT, SKILLS} from '../game/equipment.js';
+import {ROUTES} from '../game/routes.js';
 import {buyUpgrade, loadProfile, recordRun, writeProfile} from '../game/progress.js';
 import {FlightAudio} from './audio.js';
 import {GameDisplay} from './display.js';
@@ -77,6 +78,15 @@ export function startGame(root) {
       display.refreshInterface();
       return;
     }
+    if(state.screen==='routes' && id.startsWith('route-')) {
+      const route=id.slice(6);
+      if(!Object.hasOwn(ROUTES,route)) return;
+      profile.route=route;
+      writeProfile(profile);
+      display.refreshInterface({scene:true});
+      display.announce(`已选择${ROUTES[route].name}`);
+      return;
+    }
     if(state.screen==='hangar' && id.startsWith('hangar-tab-')) {
       const tab=id.slice(11);
       if(!['aircraft','skill','upgrades','pickups'].includes(tab)) return;
@@ -110,6 +120,7 @@ export function startGame(root) {
       case 'resume': resume();break;
       case 'pause': setScreen('paused','resume');break;
       case 'skill': launchSkill();break;
+      case 'route-open': go('routes');break;
       case 'brand':
       case 'back': go('ready');break;
       case 'result-hangar': go('hangar','nav-hangar');break;

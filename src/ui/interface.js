@@ -1,6 +1,8 @@
-import {aircraftAtlasUrl, equipmentAtlasUrl, SKILL_IMAGES} from '../assets.js';
+import {aircraftAtlasUrl, equipmentAtlasUrl, oceanTextureUrls, SKILL_IMAGES, tacticsAtlasUrl} from '../assets.js';
 import {SKILLS} from '../game/equipment.js';
+import {ROUTES} from '../game/routes.js';
 import {drawHangar} from './hangar.js';
+import {drawRoutePicker} from './route-picker.js';
 import {CanvasControls} from './controls.js';
 
 const FONT='Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
@@ -15,7 +17,9 @@ export class GameInterface {
     this.touch=matchMedia('(pointer: coarse)');
     this.touch.addEventListener('change',invalidate);
     this.art={};
-    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl]]) {
+    this.terrainArt=new Map();
+    this.invalidate=invalidate;
+    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],['tactics',tacticsAtlasUrl]]) {
       const image=new Image();
       image.addEventListener('load',()=>{
         this.art[name]=image;
@@ -61,6 +65,23 @@ export class GameInterface {
     if(!image) return false;
     this.ctx.drawImage(image,left,top,size,size,x,y,displaySize,displaySize);
     return true;
+  }
+
+  terrainPreview(index,x,y,w,h) {
+    if(!this.terrainArt.has(index)) {
+      const image=new Image();
+      image.addEventListener('load',this.invalidate);
+      image.src=oceanTextureUrls[index];
+      this.terrainArt.set(index,image);
+    }
+    const image=this.terrainArt.get(index);
+    if(!image.complete || !image.naturalWidth) return;
+    const ratio=Math.max(w/image.naturalWidth,h/image.naturalHeight),c=this.ctx;
+    const dw=image.naturalWidth*ratio,dh=image.naturalHeight*ratio;
+    c.save();
+    c.beginPath();c.roundRect(x,y,w,h,5);c.clip();
+    c.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+    c.restore();
   }
 
   icon(name,x,y,color) {
@@ -166,6 +187,10 @@ export class GameInterface {
     const size=short?34:Math.min(70,Math.max(45,innerWidth*.094));
     const titleY=short?30:Math.min(92,Math.max(42,innerHeight*.1))+size/2;
     this.text('风暴水道',cx,y+titleY,{size,align:'center',weight:850,color:'#f5f7e8'});
+    const route=ROUTES[profile.route];
+    this.button('route-open',`${route.name} ›`,x+w-118,y+(short?54:13),104,44,{
+      label:`选择航线，当前${route.name}`
+    });
     const bw=Math.min(290,w-42),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
     for(const [i,[id,label,description]] of [['focus','聚焦','聚焦主炮，双束直射'],['spread','扫荡','扫荡主炮，五路散射']].entries()) {
@@ -238,7 +263,7 @@ export class GameInterface {
     for(const [i,run] of rows.entries()) {
       const y=top+22+i*rowH;
       this.text(run.victory?'突破成功':'任务结束',left,y+8,{size:12});
-      this.text(`${run.markCount}/3 · ${run.time} 秒`,left,y+21,{color:MUTED,size:10});
+      this.text(`${ROUTES[run.route].name} · ${run.markCount}/3 · ${run.time} 秒`,left,y+21,{color:MUTED,size:10,width:width-56});
       this.text(money(run.score),right,y+13,{size:14,align:'right',color:ACCENT});
     }
     this.button('back','返回出击',left,top+26+listH,width,44,{description:true});
@@ -269,6 +294,7 @@ export class GameInterface {
       if(screen==='paused') this.paused();
       if(screen==='results') this.results(report);
       if(screen==='hangar') drawHangar(this,state);
+      if(screen==='routes') drawRoutePicker(this,profile);
       if(screen==='records') this.records(profile);
       if(screen==='error') {
         c.fillStyle=PAGE;

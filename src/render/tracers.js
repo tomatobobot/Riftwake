@@ -5,7 +5,9 @@ export const TRACERS={
   hostile:{tint:'#fb5838',core:'#fff1cf',width:.54,length:.86,beam:false},
   focus:{tint:'#29bfff',core:'#e3ffff',width:.65,length:1.65,beam:true},
   spread:{tint:'#7df377',core:'#efffd6',width:.59,length:1.04,beam:true},
-  overdrive:{tint:'#ff9b28',core:'#fff6b8',width:.91,length:2.28,beam:true}
+  overdrive:{tint:'#ff9b28',core:'#fff6b8',width:.91,length:2.28,beam:true},
+  counter:{tint:'#c472ff',core:'#fff0ff',width:.7,length:1.65,beam:true},
+  wingmen:{tint:'#b2efff',core:'#f0ffff',width:.45,length:1.12,beam:true}
 };
 
 const nose=.76;

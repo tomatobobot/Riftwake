@@ -25,11 +25,12 @@ export class PickupArt {
     }
   }
 
-  draw(pickups,texture,reduced) {
+  draw(pickups,textures,reduced) {
     for(const batch of this.batches.values()) batch.count=0;
-    if(!texture) return;
     const pose=this.pose;
     for(const pickup of pickups) {
+      const texture=textures.get(PICKUP_IMAGES[pickup.kind].atlas);
+      if(!texture) continue;
       const batch=this.batches.get(pickup.kind);
       if(batch.count>=MAX_PICKUPS) continue;
       if(!batch.material.map) {
@@ -39,7 +40,7 @@ export class PickupArt {
       pose.position.set(pickup.x,.35,-pickup.y);
       const turn=reduced?0:Math.sin(pickup.age*1.38)*.28;
       pose.rotation.set(0,turn,0);
-      pose.scale.setScalar(.74+.26*Math.min(1,pickup.age*3));
+      pose.scale.setScalar((pickup.pair?1.22:1)*(.74+.26*Math.min(1,pickup.age*3)));
       pose.updateMatrix();
       batch.setMatrixAt(batch.count++,pose.matrix);
     }

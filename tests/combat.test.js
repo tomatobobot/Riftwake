@@ -125,8 +125,8 @@ test('the boss core is protected until both wings are lost and its marked beam d
 });
 
 test('actual fixed-step auto fire can finish the route with changing position, while holding still loses',()=>{
-  function simulate(active,loadout) {
-    const g=new Mission({...blankProfile(),loadout});let target;
+  function simulate(active,loadout,route='storm') {
+    const g=new Mission({...blankProfile(),loadout,route});let target;
     for(let frame=0;frame<60*125 && g.status==='playing';frame++) {
       const p=g.player;
       if(active && frame%4===0) {
@@ -163,6 +163,11 @@ test('actual fixed-step auto fire can finish the route with changing position, w
   assert.equal(focus.marks.rescue,true);assert.equal(focus.marks.supply,true);
   const spread=simulate(true,'spread');
   assert.equal(spread.status,'victory');
+  for(const route of ['harbor','ice']) {
+    const run=simulate(true,'focus',route);
+    assert.equal(run.status,'victory',route);
+    assert.equal(run.report().route,route);
+  }
 });
 
 test('recoveries fund real upgrades, and scores and configuration survive an independent save',()=>{

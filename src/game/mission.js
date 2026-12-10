@@ -1,4 +1,4 @@
-import {BOSS_TIME, LOADOUTS, PROJECTILE_LIFE, WAVES} from './rules.js';
+import {LOADOUTS, PROJECTILE_LIFE} from './rules.js';
 import * as player from './player.js';
 import * as enemies from './enemies.js';
 import * as boss from './boss.js';
@@ -7,8 +7,10 @@ import {Projectiles, updateBullets} from './projectiles.js';
 import {AIRCRAFT, SKILLS} from './equipment.js';
 import {createSkill, useSkill} from './skills.js';
 import {updatePickups} from './pickups.js';
+import {ROUTES} from './routes.js';
+import {updateWingmen} from './air-support.js';
 
-const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33};
+const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33,counterSpark:.25};
 
 export class Mission {
   bullets=new Projectiles();
@@ -21,6 +23,8 @@ export class Mission {
   constructor(profile) {
     this.loadoutId=Object.hasOwn(LOADOUTS,profile.loadout)?profile.loadout:'focus';
     this.loadout=LOADOUTS[this.loadoutId];
+    this.routeId=Object.hasOwn(ROUTES,profile.route)?profile.route:'storm';
+    this.route=ROUTES[this.routeId];
     const upgrades=profile.upgrades;
     const aircraft=Object.hasOwn(AIRCRAFT,profile.aircraft)?profile.aircraft:'player';
     const skill=Object.hasOwn(SKILLS,profile.skill)?profile.skill:'emp';
@@ -67,15 +71,17 @@ export class Mission {
     if(this.status!=='playing' || dt<=0) return;
     this.time+=dt;this.move(input,dt);
     updatePickups(this,dt);
-    while(this.wave<WAVES.length && this.time>=WAVES[this.wave][0]) {
-      const [,kind,side]=WAVES[this.wave++];this.spawnWave(kind,side);
+    const {waves,bossTime}=this.route;
+    while(this.wave<waves.length && this.time>=waves[this.wave][0]) {
+      const [,kind,side]=waves[this.wave++];this.spawnWave(kind,side);
     }
     this.updateObjectives(dt);
-    if(this.time>=BOSS_TIME && !this.boss) this.enterBoss();
+    if(this.time>=bossTime && !this.boss) this.enterBoss();
     this.updateEnemies(dt);
     if(this.status!=='playing') return;
     if(this.boss) this.updateBoss(dt);
     if(this.status!=='playing') return;
+    updateWingmen(this,dt);
     this.updateBullets(dt);
     for(let i=this.effects.length-1;i>=0;i--) {
       this.effects[i].age-=dt;if(this.effects[i].age<=0) this.effects.splice(i,1);
@@ -85,7 +91,7 @@ export class Mission {
   report() {
     const victory=this.status==='victory';
     const markCount=Number(victory)+Number(this.marks.rescue)+Number(this.marks.supply);
-    return {victory,markCount,score:this.score,salvage:Math.floor(this.salvage*(victory?1:.6)),kills:this.kills,
+    return {victory,markCount,route:this.routeId,score:this.score,salvage:Math.floor(this.salvage*(victory?1:.6)),kills:this.kills,
       hits:this.hits,time:this.time,rescue:this.marks.rescue,supply:this.marks.supply};
   }
 }

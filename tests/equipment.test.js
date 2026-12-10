@@ -58,13 +58,13 @@ test('kills drop four usable items and recovery applies once within its caps',()
   const g=create({}),p=g.player;
   p.hull=4;p.shield=MAX_SHIELD-1;g.skill.left=MAX_SKILL_CHARGES-1;
   for(let i=0;i<16;i++) g.damageEnemy(g.spawn('skimmer',p.x,p.y),99);
-  assert.deepEqual(g.pickups.map(item=>item.kind),['rapid','shield','charge','repair']);
+  assert.deepEqual(g.pickups.filter(item=>!item.pair).map(item=>item.kind),['rapid','shield','charge','repair']);
   updatePickups(g,.21);
   assert.equal(p.boost,6.5);
   assert.equal(p.shield,MAX_SHIELD);
   assert.equal(g.skill.left,MAX_SKILL_CHARGES);
   assert.equal(p.hull,5);
-  assert.equal(g.pickups.length,0);
+  assert.equal(g.pickups.every(item=>item.pair===12),true);
   updatePickups(g,.21);
   assert.equal(p.hull,5);
 });

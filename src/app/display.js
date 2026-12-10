@@ -84,9 +84,10 @@ export class GameDisplay {
     this.announce(this.details.textContent);
   }
 
-  refreshInterface() {
+  refreshInterface({scene=false}={}) {
     this.details.textContent=describeScreen(this.state);
     this.uiDirty=true;
+    if(scene) this.sceneDirty=true;
   }
 
   announce(text) {
@@ -121,7 +122,7 @@ export class GameDisplay {
   draw(elapsed,ticked,aftermath) {
     const {session,screen}=this.state;
     if(ticked || this.sceneDirty) {
-      this.view.draw(session,screen,elapsed,aftermath,this.state.profile.aircraft);
+      this.view.draw(session,screen,elapsed,aftermath,this.state.profile.aircraft,this.state.profile.route);
       this.hud.draw(session,screen);
       this.sceneDirty=false;
     }

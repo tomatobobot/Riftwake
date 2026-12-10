@@ -13,13 +13,14 @@ uniform float change;
 uniform float swell;
 uniform float storm;
 uniform float rain;
+uniform float snow;
 varying vec2 vUV;
 
 vec3 illuminateWater(sampler2D surface, vec2 tile, vec2 uv, vec2 dx, vec2 dy,
                      vec2 displacement, float light, float highlights) {
   // The mask keeps the moving water surface off the banks, reefs and pier.
   float liquid=0.;
-  if(maskReady) liquid=texture(waterMasks,tile+vec2(.003)+uv*.494).r;
+  if(maskReady) liquid=texture(waterMasks,tile+vec2(.003,.002)+uv*vec2(.494,.329333)).r;
   vec3 color=textureGrad(surface,uv+liquid*displacement,dx,dy).rgb;
   return color*(1.+light*liquid)+liquid*highlights*vec3(.48,.82,1.);
 }
@@ -74,6 +75,14 @@ void main() {
     vec2 position=fract(drops);
     float streak=(1.-smoothstep(.01,.095,abs(position.x-.5)))*sin(position.y*3.14159);
     shaded+=vec3(.033,.06,.072)*rain*step(.8,seed)*streak*(.45+.5*edge);
+  }
+  if(snow>0.) {
+    vec2 grains=vUV*vec2(67.,86.)+vec2(waveTime*1.8,waveTime*3.6);
+    vec2 cell=floor(grains);
+    float seed=fract(sin(dot(cell,vec2(67.7,127.1)))*17432.9);
+    vec2 offset=vec2(.26+.39*seed,.23+.54*fract(seed*29.1));
+    float flake=(1.-smoothstep(.035,.13,length(fract(grains)-offset)))*step(.78,seed);
+    shaded+=vec3(.038,.061,.075)*snow*flake;
   }
   gl_FragColor=vec4(shaded,1.);
   #include <colorspace_fragment>

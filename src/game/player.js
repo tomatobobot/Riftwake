@@ -10,7 +10,8 @@ export function createPlayer(upgrades,aircraft) {
     aircraft,speed:frame.speed,hitbox:frame.hitbox,x:0,y:-8.5,hull:frame.hull,maxHull:frame.hull,
     shield:frame.shield+upgrades.shield,damage:frame.damage*(1+upgrades.cannon*.18),bank:0,
     invuln:0,boost:0,cooldown:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
-    charge:0,overdrive:0,lastVolley:null,phase:null
+    grazeGoal:frame.grazes ?? OVERDRIVE.grazes,pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
+    charge:0,overdrive:0,lastVolley:null,phase:null,counter:null,wingmen:null
   };
 }
 
@@ -32,6 +33,10 @@ export function move(mission,input,dt) {
   p.bank=approach(p.bank,clamp((p.x-x)/Math.max(dt,.001)*.052,-.58,.58),dt*4.4);
   p.invuln=Math.max(0,p.invuln-dt);p.boost=Math.max(0,p.boost-dt);
   p.overdrive=Math.max(0,p.overdrive-dt);
+  if(p.counter) {
+    p.counter.left-=dt;
+    if(p.counter.left<=0) p.counter=null;
+  }
   mission.skill.cooldown=Math.max(0,mission.skill.cooldown-dt);
   p.cooldown-=dt;
   if(p.cooldown>0) return;
@@ -53,7 +58,7 @@ export function graze(mission,bullet,x,y) {
   bullet.grazed=true;
   p.charge++;
   mission.flash(x,y,'graze',.45,Math.atan2(-bullet.vy,bullet.vx));
-  if(p.charge<OVERDRIVE.grazes) {
+  if(p.charge<p.grazeGoal) {
     mission.audio.push('graze');
     return;
   }

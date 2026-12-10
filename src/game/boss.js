@@ -40,11 +40,15 @@ export function updateBoss(mission,dt) {
   }
   if(b.timer>0 || b.y>10.4) return;
   b.pattern++;
+  const ice=mission.routeId==='ice',harbor=mission.routeId==='harbor';
   if(b.phase===1) {
-    for(const part of b.parts.slice(0,2)) if(!part.dead) mission.fan(part,p,.17,5,8.5);
-    b.timer=2.05;
+    const count=harbor?7:ice?3:5,speed=ice?12:8.5;
+    for(const part of b.parts.slice(0,2)) if(!part.dead) mission.fan(part,p,ice?.13:.17,count,speed);
+    b.timer=ice?1.61:2.05;
   } else if(b.pattern%2===1) {
-    b.beam={x:clamp(p.x,-W+1.25,W-1.25),from:b.y,age:0,warning:1.4,width:2.45};
+    const width=harbor?3.25:ice?1.86:2.45;
+    const margin=harbor || ice?width/2:1.25;
+    b.beam={x:clamp(p.x,-W+margin,W-margin),from:b.y,age:0,warning:ice?1.07:1.4,width};
     mission.audio.push('warning');b.timer=2.45;
   } else {
     mission.fan(b,p,.16,9,9.6);

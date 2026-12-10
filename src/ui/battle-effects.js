@@ -92,6 +92,7 @@ function light(c,x,y,r,colors) {
 const HOT=[[0,'#fffde6'],[.24,'#ffc779'],[.59,'#ff7b3a88'],[1,'#ec693200']];
 const COLD=[[0,'#f1feff'],[.24,'#a2f8ff'],[.58,'#44d9ff89'],[1,'#38b7ff00']];
 const LIME=[[0,'#f5ffe0'],[.24,'#d9ffab'],[.58,'#8adb678c'],[1,'#8adb6700']];
+const VIOLET=[[0,'#fff1ff'],[.27,'#d3a1ff'],[.61,'#ad78ff84'],[1,'#a877ff00']];
 const VOLLEY={focus:COLD,spread:LIME,overdrive:HOT};
 
 function ring(c,p,r,color,width) {
@@ -184,6 +185,11 @@ export function drawHitEffect(c,e,p,scale,reduced) {
     case 'pickup':
       ring(c,p,size*(.52+movement*.73),'#c0ffe2',1.8);
       if(!reduced) sparks(c,p,progress,size*(.62+movement*.51),6,-Math.PI/2,Math.PI*2,'#c0ffe2');
+      break;
+    case 'counterSpark':
+      c.globalCompositeOperation='lighter';
+      light(c,p.x,p.y,size*(.43+movement*.9),VIOLET);
+      if(!reduced) sparks(c,p,progress,size*(.7+movement*.69),4,e.direction,1.1,'#e6c9ff');
       break;
     default:
       light(c,p.x,p.y,size*(.42+movement*.85),HOT);

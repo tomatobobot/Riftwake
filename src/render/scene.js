@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {FIELD} from '../game/rules.js';
+import {wingPositions} from '../game/air-support.js';
 import {AircraftArt} from './aircraft-art.js';
 import {jetExhaust, propellerWash, SceneEffects} from './effects.js';
 import {ExplosionEffects} from './explosions.js';
@@ -12,8 +13,11 @@ const {halfWidth:W,halfHeight:H}=FIELD;
 const EXHAUST={
   player:[[-.125,1.55],[.125,1.55]],
   scout:[[0,1.49]],
-  heavy:[]
+  heavy:[],
+  wing:[[-.19,.63],[.19,.63]],
+  tender:[]
 };
+const PROPELLERS={heavy:[.54,-.65],tender:[.95,-.15]};
 
 function lightScene(scene,renderer) {
   const environment=new RoomEnvironment();
@@ -56,6 +60,7 @@ export class OceanScene {
     this.aircraft=new AircraftArt(this.models,anisotropy,invalidate);
     this.player=new THREE.Group();
     this.playerBodies=new Map();
+    this.wingmen=[this.aircraft.create('scout'),this.aircraft.create('scout')];
     this.boss=this.models.bossPlatform();
     this.exhaust=jetExhaust();
     this.propellers=propellerWash();
@@ -63,7 +68,7 @@ export class OceanScene {
     this.rescue=this.models.raft();
     this.drone=this.models.aircraft('drone');
     this.supply=this.models.container();
-    this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply);
+    this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply,...this.wingmen);
 
     this.effects=new SceneEffects(this.scene);
     this.explosions=new ExplosionEffects(this.scene,invalidate);
@@ -116,6 +121,8 @@ export class OceanScene {
       plume.visible=Boolean(mount);
       if(mount) plume.position.set(mount[0],-.025,mount[1]);
     });
+    const rotor=PROPELLERS[kind];
+    if(rotor) this.propellers.engine.children.forEach((mesh,i)=>mesh.position.set((i?1:-1)*rotor[0],.04,rotor[1]));
     this.playerKind=kind;
   }
 
@@ -130,7 +137,7 @@ export class OceanScene {
       this.player.visible &&= Math.floor(player.invuln*12)%2===0;
     }
     const ready=this.aircraft.isReady(this.playerKind);
-    const propellerPlane=this.playerKind==='heavy';
+    const propellerPlane=Boolean(PROPELLERS[this.playerKind]);
     this.propellers.engine.visible=propellerPlane && ready && !this.reduced;
     this.propellers.clock.value=time;
     this.exhaust.engine.visible=Boolean(player) && ready && !propellerPlane;
@@ -151,7 +158,7 @@ export class OceanScene {
       mesh.position.set(enemy.x,enemy.type==='turret'?.15:1.14,-enemy.y);
       const reaction=this.reduced?0:Math.max(0,1-(time-(enemy.hitAt ?? -Infinity))/.12)**2;
       mesh.rotation.set(reaction*.12,Math.PI+enemy.bank*.51,enemy.bank*.42+reaction*(enemy.hitSide ?? 1)*.17,'YXZ');
-      mesh.scale.setScalar(enemy.type==='gunship'?1.08:.73);
+      mesh.scale.setScalar(enemy.type==='gunship' || enemy.type==='carrier'?1.08:.73);
       this.effects.addShadow(mesh,enemy.type==='turret'?2.1:2.5,2.75);
     }
     for(const [id,{mesh,pool}] of this.live) {
@@ -188,16 +195,30 @@ export class OceanScene {
     }
   }
 
-  draw(session,mode,elapsed,aftermath=0,previewAircraft='player') {
-    const battle=mode!=='hangar' && mode!=='records' && mode!=='ready'?session:null;
+  drawWingmen(player) {
+    const visible=Boolean(player?.wingmen && player.hull);
+    const positions=visible?wingPositions(player):[];
+    this.wingmen.forEach((mesh,i)=>{
+      mesh.visible=visible;
+      if(!visible) return;
+      mesh.position.set(positions[i].x,1.26,-positions[i].y);
+      mesh.rotation.set(0,0,player.bank*.72);
+      mesh.scale.setScalar(.42);
+      this.effects.addShadow(mesh,2.35,2.54);
+    });
+  }
+
+  draw(session,mode,elapsed,aftermath=0,previewAircraft='player',previewRoute='storm') {
+    const battle=['playing','paused','results'].includes(mode)?session:null;
     const time=battle?battle.time:elapsed*.32;
-    this.ocean.draw(time,Boolean(battle),this.reduced);
+    this.ocean.draw(time,Boolean(battle),this.reduced,battle?.routeId ?? previewRoute);
     this.effects.begin();
     this.drawPlayer(battle?.player,elapsed,time,previewAircraft);
+    this.drawWingmen(battle?.player);
     this.drawEnemies(battle?.enemies ?? [],time);
     this.drawBoss(battle?.boss);
     this.drawObjectives(battle?.rescue,battle?.supply,time);
-    this.pickupArt.draw(battle?.pickups ?? [],this.aircraft.textures.get('equipment'),this.reduced);
+    this.pickupArt.draw(battle?.pickups ?? [],this.aircraft.textures,this.reduced);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time);
     this.effects.commit();
     this.explosions.draw(battle?.effects ?? [],mode==='results'?aftermath:0,this.reduced);

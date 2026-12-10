@@ -48,7 +48,13 @@ export function useSkill(mission,input) {
   skill.cooldown=SKILLS[skill.id].cooldown;
   if(skill.id==='phase') dash(mission,input);
   else if(skill.id==='lance') lance(mission);
-  else pulse(mission);
+  else if(skill.id==='counter') {
+    const duration=1.38+skill.rank*.19;
+    mission.player.counter={left:duration,duration,radius:2.15+skill.rank*.13,damage:22+skill.rank*6};
+  } else if(skill.id==='wingmen') {
+    const duration=4.5+skill.rank*.6;
+    mission.player.wingmen={left:duration,duration,fireIn:0,damage:11+skill.rank*3};
+  } else pulse(mission);
   mission.audio.push(skill.id);
   return true;
 }

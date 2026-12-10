@@ -1,5 +1,6 @@
 import {FIELD, MAX_PROJECTILES} from './rules.js';
 import {graze} from './player.js';
+import {reflectBullet} from './air-support.js';
 import {sweptHitTime} from './swept-hit.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
@@ -51,6 +52,7 @@ export function updateBullets(mission,dt) {
         }
       }
     } else {
+      if(reflectBullet(mission,b,endX,endY)) continue;
       const rescue=mission.rescue;
       if(b.owner==='hunter' && rescue?.state==='flight') {
         const t=sweptHitTime(b.x,b.y,endX,endY,rescue.x,rescue.y,.48,.53);

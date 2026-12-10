@@ -1,5 +1,25 @@
 import {SKILLS} from '../game/equipment.js';
 
+export function drawCounter(c,field,center,unit,time,reduced) {
+  const radius=field.radius*unit,rotation=reduced?0:time*.62;
+  c.save();
+  c.globalAlpha=.42+.32*field.left/field.duration;
+  c.strokeStyle=SKILLS.counter.color;
+  c.lineWidth=1.9;
+  for(let i=0;i<6;i++) {
+    const start=i*Math.PI/3+rotation;
+    c.beginPath();
+    c.arc(center.x,center.y,radius,start,start+.76);
+    c.stroke();
+  }
+  c.globalAlpha*=.45;
+  c.lineWidth=1;
+  c.beginPath();
+  c.arc(center.x,center.y,radius*.93,0,Math.PI*2);
+  c.stroke();
+  c.restore();
+}
+
 export function drawPhase(c,{x,y,left,duration},center,unit,reduced) {
   const opacity=.42+.31*Math.min(1,left/duration);
   c.save();
