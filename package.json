@@ -1,0 +1,17 @@
+{
+  "name": "storm-channel-air-shooter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "原创竖屏纵向射击游戏 · 风暴水道海上救援行动",
+  "engines": { "node": ">=20.19.0" },
+  "scripts": {
+    "dev": "node scripts/serve.js",
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.js",
+    "preview": "node scripts/serve.js --dist",
+    "validate": "npm test && npm run build"
+  },
+  "dependencies": { "three": "0.187.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

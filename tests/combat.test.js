@@ -1,0 +1,131 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Mission} from '../src/combat.js';
+import {blankProfile,buyUpgrade,loadProfile,recordRun,writeProfile} from '../src/progress.js';
+
+const fresh=()=>new Mission(blankProfile());
+const tick=1/60;
+
+test('controls move on both axes with automatic fire and bounded flight area',()=>{
+  const g=fresh();
+  for(let i=0;i<240;i++) g.step(tick,{x:1,y:1});
+  assert.ok(g.player.x>5 && g.player.x<7.6);
+  assert.ok(g.player.y>5 && g.player.y<12);
+  assert.ok(g.bullets.active.some(b=>b.owner==='player'));
+  assert.ok(g.spawned>=5);
+});
+
+test('enemy shots and listed shield layers deal real damage and respect invulnerability',()=>{
+  const g=fresh(),p=g.player;
+  g.fire(p.x,p.y+1,Math.PI,12,'enemy');g.updateBullets(.08);
+  assert.equal(p.shield,0);assert.equal(p.hull,6);assert.equal(g.hits,1);
+  g.fire(p.x,p.y+1,Math.PI,12,'enemy');g.updateBullets(.08);
+  assert.equal(p.hull,6);
+  p.invuln=0;g.fire(p.x,p.y+1,Math.PI,12,'enemy');g.updateBullets(.08);
+  assert.equal(p.hull,5);
+});
+
+test('rescue succeeds after approach and escort, and targeted enemy fire can interrupt it',()=>{
+  const g=fresh();g.time=27;g.updateObjectives(0);
+  const {rescue}=g;
+  g.player.x=rescue.x;g.player.y=rescue.y;
+  for(let i=0;i<36;i++) g.updateObjectives(tick);
+  assert.equal(rescue.state,'flight');
+  for(let i=0;i<195;i++) g.updateObjectives(tick);
+  assert.equal(rescue.state,'saved');assert.equal(g.marks.rescue,true);assert.equal(g.salvage,95);
+  g.updateObjectives(4);assert.equal(g.salvage,95);
+
+  const other=fresh();other.time=27;other.updateObjectives(0);
+  other.rescue.state='flight';other.rescue.hp=1;
+  other.fire(other.rescue.x,other.rescue.y+.9,Math.PI,8,'hunter');other.updateBullets(.1);
+  assert.equal(other.rescue.state,'lost');assert.equal(other.marks.rescue,false);
+});
+
+test('a contested crate grants one reward or adds an enemy gunship when stolen',()=>{
+  const g=fresh();g.time=52;g.updateObjectives(0);
+  const drop=g.supply;g.player.x=drop.x;g.player.y=drop.y-2.0;
+  for(let i=0;i<90;i++) g.updateObjectives(tick);
+  assert.equal(drop.state,'taken');assert.equal(g.player.shield,2);assert.equal(g.salvage,80);
+  g.updateObjectives(1);assert.equal(g.salvage,80);
+
+  const other=fresh();other.time=52;other.updateObjectives(0);
+  for(let i=0;i<450 && other.supply.state==='falling';i++) {other.updateObjectives(tick);other.updateEnemies(tick);}
+  assert.equal(other.supply.state,'stolen');assert.equal(other.marks.supply,false);
+  assert.ok(other.enemies.some(enemy=>enemy.type==='gunship'));
+});
+
+test('EMP clears hostile fire locally, damages enemies and spends a charge once',()=>{
+  const g=fresh(),p=g.player;
+  const enemy=g.spawn('skimmer',p.x,p.y+2);
+  g.fire(p.x,p.y+1,Math.PI,4,'enemy');g.fire(7,11,Math.PI,4,'enemy');g.fire(p.x,p.y,0,9,'player');
+  assert.equal(g.useEmp(),true);assert.equal(g.emp.left,0);assert.equal(enemy.dead,true);
+  assert.equal(g.bullets.active.filter(b=>b.owner==='enemy').length,1);
+  assert.equal(g.bullets.active.filter(b=>b.owner==='player').length,1);
+  assert.equal(g.useEmp(),false);
+});
+
+test('the boss core is protected until both wings are lost and its marked beam deals damage',()=>{
+  const g=fresh();g.enterBoss();const {boss}=g;
+  const [port,starboard,core]=boss.parts;
+  g.damagePart(core,999);assert.equal(core.hp,core.maxHp);
+  g.damagePart(port,999);assert.equal(core.locked,true);
+  g.damagePart(starboard,999);assert.equal(boss.phase,2);assert.equal(core.locked,false);
+  boss.y=7.8;g.updateBoss(1.12);assert.ok(boss.beam);
+  g.updateBoss(boss.beam.warning-.01);assert.equal(g.hits,0);
+  g.updateBoss(.03);assert.equal(g.hits,1);
+  g.damagePart(core,999);assert.equal(g.status,'victory');assert.equal(g.report().victory,true);
+});
+
+test('actual fixed-step auto fire can finish the route with changing position, while holding still loses',()=>{
+  function simulate(active,loadout) {
+    const g=new Mission({...blankProfile(),loadout});let target;
+    for(let frame=0;frame<60*125 && g.status==='playing';frame++) {
+      const p=g.player;
+      if(active && frame%4===0) {
+        const part=g.boss?.parts.find(k=>!k.dead && !k.locked);
+        const objective=g.rescue?.state==='waiting'?g.rescue:g.supply?.state==='falling' && g.supply.age>.75?g.supply:null;
+        const nearest=g.enemies.filter(e=>!e.dead && e.y>p.y).sort((a,b)=>Math.abs(a.x-p.x)+.12*a.y-Math.abs(b.x-p.x)-.12*b.y)[0];
+        const preferredX=objective?.x ?? part?.x ?? nearest?.x ?? 0;
+        const preferredY=objective?Math.min(7.6,objective.y-1):g.boss?-3.7:-7;
+        let best=-Infinity;
+        for(const dx of [-2.2,-1.05,0,1.05,2.2]) for(const dy of [-1.6,0,1.6]) {
+          const x=Math.max(-7.1,Math.min(7.1,p.x+dx)),y=Math.max(-10.7,Math.min(8.2,p.y+dy));
+          let merit=-Math.abs(x-preferredX)*.93-Math.abs(y-preferredY)*.52-Math.abs(dx)*.09-Math.abs(dy)*.09;
+          for(const b of g.bullets.active) if(b.owner!=='player') {
+            for(const seconds of [.11,.22,.31]) {
+              const step=Math.min(1,seconds/.15);
+              const dist=Math.hypot(p.x+(x-p.x)*step-b.x-b.vx*seconds,p.y+(y-p.y)*step-b.y-b.vy*seconds);
+              merit-=Math.max(0,.85-dist)*33;
+            }
+          }
+          for(const e of g.enemies) if(!e.dead && e.type!=='turret') merit-=Math.max(0,e.radius+.95-Math.hypot(x-e.x,y-e.y+e.speed*.21))*10;
+          const beam=g.boss?.beam;
+          if(beam && beam.age>.52 && y<beam.from && Math.abs(x-beam.x)<beam.width*.5+.4) merit-=30;
+          if(merit>best) {best=merit;target={x,y};}
+        }
+      }
+      if(active && g.emp.left && g.time>65 && g.bullets.active.filter(b=>b.owner!=='player' && Math.hypot(b.x-p.x,b.y-p.y)<3.8).length>8) g.useEmp();
+      g.step(tick,{touch:target});g.audio.length=0;
+    }
+    return g;
+  }
+  assert.equal(simulate(false,'focus').status,'defeat');
+  const focus=simulate(true,'focus');
+  assert.equal(focus.status,'victory');assert.ok(focus.time>80);assert.ok(focus.kills>40);
+  assert.equal(focus.marks.rescue,true);assert.equal(focus.marks.supply,true);
+  const spread=simulate(true,'spread');
+  assert.equal(spread.status,'victory');
+});
+
+test('recoveries fund real upgrades, and scores and configuration survive an independent save',()=>{
+  const profile=blankProfile();
+  recordRun(profile,{victory:true,score:12340,salvage:340,time:91,markCount:2});
+  assert.equal(buyUpgrade(profile,'shield'),true);assert.equal(profile.credits,180);
+  profile.loadout='spread';const data=new Map();
+  const storage={setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k)};
+  writeProfile(profile,storage);
+  const loaded=loadProfile(storage),g=new Mission(loaded);
+  assert.equal(loaded.best,12340);assert.equal(loaded.history[0].markCount,2);
+  assert.equal(loaded.loadout,'spread');assert.equal(g.player.shield,2);
+  assert.equal(buyUpgrade(loaded,'shield'),false);
+});
