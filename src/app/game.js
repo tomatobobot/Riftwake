@@ -1,7 +1,7 @@
 import {Mission} from '../game/mission.js';
 import {AIRCRAFT, SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
-import {buyUpgrade, loadProfile, recordRun, writeProfile} from '../game/progress.js';
+import {loadProfile, recordRun, writeProfile} from '../game/progress.js';
 import {FlightAudio} from './audio.js';
 import {GameDisplay} from './display.js';
 import {FrameClock} from './frame-clock.js';
@@ -11,8 +11,7 @@ const STEP=1/60;
 
 export function startGame(root) {
   const profile=loadProfile();
-  const aircraftPage=Object.keys(AIRCRAFT).indexOf(profile.aircraft)>=6?1:0;
-  const state={screen:'ready',profile,session:null,report:null,hangarTab:'aircraft',hangarMessage:'',aircraftPage};
+  const state={screen:'ready',profile,session:null,report:null};
   const clock=new FrameClock();
   const audio=new FlightAudio(profile.muted);
   const display=new GameDisplay(root,state,activate);
@@ -32,7 +31,6 @@ export function startGame(root) {
       setScreen('paused','resume');
       return;
     }
-    state.hangarMessage='';
     setScreen(screen,focus);
   }
 
@@ -69,15 +67,6 @@ export function startGame(root) {
 
   function activate(id) {
     if(state.screen==='error') return;
-    if(id.startsWith('nav-')) {
-      go(id.slice(4));
-      return;
-    }
-    if(id==='hangar-aircraft-page' && state.screen==='hangar' && state.hangarTab==='aircraft') {
-      state.aircraftPage=1-state.aircraftPage;
-      display.refreshInterface();
-      return;
-    }
     if(state.screen==='routes' && id.startsWith('route-')) {
       const route=id.slice(6);
       if(!Object.hasOwn(ROUTES,route)) return;
@@ -87,31 +76,14 @@ export function startGame(root) {
       display.announce(`已选择${ROUTES[route].name}`);
       return;
     }
-    if(state.screen==='hangar' && id.startsWith('hangar-tab-')) {
-      const tab=id.slice(11);
-      if(!['aircraft','skill','upgrades','pickups'].includes(tab)) return;
-      state.hangarTab=tab;
-      display.refreshInterface();
-      return;
-    }
     const equipment=/^(aircraft|skill)-(.+)$/.exec(id);
-    if(equipment && state.screen==='hangar' && state.session?.status!=='playing') {
+    if(equipment && state.screen===equipment[1] && state.session?.status!=='playing') {
       const [,slot,option]=equipment,choices=slot==='aircraft'?AIRCRAFT:SKILLS;
       if(!Object.hasOwn(choices,option)) return;
       profile[slot]=option;
-      if(slot==='aircraft') state.aircraftPage=Object.keys(AIRCRAFT).indexOf(option)>=6?1:0;
       writeProfile(profile);
-      display.refreshInterface();
+      display.refreshInterface({scene:slot==='aircraft'});
       display.announce(`已装备${choices[option].name}`);
-      return;
-    }
-    if(id.startsWith('upgrade-') && state.screen==='hangar' && state.session?.status!=='playing') {
-      if(buyUpgrade(profile,id.slice(8))) {
-        writeProfile(profile);
-        state.hangarMessage='升级完成';
-        display.refreshInterface();
-        display.announce(state.hangarMessage);
-      }
       return;
     }
     switch(id) {
@@ -122,9 +94,16 @@ export function startGame(root) {
       case 'pause': setScreen('paused','resume');break;
       case 'skill': launchSkill();break;
       case 'route-open': go('routes');break;
+      case 'aircraft-open': go('aircraft',`aircraft-${profile.aircraft}`);break;
+      case 'skill-open': go('skill',`skill-${profile.skill}`);break;
+      case 'nav-records': go('records');break;
+      case 'nav-ready':
       case 'brand':
-      case 'back': go('ready');break;
-      case 'result-hangar': go('hangar','nav-hangar');break;
+      case 'back': {
+        const focus=state.screen==='aircraft' || state.screen==='skill'?`${state.screen}-open`:undefined;
+        go('ready',focus);
+        break;
+      }
       case 'audio':
         audio.muted=profile.muted=!profile.muted;
         audio.unlock();

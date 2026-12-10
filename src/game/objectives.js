@@ -1,6 +1,7 @@
 import {FIELD} from './rules.js';
 import {approach, distance} from './math.js';
 import {refillShield} from './pickups.js';
+import {earnExperience} from './flight-level.js';
 
 const H=FIELD.halfHeight;
 
@@ -20,7 +21,7 @@ export function updateObjectives(mission,dt) {
   } else if(rescue?.state==='flight') {
     rescue.age+=dt;rescue.y-=2.75*dt;rescue.x=approach(rescue.x,Math.sign(rescueX)*6.8,dt*1.65);
     if(rescue.age>=3.15) {
-      rescue.state='saved';mission.marks.rescue=true;mission.score+=1000;mission.salvage+=95;
+      rescue.state='saved';mission.marks.rescue=true;mission.score+=1000;earnExperience(mission,95);
       mission.setRadio('救援成功');mission.audio.push('pickup');
     }
   }
@@ -36,7 +37,7 @@ export function updateObjectives(mission,dt) {
   if(distance(drop,p)<1.28) {
     drop.state='taken';mission.marks.supply=true;
     const refilled=refillShield(mission);
-    p.boost=8;mission.salvage+=80;mission.score+=820;
+    p.boost=8;mission.score+=820;earnExperience(mission,80);
     mission.setRadio(refilled?'护盾恢复 · 射速提升':'射速提升');mission.audio.push('pickup');
   } else if(!drop.thief.dead && distance(drop,drop.thief)<1.15) {
     drop.claim+=dt;

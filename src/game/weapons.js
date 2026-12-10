@@ -6,7 +6,7 @@ const ARSENAL=Object.entries(WEAPONS);
 
 export function createWeaponState() {
   return Object.fromEntries(ARSENAL.map(([id,weapon])=>[id,{
-    cooldown:weapon.startup,burstLeft:0,burstIn:0,lastVolley:null
+    cooldown:weapon.startup,burstCount:weapon.burst ?? 0,burstLeft:0,burstIn:0,lastVolley:null
   }]));
 }
 
@@ -58,8 +58,8 @@ export function updateWeapons(mission,dt) {
     if(state.cooldown>0) continue;
     state.cooldown+=weapon.interval;
     fireRound(mission,id,weapon,state);
-    if(weapon.burst) {
-      state.burstLeft=weapon.burst-1;
+    if(state.burstCount) {
+      state.burstLeft=state.burstCount-1;
       state.burstIn=weapon.spacing;
     }
   }

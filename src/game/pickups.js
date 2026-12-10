@@ -1,6 +1,7 @@
 import {FIELD} from './rules.js';
 import {MAX_PICKUPS, MAX_SHIELD, MAX_SKILL_CHARGES, MODULES, PICKUPS} from './equipment.js';
 import {clamp, distance} from './math.js';
+import {improveSkill} from './skills.js';
 
 const ORDER=Object.keys(PICKUPS);
 const KILLS_PER_DROP=4;
@@ -47,10 +48,7 @@ function apply(mission,kind) {
   } else if(kind==='cannon') {
     p.damage*=1.18;
   } else if(kind==='support') {
-    const skill=mission.skill;
-    skill.left=Math.min(MAX_SKILL_CHARGES,skill.left+2);
-    skill.rank++;
-    skill.radius+=.6;
+    improveSkill(mission.skill,2);
   } else {
     p.boost=Math.max(p.boost,6.5);
   }

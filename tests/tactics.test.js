@@ -74,8 +74,8 @@ test('the escort skill fires two aiming projectiles and then expires',()=>{
 test('each module drop consumes both choices and strengthens only the selected system',()=>{
   for(const selection of ['cannon','support']) {
     const g=create({}),p=g.player;
-    const baseDamage=p.damage;
     for(let i=0;i<12;i++) g.damageEnemy(g.spawn('skimmer',0,0),99);
+    const baseDamage=p.damage;
     const choices=g.pickups.filter(item=>item.pair===12);
     assert.deepEqual(choices.map(item=>item.kind),['cannon','support']);
     const pick=choices.find(item=>item.kind===selection);

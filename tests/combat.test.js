@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
-import {blankProfile,buyUpgrade,loadProfile,recordRun,writeProfile} from '../src/game/progress.js';
+import {blankProfile,loadProfile,recordRun,writeProfile} from '../src/game/progress.js';
 import {OVERDRIVE, WEAPONS} from '../src/game/rules.js';
 
 const fresh=()=>new Mission(blankProfile());
@@ -79,8 +79,8 @@ test('rescue succeeds after approach and escort, and targeted enemy fire can int
   for(let i=0;i<36;i++) g.updateObjectives(tick);
   assert.equal(rescue.state,'flight');
   for(let i=0;i<195;i++) g.updateObjectives(tick);
-  assert.equal(rescue.state,'saved');assert.equal(g.marks.rescue,true);assert.equal(g.salvage,95);
-  g.updateObjectives(4);assert.equal(g.salvage,95);
+  assert.equal(rescue.state,'saved');assert.equal(g.marks.rescue,true);assert.equal(g.flight.experience,95);
+  g.updateObjectives(4);assert.equal(g.flight.experience,95);
 
   const other=fresh();other.time=27;other.updateObjectives(0);
   other.rescue.state='flight';other.rescue.hp=1;
@@ -92,9 +92,9 @@ test('a contested crate grants one reward or adds an enemy gunship when stolen',
   const g=fresh();g.time=52;g.updateObjectives(0);
   const drop=g.supply;g.player.x=drop.x;g.player.y=drop.y-2.0;
   for(let i=0;i<90;i++) g.updateObjectives(tick);
-  assert.equal(drop.state,'taken');assert.equal(g.player.shield,2);assert.equal(g.salvage,80);
+  assert.equal(drop.state,'taken');assert.equal(g.player.shield,2);assert.equal(g.flight.experience,80);
   assert.equal(g.player.shieldRefillAt,g.time);
-  g.updateObjectives(1);assert.equal(g.salvage,80);
+  g.updateObjectives(1);assert.equal(g.flight.experience,80);
 
   const other=fresh();other.time=52;other.updateObjectives(0);
   for(let i=0;i<450 && other.supply.state==='falling';i++) {other.updateObjectives(tick);other.updateEnemies(tick);}
@@ -173,15 +173,16 @@ test('actual fixed-step auto fire can finish the route with changing position, w
   }
 });
 
-test('recoveries fund real upgrades, and scores and configuration survive an independent save',()=>{
-  const profile=blankProfile();
-  recordRun(profile,{victory:true,score:12340,salvage:340,time:91,markCount:2});
-  assert.equal(buyUpgrade(profile,'shield'),true);assert.equal(profile.credits,180);
+test('flight level records and existing equipment upgrades survive an independent save',()=>{
+  const raw={credits:180,upgrades:{shield:1}};
+  const profile=loadProfile({getItem:()=>JSON.stringify(raw)});
+  recordRun(profile,{victory:true,score:12340,time:91,markCount:2,level:5});
   profile.skill='missile';const data=new Map();
   const storage={setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k)};
   writeProfile(profile,storage);
   const loaded=loadProfile(storage),g=new Mission(loaded);
   assert.equal(loaded.best,12340);assert.equal(loaded.history[0].markCount,2);
+  assert.equal(loaded.history[0].level,5);
   assert.equal(loaded.skill,'missile');assert.equal(g.player.shield,2);
-  assert.equal(buyUpgrade(loaded,'shield'),false);
+  assert.equal(g.flight.level,1);assert.equal(loaded.credits,180);
 });

@@ -1,7 +1,7 @@
-import {aircraftAtlasUrl, equipmentAtlasUrl, fleetAtlasUrl, missileIconUrl, oceanTextureUrls, SKILL_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
-import {SKILLS} from '../game/equipment.js';
+import {aircraftAtlasUrl, AIRCRAFT_IMAGES, equipmentAtlasUrl, fleetAtlasUrl, missileIconUrl, oceanTextureUrls, SKILL_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
+import {AIRCRAFT, SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
-import {drawHangar} from './hangar.js';
+import {drawEquipmentPicker} from './equipment-picker.js';
 import {drawRoutePicker} from './route-picker.js';
 import {CanvasControls} from './controls.js';
 
@@ -124,12 +124,6 @@ export class GameInterface {
       c.stroke();
     } else if(name==='arrow') {
       c.moveTo(-8,0);c.lineTo(8,0);c.moveTo(3,-5);c.lineTo(8,0);c.lineTo(3,5);c.stroke();
-    } else {
-      const angles=name==='focus'?[-3,3]:[-5,0,5];
-      for(const offset of angles) {
-        c.moveTo(name==='focus'?offset:offset*.5,4);c.lineTo(offset,-5);
-      }
-      c.stroke();
     }
     c.restore();
   }
@@ -173,9 +167,9 @@ export class GameInterface {
     const y=(this.stage.y+safeTop-44)/2,cx=this.w/2,step=this.w<390?44:54;
     const compact=this.w<310;
     this.button('brand',compact?'':'打飞机',left,y,compact?44:72,44,{kind:'brand',icon:'plane',label:'打飞机，返回出击'});
-    const tab=['hangar','records'].includes(screen)?screen:'ready';
-    for(const [i,[name,label]] of [['ready','出击'],['hangar','机库'],['records','战绩']].entries()){
-      this.button(`nav-${name}`,label,cx+(i-1.5)*step,y,step,44,{kind:'nav',selected:tab===name,current:tab===name});
+    const tab=screen==='records'?'records':'ready';
+    for(const [i,[name,label]] of [['ready','出击'],['records','战绩']].entries()){
+      this.button(`nav-${name}`,label,cx+(i-1)*step,y,step,44,{kind:'nav',selected:tab===name,current:tab===name});
     }
     this.button('audio','',right-44,y,44,44,{
       icon:profile.muted?'muted':'sound',pressed:!profile.muted,label:profile.muted?'开启游戏音效':'关闭游戏音效'
@@ -202,10 +196,23 @@ export class GameInterface {
     });
     const bw=Math.min(300,w-28),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
+    const optionY=ctaY-52,optionW=(bw-8)/2;
+    const aircraft=AIRCRAFT[profile.aircraft],skill=SKILLS[profile.skill];
+    this.equipmentButton('aircraft-open',aircraft.name,`选择战机，当前${aircraft.name}`,
+      AIRCRAFT_IMAGES[profile.aircraft],'plane',bx,optionY,optionW);
+    this.equipmentButton('skill-open',skill.short,`选择技能，当前${skill.name}`,
+      SKILL_IMAGES[profile.skill],profile.skill==='missile'?'missile':'emp',bx+optionW+8,optionY,optionW);
     this.button('start','开始出击',bx,ctaY,bw,startH,{kind:'primary',description:true});
     this.text(this.touch.matches?'拖动飞行 · 主炮自动开火':'WASD 移动 · 主炮自动开火',cx,ctaY+startH+15,{
       align:'center',size:12,color:'#c2d0ce',weight:500
     });
+  }
+
+  equipmentButton(id,name,label,frame,fallback,x,y,w) {
+    this.button(id,'',x,y,w,44,{label});
+    if(!this.sprite(frame,x+6,y+7,30)) this.icon(fallback,x+21,y+22,ACCENT);
+    this.text(name,x+40,y+22,{size:12,width:w-55});
+    this.text('›',x+w-12,y+22,{size:16,align:'center',color:MUTED});
   }
 
   battle(session) {
@@ -247,7 +254,7 @@ export class GameInterface {
       this.box(x,top+23,55,24,5,done?'#d9eac52b':'#a9c5c01a');
       this.text(`${done?'✓':'◇'} ${name}`,x+27.5,top+35,{align:'center',size:11,color:done?ACCENT:MUTED});
     }
-    const stats=[['得分',money(report.score)],['回收点',`+${report.salvage}`],['击落',report.kills],['受击',report.hits]];
+    const stats=[['得分',money(report.score)],['等级',`Lv.${report.level}`],['击落',report.kills],['受击',report.hits]];
     const tile=(width-15)/4;
     for(const [i,[label,value]] of stats.entries()) {
       const x=left+i*(tile+5);
@@ -256,7 +263,7 @@ export class GameInterface {
       this.text(value,x+tile/2,top+86,{align:'center',weight:750,width:tile-7});
     }
     this.button('retry','再次出击',left,top+112,width,46,{kind:'primary',description:true});
-    this.button('result-hangar','前往机库',left,top+166,width,44);
+    this.button('back','返回出击',left,top+166,width,44);
   }
 
   records(profile) {
@@ -266,7 +273,8 @@ export class GameInterface {
     for(const [i,run] of rows.entries()) {
       const y=top+22+i*rowH;
       this.text(run.victory?'突破成功':'任务结束',left,y+8,{size:12});
-      this.text(`${ROUTES[run.route].name} · ${run.markCount}/3 · ${run.time} 秒`,left,y+21,{color:MUTED,size:10,width:width-56});
+      const level=run.level?` · Lv.${run.level}`:'';
+      this.text(`${ROUTES[run.route].name} · ${run.markCount}/3 · ${run.time} 秒${level}`,left,y+21,{color:MUTED,size:10,width:width-56});
       this.text(money(run.score),right,y+13,{size:14,align:'right',color:ACCENT});
     }
     this.button('back','返回出击',left,top+26+listH,width,44,{description:true});
@@ -296,7 +304,7 @@ export class GameInterface {
       c.fillRect(x,y,w,h);
       if(screen==='paused') this.paused();
       if(screen==='results') this.results(report);
-      if(screen==='hangar') drawHangar(this,state);
+      if(screen==='aircraft' || screen==='skill') drawEquipmentPicker(this,screen,profile);
       if(screen==='routes') drawRoutePicker(this,profile);
       if(screen==='records') this.records(profile);
       if(screen==='error') {

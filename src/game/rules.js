@@ -10,12 +10,6 @@ export const WEAPONS = {
   rail: { startup:1.14, interval:2.05, damage:56, speed:43, muzzleY:.78, pierce:3 }
 };
 
-export const UPGRADES = {
-  cannon: { name: '主炮', description: '伤害 +18%', prices: [180, 340, 580] },
-  shield: { name: '护盾', description: '起始护盾 +1', prices: [160, 310, 520] },
-  emp: { name: '技能', description: '次数 +1，效果增强', prices: [210, 370, 620] }
-};
-
 export const ENEMIES = {
   skimmer: { hp: 25, radius: .59, speed: 3, first: 1.8, interval: 2.4, bounty: 24 },
   interceptor: { hp: 38, radius: .59, speed: 3.9, first: 1.15, interval: 1.9, bounty: 34 },

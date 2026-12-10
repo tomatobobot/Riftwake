@@ -2,6 +2,7 @@ import {ENEMIES, FIELD} from './rules.js';
 import {distance} from './math.js';
 import {moveEnemy, protectedBy} from './enemy-flight.js';
 import {dropPickup} from './pickups.js';
+import {earnExperience} from './flight-level.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
@@ -86,7 +87,8 @@ export function damageEnemy(mission,enemy,amount) {
   }
   enemy.hp-=amount;
   if(enemy.hp>0 || enemy.dead) return;
-  enemy.dead=true;mission.kills++;mission.score+=enemy.bounty*10;mission.salvage+=Math.round(enemy.bounty*.38);
+  enemy.dead=true;mission.kills++;mission.score+=enemy.bounty*10;
+  earnExperience(mission,enemy.bounty);
   dropPickup(mission,enemy);
   if(enemy.type==='turret') mission.flash(enemy.x,enemy.y,'blast',enemy.radius);
   else mission.destroyAircraft(enemy,enemy.radius);

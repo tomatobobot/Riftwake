@@ -17,6 +17,7 @@ export class GameDisplay {
     this.uiDirty=true;
     this.lastRadio='';
     this.lastSkill='';
+    this.lastLevel=1;
 
     this.shell=create('div','shell','game');
     this.stage=create('main','stage','flight-stage');
@@ -97,6 +98,7 @@ export class GameDisplay {
   resetBattle() {
     this.lastRadio='';
     this.lastSkill='';
+    this.lastLevel=1;
     this.announce('');
   }
 
@@ -107,10 +109,11 @@ export class GameDisplay {
       this.lastSkill=skill;
       this.uiDirty=true;
     }
-    if(this.lastRadio!==session.radio) {
-      this.lastRadio=session.radio;
-      this.announce(this.lastRadio);
-    }
+    const {level,lastUpgrade}=session.flight;
+    if(level!==this.lastLevel) this.announce(`战机升到 ${level} 级。${lastUpgrade.label}。`);
+    else if(this.lastRadio!==session.radio) this.announce(session.radio);
+    this.lastLevel=level;
+    this.lastRadio=session.radio;
   }
 
   drawInterface() {

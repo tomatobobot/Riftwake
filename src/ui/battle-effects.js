@@ -201,6 +201,10 @@ export function drawHitEffect(c,e,p,scale,reduced) {
       if(!reduced) sparks(c,p,progress,size*(.84+movement*.88),10,-Math.PI/2,Math.PI*2,'#ffdb9c');
       break;
     }
+    case 'levelUp':
+      ring(c,p,size*(.64+movement*.84),'#bbf1d4',1.9);
+      if(!reduced) sparks(c,p,progress,size*(.82+movement*.74),8,0,Math.PI*2,'#e7ffd7');
+      break;
     case 'emp':
       ring(c,p,size*Math.max(.03,progress),'#b4ffee',2.4);
       break;

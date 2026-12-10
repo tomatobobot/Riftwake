@@ -1,5 +1,6 @@
 import {OVERDRIVE} from '../game/rules.js';
 import {MAX_SHIELD, MODULES, PICKUPS} from '../game/equipment.js';
+import {flightLevelProgress, MAX_FLIGHT_LEVEL} from '../game/flight-level.js';
 import {drawBeam, drawHitEffect, drawRailCharge, drawShield, drawVolley} from './battle-effects.js';
 import {drawCounter, drawLance, drawPhase} from './skill-effects.js';
 import {drawEnemySignals} from './enemy-signals.js';
@@ -58,7 +59,7 @@ export class FlightHud {
 
   playerStatus(game) {
     const c=this.ctx,p=game.player;
-    this.plate(14,14,151,49);
+    this.plate(14,14,151,54);
     this.text(game.score.toLocaleString('en-US'),24,28,{size:14,mono:true});
     const hullStep=72/p.maxHull;
     for(let i=0;i<p.maxHull;i++) {
@@ -82,7 +83,25 @@ export class FlightHud {
       c.fillStyle=i<p.shield?SHIELD:'#b1d4d238';
       c.fillRect(110+i*7.5,43,5,4);
     }
-    this.bar(25,54,129,2,game.time/game.route.bossTime,'#b1d5c4');
+    this.text(`Lv.${game.flight.level}`,25,56,{size:10,color:MINT,mono:true});
+    this.bar(67,54,87,4,flightLevelProgress(game.flight),game.flight.level===MAX_FLIGHT_LEVEL?AMBER:MINT);
+    this.bar(25,63,129,1,game.time/game.route.bossTime,'#b1d5c466');
+  }
+
+  levelNotice(game,center,unit) {
+    const event=game.flight.lastUpgrade;
+    if(!event || game.time-event.at>=1.6 || !game.player.hull) return;
+    const c=this.ctx;
+    const message=`Lv.${game.flight.level} · ${event.label}`;
+    c.save();
+    c.font=`600 11px ${FONT}`;
+    const width=c.measureText(message).width+18;
+    const x=Math.max(width/2+6,Math.min(this.w-width/2-6,center.x));
+    const y=Math.max(100,center.y-unit*1.55-16);
+    c.globalAlpha=Math.min(1,(1.6-game.time+event.at)*2.7);
+    this.plate(x-width/2,y-11,width,22);
+    this.text(message,x,y,{align:'center',size:11,color:MINT});
+    c.restore();
   }
 
   weaponStatus(player) {
@@ -173,6 +192,7 @@ export class FlightHud {
       else drawHitEffect(c,effect,position,unit,reduced);
     }
     for(const item of game.pickups) this.pickup(item,unit,reduced);
+    this.levelNotice(game,center,unit);
 
     const rescue=game.rescue,drop=game.supply;
     if(rescue?.state==='waiting') this.target(rescue,'rescue',MINT,rescue.hold/.48);

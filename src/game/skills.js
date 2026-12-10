@@ -1,4 +1,4 @@
-import {SKILLS} from './equipment.js';
+import {MAX_SKILL_CHARGES, SKILLS} from './equipment.js';
 import {FIELD} from './rules.js';
 import {distance} from './math.js';
 import {triggerOverdrive} from './player.js';
@@ -6,6 +6,12 @@ import {launchMissiles} from './missiles.js';
 
 export function createSkill(id,rank) {
   return {id,rank,left:1+rank,cooldown:0,radius:7.4+rank*.6};
+}
+
+export function improveSkill(skill,charges) {
+  skill.left=Math.min(MAX_SKILL_CHARGES,skill.left+charges);
+  skill.rank++;
+  skill.radius+=.6;
 }
 
 function pulse(mission) {
@@ -46,9 +52,10 @@ function lance(mission) {
 export function useSkill(mission,input) {
   const skill=mission.skill;
   if(mission.status!=='playing' || skill.left<=0 || skill.cooldown>0) return false;
-  if(skill.id==='missile') {
-    if(!launchMissiles(mission)) return false;
-  } else if(skill.id==='phase') dash(mission,input);
+  if(skill.id==='missile' && !launchMissiles(mission)) return false;
+  skill.left--;
+  skill.cooldown=SKILLS[skill.id].cooldown;
+  if(skill.id==='phase') dash(mission,input);
   else if(skill.id==='lance') lance(mission);
   else if(skill.id==='counter') {
     const duration=1.38+skill.rank*.19;
@@ -56,9 +63,7 @@ export function useSkill(mission,input) {
   } else if(skill.id==='wingmen') {
     const duration=4.5+skill.rank*.6;
     mission.player.wingmen={left:duration,duration,fireIn:0,damage:11+skill.rank*3};
-  } else pulse(mission);
-  skill.left--;
-  skill.cooldown=SKILLS[skill.id].cooldown;
+  } else if(skill.id==='emp') pulse(mission);
   if(mission.player.skillOverdrive) triggerOverdrive(mission,mission.player.skillOverdrive);
   mission.audio.push(skill.id);
   return true;

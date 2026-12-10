@@ -1,5 +1,6 @@
 import {FIELD} from './rules.js';
 import {approach, clamp} from './math.js';
+import {earnExperience} from './flight-level.js';
 
 const W=FIELD.halfWidth;
 
@@ -17,8 +18,9 @@ export function damagePart(mission,part,damage) {
   part.hp=Math.max(0,part.hp-damage);
   if(part.hp>0) return;
   part.dead=true;mission.flash(part.x,part.y,'blast',2);mission.audio.push('blast');
-  mission.score+=part.id==='core'?5800:1400;mission.salvage+=part.id==='core'?210:62;
+  mission.score+=part.id==='core'?5800:1400;
   if(part.id==='core') {mission.status='victory';return;}
+  earnExperience(mission,62);
   if(mission.boss.parts.slice(0,2).every(p=>p.dead)) {
     mission.boss.phase=2;mission.boss.parts[2].locked=false;mission.boss.timer=1.1;mission.boss.pattern=0;
     mission.setRadio('核心暴露 · 躲避光束',4);mission.audio.push('warning');

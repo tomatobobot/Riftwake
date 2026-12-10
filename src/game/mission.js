@@ -6,12 +6,13 @@ import {updateObjectives} from './objectives.js';
 import {Projectiles, updateBullets} from './projectiles.js';
 import {AIRCRAFT, SKILLS} from './equipment.js';
 import {createSkill, useSkill} from './skills.js';
+import {createFlightLevel} from './flight-level.js';
 import {updatePickups} from './pickups.js';
 import {ROUTES} from './routes.js';
 import {updateWingmen} from './air-support.js';
 
 const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33,
-  counterSpark:.25,missileLaunch:.14,missileBlast:1.12,railHit:.23};
+  counterSpark:.25,missileLaunch:.14,missileBlast:1.12,railHit:.23,levelUp:.66};
 
 export class Mission {
   bullets=new Projectiles();
@@ -29,7 +30,8 @@ export class Mission {
     const skill=Object.hasOwn(SKILLS,profile.skill)?profile.skill:'emp';
     this.player=player.createPlayer(upgrades,aircraft);
     this.skill=createSkill(skill,upgrades.emp);
-    this.time=0;this.wave=0;this.score=0;this.salvage=0;this.kills=0;this.spawned=0;this.hits=0;
+    this.flight=createFlightLevel();
+    this.time=0;this.wave=0;this.score=0;this.kills=0;this.spawned=0;this.hits=0;
     this.boss=null;this.rescue=null;this.supply=null;this.marks={rescue:false,supply:false};
     this.status='playing';this.radio='';this.radioUntil=0;
   }
@@ -101,7 +103,7 @@ export class Mission {
   report() {
     const victory=this.status==='victory';
     const markCount=Number(victory)+Number(this.marks.rescue)+Number(this.marks.supply);
-    return {victory,markCount,route:this.routeId,score:this.score,salvage:Math.floor(this.salvage*(victory?1:.6)),kills:this.kills,
+    return {victory,markCount,route:this.routeId,score:this.score,level:this.flight.level,kills:this.kills,
       hits:this.hits,time:this.time,rescue:this.marks.rescue,supply:this.marks.supply};
   }
 }

@@ -10,6 +10,7 @@ const SOUNDS={
   hurt:[80,39,.24,.13,'sawtooth'],
   warning:[350,470,.25,.08,'square'],
   pickup:[450,830,.22,.10,'sine'],
+  levelUp:[390,940,.26,.13,'triangle'],
   emp:[147,48,.38,.17,'sine'],
   phase:[215,735,.2,.092,'sine'],
   lance:[498,137,.31,.14,'triangle'],
