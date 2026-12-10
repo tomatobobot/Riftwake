@@ -251,3 +251,5 @@ function jammerTower() {
 export function createModels() {
   return {aircraft,turret,bossPlatform,container,raft,jammerTower};
 }
+
+export {batch,box,lit,material,plate,stripe,tube};

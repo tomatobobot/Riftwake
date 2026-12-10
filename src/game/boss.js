@@ -1,41 +1,50 @@
 import {FIELD} from './rules.js';
 import {approach, clamp} from './math.js';
 import {earnExperience} from './flight-level.js';
+import {startFinalCore, updateFinalBoss} from './final-boss.js';
 
 const W=FIELD.halfWidth;
 
 export function enterBoss(mission) {
+  const final=mission.stage>=3;
   const armor=1+(mission.stage-1)*.23;
-  const turretHp=Math.round(210*armor),coreHp=Math.round(510*armor);
+  const turretHp=Math.round((final?255:210)*armor),coreHp=final?1140:Math.round(510*armor);
   const cut=mission.marks.jammer;
-  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,parts:[
-    {id:'port',offset:-2.1,x:-2.1,y:15,radius:1.0,hp:cut?0:turretHp,maxHp:turretHp,dead:cut},
-    {id:'starboard',offset:2.1,x:2.1,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
+  const offset=final?3.08:2.1;
+  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,shutterOpen:0,parts:[
+    {id:'port',offset:-offset,x:-offset,y:15,radius:1.0,hp:cut?0:turretHp,maxHp:turretHp,dead:cut},
+    {id:'starboard',offset,x:offset,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
     {id:'core',offset:0,x:0,y:15,radius:1.24,hp:coreHp,maxHp:coreHp,locked:true}
   ]};
   if(mission.jammer) mission.jammer.dead=true;
   mission.structures=mission.boss.parts;
-  mission.setRadio(cut?'左炮停机 · 攻击右炮舱':'先击毁两侧炮舱',4);mission.audio.push('warning');
+  mission.setRadio(cut?'左炮停机 · 攻击右炮舱':final?'破坏两侧炮台':'先击毁两侧炮舱',4);mission.audio.push('warning');
 }
 
 export function damagePart(mission,part,damage) {
   if(part.locked || part.dead) return;
+  const boss=mission.boss;
+  part.hitAt=boss.age;
   part.hp=Math.max(0,part.hp-damage);
+  if(boss.final && part.id==='core' && boss.phase===2 && part.hp<=part.maxHp*.5) {
+    part.hp=part.maxHp*.5;
+    startFinalCore(mission,3);
+    return;
+  }
   if(part.hp>0) return;
-  part.dead=true;mission.flash(part.x,part.y,'blast',2);mission.audio.push('blast');
+  part.dead=true;part.destroyedAt=boss.age;
+  mission.flash(part.x,part.y,'blast',boss.final && part.id==='core'?3.2:2);mission.audio.push('blast');
   mission.score+=part.id==='core'?5800:1400;
   if(part.id==='core') {mission.status='victory';return;}
   earnExperience(mission,62);
   if(mission.boss.parts.slice(0,2).every(p=>p.dead)) {
-    const boss=mission.boss;
-    boss.phase=2;boss.parts[2].locked=false;boss.timer=1.1;boss.pattern=0;
+    boss.phase=2;boss.timer=1.1;boss.pattern=0;
     const reinforces=!boss.cut && (mission.stage>=2 || mission.route.dock);
     if(reinforces) mission.spawnWave('guard',mission.player.x<0?1:-1);
-    if(mission.stage>=3) {
-      boss.pattern=1;
-      startBeam(mission);
-      mission.setRadio('核心暴露 · 光束横扫',3);
+    if(boss.final) {
+      startFinalCore(mission,2);
     } else {
+      boss.parts[2].locked=false;
       mission.setRadio(reinforces?'核心暴露 · 敌方增援':'核心暴露 · 躲避光束',4);
       mission.audio.push('warning');
     }
@@ -43,13 +52,12 @@ export function damagePart(mission,part,damage) {
 }
 
 function startBeam(mission) {
-  const {boss,player,routeId,stage}=mission;
+  const {boss,player,routeId}=mission;
   const ice=routeId==='ice',harbor=routeId==='harbor';
   const width=harbor?3.25:ice?1.86:2.45;
   const margin=harbor || ice?width/2:1.25;
   const start=clamp(player.x,-W+margin,W-margin);
-  const end=stage>=3?clamp(start+(start<0?4.7:-4.7),-W+margin,W-margin):start;
-  boss.beam={x:start,start,end,from:boss.y,age:0,warning:ice?1.07:1.4,width,active:stage>=3?.96:.46};
+  boss.beam={x:start,start,end:start,from:boss.y,age:0,warning:ice?1.07:1.4,width,active:.46};
   boss.timer=2.45;
   mission.audio.push('warning');
 }
@@ -58,8 +66,9 @@ export function updateBoss(mission,dt) {
   const b=mission.boss,p=mission.player;
   b.age+=dt;b.timer-=dt;
   b.y=approach(b.y,7.8,dt*4.3);
-  b.x=Math.sin(b.age*.49)*(b.phase===1?2.45:3.05);
-  for(const part of b.parts) {part.x=b.x+part.offset;part.y=b.y+(part.id==='core'?.32:-.12);}
+  const swing=b.final && b.phase>1?.64:.49;
+  b.x=Math.sin(b.age*swing)*(b.phase===1?2.45:3.05);
+  for(const part of b.parts) {part.x=b.x+part.offset;part.y=b.y+(part.id==='core'?.32:b.final?-.47:-.12);}
   if(b.beam) {
     const beam=b.beam;beam.age+=dt;
     const firing=beam.age-beam.warning;
@@ -68,6 +77,12 @@ export function updateBoss(mission,dt) {
       mission.damagePlayer({x:beam.x,y:beam.from});
     }
     if(firing>=beam.active) b.beam=null;
+  }
+  if(mission.status!=='playing') return;
+  if(b.final) {
+    updateFinalBoss(mission);
+    b.shutterOpen=approach(b.shutterOpen,b.parts[2].locked?0:1,dt/.24);
+    return;
   }
   if(b.timer>0 || b.y>10.4) return;
   b.pattern++;

@@ -1,0 +1,94 @@
+import {FIELD} from './rules.js';
+import {clamp} from './math.js';
+
+const W=FIELD.halfWidth;
+const WALL_SPACING=.98;
+
+function queueAttack(mission) {
+  const b=mission.boss,p=mission.player;
+  b.parts[2].locked=true;
+  if(b.pattern++%2===0) {
+    const width=b.phase===3?2.4:2.05,limit=W-width/2;
+    const start=clamp(p.x,-limit,limit);
+    const end=clamp(start+(start>0?-8:8),-limit,limit);
+    b.beam={x:start,start,end,from:b.y-.85,age:0,warning:1.15,width,active:b.phase===3?1.28:1.44};
+    b.attack={kind:'sweep'};
+    mission.setRadio('横扫蓄能',1.1);
+  } else {
+    const side=p.x>0?-1:1,first=clamp(p.x+side*2.7,-5.3,5.3);
+    const direction=first>0?-1:1;
+    const gaps=Array.from({length:b.phase===3?3:2},(_,i)=>first+direction*i*2.65);
+    b.attack={kind:'wall',gaps,row:0,nextAt:b.age+1.08,clearAt:Infinity,width:2.65};
+    mission.setRadio('弹幕封锁 · 找缺口',1.35);
+  }
+  mission.audio.push('warning');
+}
+
+export function startFinalCore(mission,phase) {
+  const b=mission.boss;
+  b.phase=phase;
+  b.volley=null;
+  b.pattern=phase===2?0:1;
+  queueAttack(mission);
+}
+
+function cannons(mission) {
+  const b=mission.boss;
+  if(b.volley) {
+    const {part,aim,fireAt}=b.volley;
+    if(b.age<fireAt && !part.dead) return;
+    if(!part.dead) {
+      part.firedAt=b.age;
+      mission.fan(part,aim,.145,7,10.9,'enemy','strike');
+      mission.audio.push('bossCannon');
+    }
+    b.volley=null;
+    b.timer=.74;
+    return;
+  }
+  if(b.timer>0 || b.y>9.7) return;
+  const p=mission.player;
+  const guns=b.parts.slice(0,2).filter(part=>!part.dead);
+  if(!guns.length) return;
+  const part=guns[b.pattern++%guns.length];
+  const aim={x:clamp(p.x+p.vx*.17,-W+.4,W-.4),y:Math.min(p.y,part.y-2.7)};
+  part.aim=aim;
+  b.volley={part,aim,fireAt:b.age+.66};
+}
+
+function openCore(mission) {
+  const b=mission.boss;
+  b.attack=null;
+  b.parts[2].locked=false;
+  b.openedAt=b.age;
+  b.nextAttackAt=b.age+(b.phase===3?2.18:2.55);
+  mission.setRadio('核心开放 · 集火',1.3);
+}
+
+export function updateFinalBoss(mission) {
+  const b=mission.boss;
+  if(b.phase===1) {
+    cannons(mission);
+    return;
+  }
+  const attack=b.attack;
+  if(!attack) {
+    if(b.age>=b.nextAttackAt) queueAttack(mission);
+    return;
+  }
+  if(attack.kind==='sweep') {
+    if(!b.beam) openCore(mission);
+    return;
+  }
+  if(attack.row<attack.gaps.length && b.age>=attack.nextAt) {
+    const gap=attack.gaps[attack.row++];
+    for(let lane=-7;lane<=7;lane++) {
+      const x=lane*WALL_SPACING;
+      if(Math.abs(x-gap)>=attack.width/2) mission.fire(x,b.y-1.25,Math.PI,10.7,'enemy',1,'strike');
+    }
+    attack.nextAt+=.55;
+    mission.audio.push('bossCannon');
+    if(attack.row===attack.gaps.length) attack.clearAt=b.age+.52;
+  }
+  if(b.age>=attack.clearAt) openCore(mission);
+}

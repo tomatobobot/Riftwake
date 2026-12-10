@@ -1,4 +1,4 @@
-import {OVERDRIVE} from '../game/rules.js';
+import {FIELD, OVERDRIVE} from '../game/rules.js';
 import {AIRCRAFT, MAX_SHIELD, MODULES, SKILLS} from '../game/equipment.js';
 import {flightLevelProgress, MAX_FLIGHT_LEVEL} from '../game/flight-level.js';
 import {drawBeam, drawHitEffect, drawRailCharge, drawShield, drawVolley} from './battle-effects.js';
@@ -191,6 +191,17 @@ export class FlightHud {
       const sweepEdge=start===end?undefined:this.world(end+Math.sign(end-start)*width/2,from).x;
       drawBeam(c,beam,this.world(x-width/2,from),this.world(x+width/2,from),h,sweepEdge);
     }
+    const attack=boss?.attack;
+    if(attack?.kind==='wall' && attack.row<attack.gaps.length) {
+      const gap=attack.gaps[attack.row],half=attack.width/2;
+      const y=boss.y-2.48,left=this.world(-FIELD.halfWidth,y),right=this.world(FIELD.halfWidth,y);
+      const entry=this.world(gap-half,y).x,exit=this.world(gap+half,y).x;
+      c.fillStyle='#ff845c73';
+      c.fillRect(left.x,left.y,entry-left.x,4);
+      c.fillRect(exit,left.y,right.x-exit,4);
+      c.fillStyle='#b7ffcaab';
+      c.fillRect(entry,left.y,exit-entry,4);
+    }
     const center=this.world(player.x,player.y),reduced=this.view.reduced;
     drawEnemySignals(this,game.enemies,unit,game.time);
     drawShield(c,player,game.time,center,unit,reduced);
@@ -236,14 +247,20 @@ export class FlightHud {
   bossStatus(boss,name) {
     const width=Math.min(this.w*.48,204),left=(this.w-width)/2;
     this.plate(left,70,width,26);
-    this.text(name,this.w/2,80,{color:AMBER,size:10,align:'center'});
+    const core=boss.parts[2],exposed=boss.final && boss.phase>1 && !core.locked;
+    const label=boss.final?(exposed?'深海堡垒 · 核心开放':boss.phase===1?'深海堡垒':'深海堡垒 · 装甲闭合'):name;
+    this.text(label,this.w/2,80,{color:exposed?SHIELD:AMBER,size:10,align:'center'});
     const padding=8;
     if(boss.phase===1) {
       const segment=width/2-padding-3;
       this.bar(left+padding,88,segment,3,boss.parts[0].hp/boss.parts[0].maxHp,AMBER);
       this.bar(this.w/2+3,88,segment,3,boss.parts[1].hp/boss.parts[1].maxHp,AMBER);
     } else {
-      this.bar(left+padding,88,width-padding*2,3,boss.parts[2].hp/boss.parts[2].maxHp,'#ffa383');
+      this.bar(left+padding,87,width-padding*2,3,core.hp/core.maxHp,exposed?SHIELD:'#ffa383');
+      if(exposed) {
+        const window=boss.nextAttackAt-boss.openedAt;
+        this.bar(left+padding,92,width-padding*2,1,(boss.nextAttackAt-boss.age)/window,'#e6fdff');
+      }
     }
   }
 }

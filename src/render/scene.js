@@ -6,6 +6,7 @@ import {wingPositions} from '../game/air-support.js';
 import {AircraftArt, enemyFlightScale, PLAYER_FLIGHT_SCALE} from './aircraft-art.js';
 import {jetExhaust, propellerWash, SceneEffects} from './effects.js';
 import {ExplosionEffects} from './explosions.js';
+import {createFinalBossVisual, poseFinalBoss} from './final-boss.js';
 import {createModels} from './models.js';
 import {createOcean} from './ocean.js';
 import {PickupArt} from './pickup-art.js';
@@ -192,9 +193,19 @@ export class OceanScene {
     }
   }
 
-  drawBoss(boss) {
-    this.boss.visible=Boolean(boss);
+  drawBoss(boss,aftermath) {
+    this.boss.visible=Boolean(boss && !boss.final);
+    if(this.finalBoss) this.finalBoss.visible=Boolean(boss?.final);
     if(!boss) return;
+    if(boss.final) {
+      if(!this.finalBoss) {
+        this.finalBoss=createFinalBossVisual();
+        this.scene.add(this.finalBoss);
+      }
+      poseFinalBoss(this.finalBoss,boss,this.reduced,aftermath);
+      this.effects.addShadow(this.finalBoss,10.2,6.6);
+      return;
+    }
     this.boss.position.set(boss.x,.58,-boss.y);
     this.boss.userData.parts.forEach((part,i)=>{part.visible=!boss.parts[i].dead;});
     this.effects.addShadow(this.boss,8.6,3.6);
@@ -263,7 +274,7 @@ export class OceanScene {
     this.drawPlayer(battle?.player,elapsed,time,battle?.routeId);
     this.drawWingmen(battle?.player);
     this.drawEnemies(battle?.enemies ?? [],time,battle?.routeId);
-    this.drawBoss(battle?.boss);
+    this.drawBoss(battle?.boss,aftermath);
     this.drawObjectives(battle?.rescue,battle?.supply,battle?.jammer,time);
     this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced,battle?.routeId);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH,this.atlases.get('ordnance'));

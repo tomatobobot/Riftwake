@@ -14,6 +14,16 @@ function exposeCore(mission) {
 
 function clearStage(mission) {
   const core=exposeCore(mission);
+  if(mission.boss.final) {
+    mission.player.invuln=1;
+    for(let phase=2;phase<=3;phase++) {
+      assert.equal(mission.boss.phase,phase);
+      for(let i=0;i<60*6 && core.locked;i++) mission.updateBoss(1/60);
+      assert.equal(core.locked,false);
+      mission.damagePart(core,core.hp);
+    }
+    return;
+  }
   mission.damagePart(core,core.hp);
 }
 
@@ -81,6 +91,7 @@ test('later boss phases bring reinforcements and the final beam sweeps after its
   exposeCore(final);
   const {beam}=final.boss;
   assert.ok(beam && beam.start!==beam.end);
+  assert.equal(final.boss.parts[2].locked,true);
   final.player.x=(beam.start+beam.end)/2;
   final.updateBoss(beam.warning-.01);
   assert.equal(final.hits,0);
@@ -90,6 +101,7 @@ test('later boss phases bring reinforcements and the final beam sweeps after its
   assert.equal(final.hits,1);
   final.updateBoss(.01+beam.active/2);
   assert.equal(final.boss.beam,null);
+  assert.equal(final.boss.parts[2].locked,false);
 });
 
 test('stage labels survive local storage with older route-only records',()=>{
