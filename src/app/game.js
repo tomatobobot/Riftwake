@@ -1,5 +1,5 @@
 import {Mission} from '../game/mission.js';
-import {AIRCRAFT, SKILLS} from '../game/equipment.js';
+import {AIRCRAFT} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
 import {loadProfile, recordRun, writeProfile} from '../game/progress.js';
 import {FlightAudio} from './audio.js';
@@ -76,14 +76,13 @@ export function startGame(root) {
       display.announce(`已选择${ROUTES[route].name}`);
       return;
     }
-    const equipment=/^(aircraft|skill)-(.+)$/.exec(id);
-    if(equipment && state.screen===equipment[1] && state.session?.status!=='playing') {
-      const [,slot,option]=equipment,choices=slot==='aircraft'?AIRCRAFT:SKILLS;
-      if(!Object.hasOwn(choices,option)) return;
-      profile[slot]=option;
+    if(state.screen==='aircraft' && id.startsWith('aircraft-') && state.session?.status!=='playing') {
+      const aircraft=id.slice(9);
+      if(!Object.hasOwn(AIRCRAFT,aircraft)) return;
+      profile.aircraft=aircraft;
       writeProfile(profile);
-      display.refreshInterface({scene:slot==='aircraft'});
-      display.announce(`已装备${choices[option].name}`);
+      display.refreshInterface({scene:true});
+      display.announce(`已选择${AIRCRAFT[aircraft].name}`);
       return;
     }
     switch(id) {
@@ -95,12 +94,11 @@ export function startGame(root) {
       case 'skill': launchSkill();break;
       case 'route-open': go('routes');break;
       case 'aircraft-open': go('aircraft',`aircraft-${profile.aircraft}`);break;
-      case 'skill-open': go('skill',`skill-${profile.skill}`);break;
       case 'nav-records': go('records');break;
       case 'nav-ready':
       case 'brand':
       case 'back': {
-        const focus=state.screen==='aircraft' || state.screen==='skill'?`${state.screen}-open`:undefined;
+        const focus=state.screen==='aircraft'?'aircraft-open':undefined;
         go('ready',focus);
         break;
       }

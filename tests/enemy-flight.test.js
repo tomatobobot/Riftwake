@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile,loadProfile,writeProfile} from '../src/game/progress.js';
 import {protectedBy} from '../src/game/enemy-flight.js';
+import {equipSkill} from '../src/game/skills.js';
 
 const dt=1/60;
 const create=options=>new Mission({...blankProfile(),...options});
@@ -83,7 +84,8 @@ test('new player planes enable side cannons and skill-triggered overdrive',()=>{
   const extra=g.bullets.active.filter(b=>b.style==='pods');
   assert.equal(extra.length,2);
   assert.ok(extra[0].x<-.7 && extra[0].vx<0 && extra[1].x>.7 && extra[1].vx>0);
-  const lark=create({aircraft:'lark',skill:'phase'});
+  const lark=create({aircraft:'lark'});
+  equipSkill(lark.skill,'phase');
   assert.equal(lark.useSkill({x:1}),true);
   assert.equal(lark.player.overdrive,2.6);
   lark.move({},dt);

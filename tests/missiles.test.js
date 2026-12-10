@@ -1,11 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
-import {blankProfile,loadProfile,writeProfile} from '../src/game/progress.js';
+import {blankProfile} from '../src/game/progress.js';
 import {MAX_PROJECTILES} from '../src/game/rules.js';
+import {equipSkill} from '../src/game/skills.js';
 
 const dt=1/60;
-const create=(rank=0)=>new Mission({...blankProfile(),skill:'missile',upgrades:{cannon:0,shield:0,emp:rank}});
+function create(rank=0) {
+  const g=new Mission({...blankProfile(),upgrades:{cannon:0,shield:0,emp:rank}});
+  equipSkill(g.skill,'missile');
+  return g;
+}
 
 function advance(g,frames,stop=()=>false) {
   for(let i=0;i<frames && !stop();i++) g.updateBullets(dt);
@@ -72,15 +77,10 @@ test('boss armor gates missile locks and normal shots can reuse projectile slots
   assert.equal(g.bullets.active[0].guidance,null);
 });
 
-test('a full projectile pool preserves the charge and the selected missile skill survives reload',()=>{
+test('a full projectile pool preserves the equipped missile charge',()=>{
   const g=create();
   for(let i=0;i<MAX_PROJECTILES-3;i++) g.fire(0,0,0,10,'player');
   assert.equal(g.useSkill(),false);
   assert.equal(g.skill.left,1);
   assert.equal(g.skill.cooldown,0);
-
-  let data;
-  const storage={getItem:()=>data,setItem:(_key,value)=>{data=value;}};
-  writeProfile({...blankProfile(),skill:'missile'},storage);
-  assert.equal(loadProfile(storage).skill,'missile');
 });

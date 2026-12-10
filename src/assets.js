@@ -56,5 +56,5 @@ export const SKILL_IMAGES={
   lance:{atlas:'equipment',left:528,top:784,size:224},
   counter:{atlas:'tactics',left:16,top:592,size:224},
   wingmen:{atlas:'tactics',left:272,top:592,size:224},
-  missile:{atlas:'missile',left:0,top:0,size:256}
+  missile:{atlas:'missile',left:0,top:0,size:256,atlasSize:256}
 };

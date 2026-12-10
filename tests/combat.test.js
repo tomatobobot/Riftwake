@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile,loadProfile,recordRun,writeProfile} from '../src/game/progress.js';
 import {OVERDRIVE, WEAPONS} from '../src/game/rules.js';
+import {equipSkill} from '../src/game/skills.js';
 
 const fresh=()=>new Mission(blankProfile());
 const tick=1/60;
@@ -104,12 +105,13 @@ test('a contested crate grants one reward or adds an enemy gunship when stolen',
 
 test('EMP clears hostile fire locally, damages enemies and spends a charge once',()=>{
   const g=fresh(),p=g.player;
+  equipSkill(g.skill,'emp');
   const enemy=g.spawn('skimmer',p.x,p.y+2);
   g.fire(p.x,p.y+1,Math.PI,4,'enemy');g.fire(7,11,Math.PI,4,'enemy');g.fire(p.x,p.y,0,9,'player');
-  assert.equal(g.useEmp(),true);assert.equal(g.emp.left,0);assert.equal(enemy.dead,true);
+  assert.equal(g.useSkill(),true);assert.equal(g.skill.left,0);assert.equal(enemy.dead,true);
   assert.equal(g.bullets.active.filter(b=>b.owner==='enemy').length,1);
   assert.equal(g.bullets.active.filter(b=>b.owner==='player').length,1);
-  assert.equal(g.useEmp(),false);
+  assert.equal(g.useSkill(),false);
 });
 
 test('the boss core is protected until both wings are lost and its marked beam deals damage',()=>{
@@ -134,7 +136,8 @@ test('actual fixed-step auto fire can finish the route with changing position, w
         const objective=g.rescue?.state==='waiting'?g.rescue:g.supply?.state==='falling' && g.supply.age>.75?g.supply:null;
         const nearest=g.enemies.filter(e=>!e.dead && e.y>p.y).sort((a,b)=>Math.abs(a.x-p.x)+.12*a.y-Math.abs(b.x-p.x)-.12*b.y)[0];
         const pickup=g.pickups.find(item=>item.age>.18 && Math.hypot(item.x-p.x,item.y-p.y)<5.9 &&
-          (item.kind==='shield' && p.shield<1 || item.kind==='repair' && p.hull<p.maxHull));
+          (item.kind==='skill' && (!g.skill.id || g.skill.left<=1) ||
+            item.kind==='shield' && p.shield<1 || item.kind==='repair' && p.hull<p.maxHull));
         const preferredX=objective?.x ?? part?.x ?? pickup?.x ?? nearest?.x ?? 0;
         const preferredY=objective?Math.min(7.6,objective.y-1):g.boss?-3.7:pickup?.y ?? -7;
         let best=-Infinity;
@@ -155,7 +158,10 @@ test('actual fixed-step auto fire can finish the route with changing position, w
           if(merit>best) {best=merit;target={x,y};}
         }
       }
-      if(active && g.emp.left && g.bullets.active.filter(b=>b.owner!=='player' && Math.hypot(b.x-p.x,b.y-p.y)<3.8).length>(p.hull<=3?3:7)) g.useEmp();
+      if(active && g.skill.id && g.skill.left &&
+        g.bullets.active.filter(b=>b.owner!=='player' && Math.hypot(b.x-p.x,b.y-p.y)<3.8).length>(p.hull<=3?3:7)) {
+        g.useSkill({touch:target});
+      }
       g.step(tick,{touch:target});g.audio.length=0;
     }
     return g;
@@ -174,15 +180,15 @@ test('actual fixed-step auto fire can finish the route with changing position, w
 });
 
 test('flight level records and existing equipment upgrades survive an independent save',()=>{
-  const raw={credits:180,upgrades:{shield:1}};
+  const raw={credits:180,upgrades:{shield:1},skill:'missile'};
   const profile=loadProfile({getItem:()=>JSON.stringify(raw)});
   recordRun(profile,{victory:true,score:12340,time:91,markCount:2,level:5});
-  profile.skill='missile';const data=new Map();
+  const data=new Map();
   const storage={setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k)};
   writeProfile(profile,storage);
   const loaded=loadProfile(storage),g=new Mission(loaded);
   assert.equal(loaded.best,12340);assert.equal(loaded.history[0].markCount,2);
   assert.equal(loaded.history[0].level,5);
-  assert.equal(loaded.skill,'missile');assert.equal(g.player.shield,2);
+  assert.equal(Object.hasOwn(loaded,'skill'),false);assert.equal(g.player.shield,2);
   assert.equal(g.flight.level,1);assert.equal(loaded.credits,180);
 });

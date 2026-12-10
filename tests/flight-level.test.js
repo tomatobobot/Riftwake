@@ -5,6 +5,7 @@ import {blankProfile} from '../src/game/progress.js';
 import {earnExperience,flightLevelProgress,MAX_FLIGHT_LEVEL} from '../src/game/flight-level.js';
 import {MAX_SKILL_CHARGES} from '../src/game/equipment.js';
 import {WEAPONS} from '../src/game/rules.js';
+import {equipSkill} from '../src/game/skills.js';
 
 const start=()=>new Mission(blankProfile());
 const tick=1/60;
@@ -34,6 +35,7 @@ test('unique enemy kills award experience and automatically increase the damage 
 
 test('later automatic upgrades refill defenses, extend a pulse burst and cap skill charges',()=>{
   const g=start(),p=g.player;
+  equipSkill(g.skill,'emp');
   p.shield=0;
   p.hull=4;
   earnExperience(g,410);
@@ -65,6 +67,7 @@ test('later automatic upgrades refill defenses, extend a pulse burst and cap ski
 
 test('an upgrade earned during a skill cast replenishes the charge already spent',()=>{
   const g=start();
+  equipSkill(g.skill,'emp');
   earnExperience(g,750);
   g.skill.left=MAX_SKILL_CHARGES;
   g.spawn('skimmer',0,-6);

@@ -1,18 +1,24 @@
 import * as THREE from 'three';
-import {ATLAS_SIZE, PICKUP_IMAGES} from '../assets.js';
+import {ATLAS_SIZE, PICKUP_IMAGES, SKILL_IMAGES} from '../assets.js';
 import {MAX_PICKUPS} from '../game/equipment.js';
+
+const FRAMES={
+  ...PICKUP_IMAGES,
+  ...Object.fromEntries(Object.entries(SKILL_IMAGES).map(([id,frame])=>[`skill-${id}`,frame]))
+};
 
 export class PickupArt {
   constructor(scene) {
     this.pose=new THREE.Object3D();
     this.batches=new Map();
-    for(const [kind,frame] of Object.entries(PICKUP_IMAGES)) {
+    for(const [kind,frame] of Object.entries(FRAMES)) {
       const shape=new THREE.PlaneGeometry(1.03,1.03);
       shape.rotateX(-Math.PI/2);
       const uv=shape.getAttribute('uv');
+      const atlasSize=frame.atlasSize ?? ATLAS_SIZE;
       for(let i=0;i<uv.count;i++) {
-        uv.setXY(i,(frame.left+frame.size*uv.getX(i))/ATLAS_SIZE,
-          1-(frame.top+frame.size*(1-uv.getY(i)))/ATLAS_SIZE);
+        uv.setXY(i,(frame.left+frame.size*uv.getX(i))/atlasSize,
+          1-(frame.top+frame.size*(1-uv.getY(i)))/atlasSize);
       }
       const material=new THREE.MeshBasicMaterial({transparent:true,toneMapped:false,alphaTest:.035,color:'#ffffff'});
       const batch=new THREE.InstancedMesh(shape,material,MAX_PICKUPS);
@@ -29,9 +35,11 @@ export class PickupArt {
     for(const batch of this.batches.values()) batch.count=0;
     const pose=this.pose;
     for(const pickup of pickups) {
-      const texture=textures.get(PICKUP_IMAGES[pickup.kind].atlas);
+      const skill=pickup.kind==='skill';
+      const kind=skill?`skill-${pickup.skillId}`:pickup.kind;
+      const texture=textures.get(FRAMES[kind].atlas);
       if(!texture) continue;
-      const batch=this.batches.get(pickup.kind);
+      const batch=this.batches.get(kind);
       if(batch.count>=MAX_PICKUPS) continue;
       if(!batch.material.map) {
         batch.material.map=texture;
@@ -40,7 +48,7 @@ export class PickupArt {
       pose.position.set(pickup.x,.35,-pickup.y);
       const turn=reduced?0:Math.sin(pickup.age*1.38)*.28;
       pose.rotation.set(0,turn,0);
-      pose.scale.setScalar((pickup.pair?1.22:1)*(.74+.26*Math.min(1,pickup.age*3)));
+      pose.scale.setScalar((skill?1.35:pickup.pair?1.22:1)*(.74+.26*Math.min(1,pickup.age*3)));
       pose.updateMatrix();
       batch.setMatrixAt(batch.count++,pose.matrix);
     }

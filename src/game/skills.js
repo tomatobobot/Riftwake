@@ -4,8 +4,16 @@ import {distance} from './math.js';
 import {triggerOverdrive} from './player.js';
 import {launchMissiles} from './missiles.js';
 
-export function createSkill(id,rank) {
-  return {id,rank,left:1+rank,cooldown:0,radius:7.4+rank*.6};
+export function createSkill(rank) {
+  return {id:null,rank,left:0,cooldown:0,radius:7.4+rank*.6};
+}
+
+export function equipSkill(skill,id) {
+  if(!Object.hasOwn(SKILLS,id)) return false;
+  const charges=skill.id===null?1+skill.rank:1;
+  skill.id=id;
+  skill.left=Math.min(MAX_SKILL_CHARGES,skill.left+charges);
+  return true;
 }
 
 export function improveSkill(skill,charges) {
@@ -51,7 +59,7 @@ function lance(mission) {
 
 export function useSkill(mission,input) {
   const skill=mission.skill;
-  if(mission.status!=='playing' || skill.left<=0 || skill.cooldown>0) return false;
+  if(mission.status!=='playing' || !skill.id || skill.left<=0 || skill.cooldown>0) return false;
   if(skill.id==='missile' && !launchMissiles(mission)) return false;
   skill.left--;
   skill.cooldown=SKILLS[skill.id].cooldown;

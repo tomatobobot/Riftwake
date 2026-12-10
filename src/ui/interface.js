@@ -1,7 +1,7 @@
 import {aircraftAtlasUrl, AIRCRAFT_IMAGES, equipmentAtlasUrl, fleetAtlasUrl, missileIconUrl, oceanTextureUrls, SKILL_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
 import {AIRCRAFT, SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
-import {drawEquipmentPicker} from './equipment-picker.js';
+import {drawAircraftPicker} from './aircraft-picker.js';
 import {drawRoutePicker} from './route-picker.js';
 import {CanvasControls} from './controls.js';
 
@@ -196,38 +196,38 @@ export class GameInterface {
     });
     const bw=Math.min(300,w-28),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
-    const optionY=ctaY-52,optionW=(bw-8)/2;
-    const aircraft=AIRCRAFT[profile.aircraft],skill=SKILLS[profile.skill];
-    this.equipmentButton('aircraft-open',aircraft.name,`选择战机，当前${aircraft.name}`,
-      AIRCRAFT_IMAGES[profile.aircraft],'plane',bx,optionY,optionW);
-    this.equipmentButton('skill-open',skill.short,`选择技能，当前${skill.name}`,
-      SKILL_IMAGES[profile.skill],profile.skill==='missile'?'missile':'emp',bx+optionW+8,optionY,optionW);
+    const optionY=ctaY-52,optionW=Math.min(156,bw),optionX=cx-optionW/2;
+    const aircraft=AIRCRAFT[profile.aircraft];
+    this.button('aircraft-open','',optionX,optionY,optionW,44,{label:`选择战机，当前${aircraft.name}`});
+    if(!this.sprite(AIRCRAFT_IMAGES[profile.aircraft],optionX+6,optionY+7,30)) {
+      this.icon('plane',optionX+21,optionY+22,ACCENT);
+    }
+    this.text(aircraft.name,optionX+40,optionY+22,{size:12,width:optionW-55});
+    this.text('›',optionX+optionW-12,optionY+22,{size:16,align:'center',color:MUTED});
     this.button('start','开始出击',bx,ctaY,bw,startH,{kind:'primary',description:true});
     this.text(this.touch.matches?'拖动飞行 · 主炮自动开火':'WASD 移动 · 主炮自动开火',cx,ctaY+startH+15,{
       align:'center',size:12,color:'#c2d0ce',weight:500
     });
   }
 
-  equipmentButton(id,name,label,frame,fallback,x,y,w) {
-    this.button(id,'',x,y,w,44,{label});
-    if(!this.sprite(frame,x+6,y+7,30)) this.icon(fallback,x+21,y+22,ACCENT);
-    this.text(name,x+40,y+22,{size:12,width:w-55});
-    this.text('›',x+w-12,y+22,{size:16,align:'center',color:MUTED});
-  }
-
   battle(session) {
     const {x,y,w,h}=this.stage,{id,left,cooldown}=session.skill;
-    const {name,short,color}=SKILLS[id];
+    const skill=SKILLS[id];
     this.button('pause','',x+w-58,y+14,44,44,{icon:'pause',label:'暂停游戏',title:'暂停 · Esc'});
-    const bx=x+w-116,by=y+h-60,disabled=left===0 || cooldown>0;
+    const bx=x+w-116,by=y+h-60,disabled=!skill || left===0 || cooldown>0;
     this.button('skill','',bx,by,102,46,{
-      disabled,label:`释放 ${name}，剩余 ${left} 次`,title:`${name} · 空格`
+      disabled,label:skill?`释放 ${skill.name}，剩余 ${left} 次`:'技能栏为空，拾取掉落技能后可释放',
+      title:skill?`${skill.name} · 空格`:undefined
     });
+    if(!skill) {
+      this.text('技能未装备',bx+51,by+23,{align:'center',size:12,color:MUTED});
+      return;
+    }
     const c=this.ctx;
     c.save();
     c.globalAlpha=disabled?.53:1;
-    if(!this.sprite(SKILL_IMAGES[id],bx+8,by+6,34)) this.icon(id==='missile'?id:'emp',bx+25,by+23,color);
-    this.text(`${short} ${left}`,bx+67,by+23,{color,align:'center',size:12,width:53});
+    if(!this.sprite(SKILL_IMAGES[id],bx+8,by+6,34)) this.icon(id==='missile'?id:'emp',bx+25,by+23,skill.color);
+    this.text(`${skill.short} ${left}`,bx+67,by+23,{color:skill.color,align:'center',size:12,width:53});
     c.restore();
   }
 
@@ -304,7 +304,7 @@ export class GameInterface {
       c.fillRect(x,y,w,h);
       if(screen==='paused') this.paused();
       if(screen==='results') this.results(report);
-      if(screen==='aircraft' || screen==='skill') drawEquipmentPicker(this,screen,profile);
+      if(screen==='aircraft') drawAircraftPicker(this,profile);
       if(screen==='routes') drawRoutePicker(this,profile);
       if(screen==='records') this.records(profile);
       if(screen==='error') {

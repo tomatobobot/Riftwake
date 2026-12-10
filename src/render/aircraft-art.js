@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {AIRCRAFT_IMAGES, aircraftAtlasUrl, ATLAS_SIZE, equipmentAtlasUrl, FLEET_IMAGES, fleetAtlasUrl, SQUADRON_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
+import {AIRCRAFT_IMAGES, aircraftAtlasUrl, ATLAS_SIZE, equipmentAtlasUrl, FLEET_IMAGES, fleetAtlasUrl, missileIconUrl, SQUADRON_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
 
 const FRAMES={
   player:{...AIRCRAFT_IMAGES.player,span:2.78,light:1.28},
@@ -54,7 +54,7 @@ export class AircraftArt {
     this.textures=new Map();
     const loader=new THREE.TextureLoader();
     for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],
-      ['tactics',tacticsAtlasUrl],['squadron',squadronAtlasUrl],['fleet',fleetAtlasUrl]]) {
+      ['tactics',tacticsAtlasUrl],['squadron',squadronAtlasUrl],['fleet',fleetAtlasUrl],['missile',missileIconUrl]]) {
       loader.load(url,texture=>{
         texture.colorSpace=THREE.SRGBColorSpace;
         texture.anisotropy=anisotropy;

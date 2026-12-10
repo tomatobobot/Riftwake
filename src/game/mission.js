@@ -4,7 +4,7 @@ import * as enemies from './enemies.js';
 import * as boss from './boss.js';
 import {updateObjectives} from './objectives.js';
 import {Projectiles, updateBullets} from './projectiles.js';
-import {AIRCRAFT, SKILLS} from './equipment.js';
+import {AIRCRAFT} from './equipment.js';
 import {createSkill, useSkill} from './skills.js';
 import {createFlightLevel} from './flight-level.js';
 import {updatePickups} from './pickups.js';
@@ -27,9 +27,8 @@ export class Mission {
     this.route=ROUTES[this.routeId];
     const upgrades=profile.upgrades;
     const aircraft=Object.hasOwn(AIRCRAFT,profile.aircraft)?profile.aircraft:'player';
-    const skill=Object.hasOwn(SKILLS,profile.skill)?profile.skill:'emp';
     this.player=player.createPlayer(upgrades,aircraft);
-    this.skill=createSkill(skill,upgrades.emp);
+    this.skill=createSkill(upgrades.emp);
     this.flight=createFlightLevel();
     this.time=0;this.wave=0;this.score=0;this.kills=0;this.spawned=0;this.hits=0;
     this.boss=null;this.rescue=null;this.supply=null;this.marks={rescue:false,supply:false};
@@ -64,8 +63,6 @@ export class Mission {
   }
 
   move(input,dt) {return player.move(this,input,dt);}
-  get emp() {return this.skill;}
-  useEmp() {return this.skill.id==='emp' && this.useSkill();}
   useSkill(input={}) {return useSkill(this,input);}
   damagePlayer(source) {return player.damagePlayer(this,source);}
   spawn(type,x,y,drift=0) {return enemies.spawn(this,type,x,y,drift);}

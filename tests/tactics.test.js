@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile, loadProfile, recordRun, writeProfile} from '../src/game/progress.js';
 import {updatePickups} from '../src/game/pickups.js';
+import {equipSkill} from '../src/game/skills.js';
 
 const create=options=>new Mission({...blankProfile(),...options});
 
@@ -41,11 +42,12 @@ test('the two airframe passives change overdrive and pickup behavior',()=>{
   assert.ok(support.player.pickupRadius>agile.player.pickupRadius);
   support.pickups.push({kind:'charge',x:1.3,y:support.player.y,age:1,drift:0});
   updatePickups(support,0);
-  assert.equal(support.skill.left,3);
+  assert.equal(support.skill.left,2);
 });
 
 test('counter catches swept enemy fire and returns actual damage to its target',()=>{
-  const g=create({skill:'counter'}),p=g.player;
+  const g=create({}),p=g.player;
+  equipSkill(g.skill,'counter');
   const enemy=g.spawn('gunship',p.x,p.y+4);
   assert.equal(g.useSkill(),true);
   g.fire(p.x,p.y+3,Math.PI,30,'enemy');
@@ -60,7 +62,8 @@ test('counter catches swept enemy fire and returns actual damage to its target',
 });
 
 test('the escort skill fires two aiming projectiles and then expires',()=>{
-  const g=create({skill:'wingmen'}),p=g.player;
+  const g=create({}),p=g.player;
+  equipSkill(g.skill,'wingmen');
   g.spawn('gunship',p.x-.1,p.y+4);
   assert.equal(g.useSkill(),true);
   g.step(1/60);
@@ -83,7 +86,7 @@ test('each module drop consumes both choices and strengthens only the selected s
     updatePickups(g,.21);
     assert.ok(g.pickups.every(item=>!item.pair));
     assert.equal(p.damage,selection==='cannon'?baseDamage*1.18:baseDamage);
-    assert.equal(g.skill.left,selection==='support'?3:1);
+    assert.equal(g.skill.left,selection==='support'?2:0);
     assert.equal(g.skill.rank,selection==='support'?1:0);
     for(let i=12;i<28;i++) g.damageEnemy(g.spawn('skimmer',0,0),99);
     assert.equal(g.pickups.filter(item=>item.pair===28).length,2);

@@ -1,5 +1,5 @@
 import {OVERDRIVE} from '../game/rules.js';
-import {MAX_SHIELD, MODULES, PICKUPS} from '../game/equipment.js';
+import {MAX_SHIELD, MODULES, PICKUPS, SKILLS} from '../game/equipment.js';
 import {flightLevelProgress, MAX_FLIGHT_LEVEL} from '../game/flight-level.js';
 import {drawBeam, drawHitEffect, drawRailCharge, drawShield, drawVolley} from './battle-effects.js';
 import {drawCounter, drawLance, drawPhase} from './skill-effects.js';
@@ -150,17 +150,22 @@ export class FlightHud {
 
   pickup(item,unit,reduced) {
     const c=this.ctx,{x,y}=this.world(item.x,item.y);
-    const radius=Math.max(9,unit*(item.pair?.76:.62));
-    const spec=PICKUPS[item.kind] || MODULES[item.kind];
+    const isSkill=item.kind==='skill';
+    const radius=Math.max(9,unit*(isSkill?.91:item.pair?.76:.62));
+    const spec=isSkill?SKILLS[item.skillId]:PICKUPS[item.kind] || MODULES[item.kind];
     c.save();
     c.strokeStyle=spec.color;
-    c.globalAlpha=reduced?.58:.51+.12*Math.sin(item.age*5);
-    c.lineWidth=1.45;
+    c.globalAlpha=isSkill?.89:reduced?.58:.51+.12*Math.sin(item.age*5);
+    c.lineWidth=isSkill?1.8:1.45;
     c.beginPath();
-    c.arc(x,y,radius,item.age*.75,item.age*.75+Math.PI*1.44);
+    if(isSkill) {
+      c.roundRect(x-radius,y-radius,radius*2,radius*2,4);
+    } else {
+      c.arc(x,y,radius,item.age*.75,item.age*.75+Math.PI*1.44);
+    }
     c.stroke();
     c.restore();
-    if(item.pair && y>28 && y<this.h-28) {
+    if((item.pair || isSkill) && y>28 && y<this.h-28) {
       this.plate(x-21,y+radius+2,42,16);
       this.text(spec.short,x,y+radius+10,{align:'center',size:10,color:spec.color});
     }
