@@ -1,6 +1,7 @@
 export const FIELD = { halfWidth: 7.6, halfHeight: 12 };
 export const BOSS_TIME = 80;
 export const MAX_PROJECTILES = 740;
+export const PROJECTILE_LIFE = { player: 1.8, hostile: 6 };
 export const OVERDRIVE = { grazes: 5, duration: 4, intervalScale: .56, damageScale: 1.52, shotSpeed: 30 };
 export const LOADOUTS = {
   focus: { name: '聚焦主炮', description: '双束直射，适合击破装甲与首领部件', interval: .145, damage: 9, angles: [-.016, .016] },

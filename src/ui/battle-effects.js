@@ -123,22 +123,29 @@ export function drawVolley(c,player,time,center,unit,reduced) {
   if(!volley || !player.hull) return;
   if(reduced && volley.style!=='overdrive') return;
   const age=time-volley.at;
-  const lifespan=volley.style==='overdrive'?.09:.072;
-  if(age>=lifespan) return;
+  const lifespan=volley.style==='overdrive'?.115:.09;
+  if(age<0 || age>=lifespan) return;
   const falloff=1-age/lifespan;
   const palette=VOLLEY[volley.style];
-  const radius=Math.max(3,unit*(volley.style==='overdrive'?.53:.35));
+  const radius=Math.max(3,unit*(volley.style==='overdrive'?.66:.47));
   const y=center.y-unit*.8;
   c.save();
-  c.globalAlpha=falloff*.86;
+  c.globalAlpha=falloff*.97;
+  c.globalCompositeOperation='lighter';
   light(c,center.x-unit*.16,y,radius,palette);
   light(c,center.x+unit*.16,y,radius,palette);
   if(!reduced) {
-    c.strokeStyle=palette[0][1];
-    c.lineWidth=1.3;
+    const beamWidth=unit*(.025+falloff*.045);
+    const flare=unit*(.25+falloff*.42);
+    c.fillStyle=palette[0][1];
     c.beginPath();
-    c.moveTo(center.x,y-unit*.32*falloff);c.lineTo(center.x,y+unit*.12);
-    c.stroke();
+    for(const side of [-1,1]) {
+      const x=center.x+side*unit*.16;
+      c.moveTo(x-side*beamWidth,y);
+      c.lineTo(x+side*unit*.06,y-flare);
+      c.lineTo(x+side*beamWidth,y+unit*.1);
+    }
+    c.fill();
   }
   c.restore();
 }
@@ -167,6 +174,7 @@ export function drawHitEffect(c,e,p,scale,reduced) {
     case 'graze': {
       const isGraze=e.kind==='graze';
       const radius=size*(.46+movement*.86);
+      if(!isGraze) c.globalCompositeOperation='lighter';
       light(c,p.x,p.y,radius,isGraze?HOT:COLD);
       if(!reduced) {
         const direction=isGraze?e.direction:e.direction+Math.PI;

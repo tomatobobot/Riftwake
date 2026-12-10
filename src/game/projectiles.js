@@ -39,9 +39,13 @@ export function updateBullets(mission,dt) {
         const plated=victim.locked;
         if(victim.type) mission.damageEnemy(victim,b.damage);else mission.damagePart(victim,b.damage);
         if(!victim.dead) {
+          const x=b.x+(endX-b.x)*hit,y=b.y+(endY-b.y)*hit;
+          if(victim.type) {
+            victim.hitAt=mission.time;
+            victim.hitSide=Math.sign(x-victim.x || b.vx) || 1;
+          }
           if(mission.effects.length<32) {
-            const x=b.x+(endX-b.x)*hit,y=b.y+(endY-b.y)*hit;
-            mission.flash(x,y,plated?'shield':'impact',b.style==='overdrive'?.68:.47,Math.atan2(-b.vy,b.vx));
+            mission.flash(x,y,plated?'shield':'impact',b.style==='overdrive'?.77:.53,Math.atan2(-b.vy,b.vx));
           }
           mission.audio.push(plated?'armor':'impact');
         }
@@ -58,11 +62,11 @@ export function updateBullets(mission,dt) {
         rescue.hp--;
         if(!rescue.hp) {rescue.state='lost';mission.flash(rescue.x,rescue.y,'blast',.9);mission.setRadio('救援无人机失联');}
       }
-        if(!victim && !b.grazed && p.invuln<=0 && p.overdrive<=0 &&
-          (endX-p.x)*b.vx+(endY-p.y)*b.vy>=0 &&
-          sweptHitTime(b.x,b.y,endX,endY,p.x,p.y,.77,.83)!==Infinity) {
-          graze(mission,b,endX,endY);
-        }
+      if(!victim && !b.grazed && p.invuln<=0 && p.overdrive<=0 &&
+        (endX-p.x)*b.vx+(endY-p.y)*b.vy>=0 &&
+        sweptHitTime(b.x,b.y,endX,endY,p.x,p.y,.77,.83)!==Infinity) {
+        graze(mission,b,endX,endY);
+      }
     }
     b.life-=dt;
     if(victim || b.life<=0 || Math.abs(endX)>W+4 || Math.abs(endY)>H+5) mission.bullets.remove(i);

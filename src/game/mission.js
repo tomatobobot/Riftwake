@@ -1,4 +1,4 @@
-import {BOSS_TIME, LOADOUTS, WAVES} from './rules.js';
+import {BOSS_TIME, LOADOUTS, PROJECTILE_LIFE, WAVES} from './rules.js';
 import * as player from './player.js';
 import * as enemies from './enemies.js';
 import * as boss from './boss.js';
@@ -34,7 +34,7 @@ export class Mission {
   fire(x,y,angle,speed,owner,damage=1,style='focus') {
     this.bullets.add({
       x,y,vx:Math.sin(angle)*speed,vy:Math.cos(angle)*speed,owner,damage,style,grazed:false,
-      life:owner==='player'?1.8:6
+      life:owner==='player'?PROJECTILE_LIFE.player:PROJECTILE_LIFE.hostile
     });
   }
   fan(source,target,spread,count,speed,owner='enemy') {

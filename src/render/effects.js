@@ -1,12 +1,6 @@
 import * as THREE from 'three';
-import {MAX_PROJECTILES} from '../game/rules.js';
-
-const TRACERS={
-  hostile:{tint:'#ff7956',core:'#ffe3bd',width:.43,length:.54,beam:false},
-  focus:{tint:'#45cfff',core:'#e2faff',width:.46,length:1.13,beam:true},
-  spread:{tint:'#a5ef8b',core:'#f0ffd8',width:.44,length:.76,beam:true},
-  overdrive:{tint:'#ffc04c',core:'#fff3bf',width:.67,length:1.49,beam:true}
-};
+import {PROJECTILE_LIFE} from '../game/rules.js';
+import {createTracerBatch, TRACERS} from './tracers.js';
 
 const effectVertex=`varying vec2 vUV;void main(){
   vUV=uv;
@@ -31,36 +25,6 @@ function shadowBatch() {
   const mesh=new THREE.InstancedMesh(shape,material,128);
   mesh.frustumCulled=false;
   mesh.count=0;
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  return mesh;
-}
-
-function tracerBatch({tint,core,beam}) {
-  const shape=new THREE.PlaneGeometry(1,1);
-  shape.rotateX(-Math.PI/2);
-  const material=new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,toneMapped:false,
-    uniforms:{
-      beam:{value:beam},tint:{value:new THREE.Color(tint)},hot:{value:new THREE.Color(core)}
-    },
-    vertexShader:effectVertex,
-    fragmentShader:`varying vec2 vUV;uniform bool beam;uniform vec3 tint;uniform vec3 hot;
-      void main(){
-        float x=(vUV.x-.5)*2.;
-        float y=vUV.y-.5;
-        float crossSection=2.1+1.65*(1.-vUV.y);
-        float body=beam?length(vec2(x*crossSection,max(abs(y-.04)-.21,0.)*6.5)):
-          length(vec2(x*1.8,y*3.45));
-        float core=1.-smoothstep(.12,.65,body);
-        float halo=exp(-body*body*1.34)*.65;
-        float envelope=1.-smoothstep(.38,.5,max(abs(vUV.x-.5),abs(y)));
-        gl_FragColor=vec4(mix(tint,hot,core),(core+halo*(1.-core))*envelope);
-        #include <colorspace_fragment>
-      }`
-  });
-  const mesh=new THREE.InstancedMesh(shape,material,MAX_PROJECTILES);
-  mesh.count=0;
-  mesh.frustumCulled=false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   return mesh;
 }
@@ -97,7 +61,7 @@ export class SceneEffects {
   constructor(scene) {
     this.pose=new THREE.Object3D();
     this.shadow=shadowBatch();
-    this.trails=Object.fromEntries(Object.entries(TRACERS).map(([style,spec])=>[style,tracerBatch(spec)]));
+    this.trails=Object.fromEntries(Object.entries(TRACERS).map(([style,spec])=>[style,createTracerBatch(spec)]));
     this.batches=Object.values(this.trails);
     scene.add(this.shadow,...this.batches);
   }
@@ -116,22 +80,32 @@ export class SceneEffects {
     this.shadow.setMatrixAt(this.shadow.count++,pose.matrix);
   }
 
-  addTracers(bullets) {
+  addTracers(bullets,time) {
     const pose=this.pose;
+    for(const batch of this.batches) batch.material.uniforms.clock.value=time;
     for(const bullet of bullets) {
       const style=bullet.owner==='player'?(bullet.style ?? 'focus'):'hostile';
       const {width,length}=TRACERS[style];
       const batch=this.trails[style];
       pose.position.set(bullet.x,1.17,-bullet.y);
       pose.rotation.set(0,-Math.atan2(bullet.vx,bullet.vy),0);
-      pose.scale.set(width,1,length);
+      const life=bullet.owner==='player'?PROJECTILE_LIFE.player:PROJECTILE_LIFE.hostile;
+      const age=Math.max(0,life-bullet.life);
+      const reach=Math.min(length,.24+age*Math.hypot(bullet.vx,bullet.vy));
+      pose.scale.set(width,1,reach);
       pose.updateMatrix();
-      batch.setMatrixAt(batch.count++,pose.matrix);
+      const index=batch.count++;
+      batch.setMatrixAt(index,pose.matrix);
+      const originX=bullet.x-bullet.vx*age,originY=bullet.y-bullet.vy*age;
+      batch.geometry.getAttribute('seed').setX(index,originX*2.7+originY*.61);
     }
   }
 
   commit() {
     if(this.shadow.count) this.shadow.instanceMatrix.needsUpdate=true;
-    for(const batch of this.batches) if(batch.count) batch.instanceMatrix.needsUpdate=true;
+    for(const batch of this.batches) if(batch.count) {
+      batch.instanceMatrix.needsUpdate=true;
+      batch.geometry.getAttribute('seed').needsUpdate=true;
+    }
   }
 }

@@ -112,14 +112,15 @@ export class OceanScene {
     if(this.player.visible) this.effects.addShadow(this.player,2.95,3.15);
   }
 
-  drawEnemies(enemies) {
+  drawEnemies(enemies,time) {
     const current=new Set();
     for(const enemy of enemies) {
       if(enemy.dead) continue;
       current.add(enemy.id);
       const mesh=this.actor(enemy.type,enemy.id);
       mesh.position.set(enemy.x,enemy.type==='turret'?.15:1.14,-enemy.y);
-      mesh.rotation.set(0,Math.PI+enemy.bank*.51,enemy.bank*.42,'YXZ');
+      const reaction=this.reduced?0:Math.max(0,1-(time-(enemy.hitAt ?? -Infinity))/.12)**2;
+      mesh.rotation.set(reaction*.12,Math.PI+enemy.bank*.51,enemy.bank*.42+reaction*(enemy.hitSide ?? 1)*.17,'YXZ');
       mesh.scale.setScalar(enemy.type==='gunship'?1.08:.73);
       this.effects.addShadow(mesh,enemy.type==='turret'?2.1:2.5,2.75);
     }
@@ -163,10 +164,10 @@ export class OceanScene {
     this.ocean.draw(time,Boolean(battle),this.reduced);
     this.effects.begin();
     this.drawPlayer(battle?.player,elapsed,time);
-    this.drawEnemies(battle?.enemies ?? []);
+    this.drawEnemies(battle?.enemies ?? [],time);
     this.drawBoss(battle?.boss);
     this.drawObjectives(battle?.rescue,battle?.supply,time);
-    if(battle) this.effects.addTracers(battle.bullets.active);
+    if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time);
     this.effects.commit();
     this.renderer.render(this.scene,this.camera);
   }

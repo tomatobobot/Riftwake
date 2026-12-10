@@ -68,6 +68,7 @@ test('hit feedback starts at the swept contact point',()=>{
   const effect=g.effects.find(e=>e.kind==='impact');
   assert.ok(effect);
   assert.ok(Math.abs(effect.y+target.radius*.83)<1e-9);
+  assert.equal(target.hitAt,g.time);
   assert.ok(g.audio.includes('impact'));
 });
 
