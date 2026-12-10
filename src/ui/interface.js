@@ -181,11 +181,11 @@ export class GameInterface {
     this.text('风暴水道',cx,y+titleY,{size,align:'center',weight:850,color:'#f5f7e8'});
     const route=ROUTES[profile.route];
     this.button('route-open',`${route.name} ›`,x+w-118,y+(short?54:13),104,44,{
-      label:`选择航线，当前${route.name}`
+      label:`选择远征起点，当前${route.name}`
     });
     const bw=Math.min(300,w-28),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
-    this.button('start','开始出击',bx,ctaY,bw,startH,{kind:'primary'});
+    this.button('start','开始三关远征',bx,ctaY,bw,startH,{kind:'primary'});
     this.text(this.touch.matches?'拖动飞行 · 主炮自动开火':'WASD 移动 · 主炮自动开火',cx,ctaY+startH+15,{
       align:'center',size:12,color:'#c2d0ce',weight:500
     });
@@ -224,11 +224,12 @@ export class GameInterface {
   paused() {
     const {left,top,width}=this.panel('已暂停',170);
     this.button('resume','继续战斗',left,top+24,width,46,{kind:'primary'});
-    this.button('restart','重新出击',left,top+78,width,44);
+    this.button('restart','重打本关',left,top+78,width,44);
   }
 
-  results(report) {
-    const {left,top,width}=this.panel(report.victory?'突破成功':'任务结束',244,AIRCRAFT[report.aircraft].name);
+  results(report,nextRoute,stageCount) {
+    const title=report.victory?(nextRoute?'关卡突破':'远征完成'):'任务结束';
+    const {left,top,width}=this.panel(title,244,`第${report.stage}/${stageCount}关`);
     for(const [i,[name,key]] of [['平台','victory'],['救援','rescue'],['补给','supply']].entries()) {
       const x=left+i*62,done=report[key];
       this.box(x,top+23,55,24,5,done?'#d9eac52b':'#a9c5c01a');
@@ -238,12 +239,20 @@ export class GameInterface {
     const tile=(width-15)/4;
     for(const [i,[label,value]] of stats.entries()) {
       const x=left+i*(tile+5);
-      this.box(x,top+55,tile,45,5,'#a9c5c00d',LINE);
-      this.text(label,x+tile/2,top+68,{align:'center',color:MUTED,size:10});
-      this.text(value,x+tile/2,top+86,{align:'center',weight:750,width:tile-7});
+      this.box(x,top+54,tile,39,5,'#a9c5c00d',LINE);
+      this.text(label,x+tile/2,top+65,{align:'center',color:MUTED,size:10});
+      this.text(value,x+tile/2,top+81,{align:'center',weight:750,width:tile-7});
     }
-    this.button('retry','再次出击',left,top+112,width,46,{kind:'primary'});
-    this.button('back','返回出击',left,top+166,width,44);
+    const note=nextRoute?`下一站 · ${ROUTES[nextRoute].name}`:AIRCRAFT[report.aircraft].name;
+    this.text(note,left+width/2,top+105,{align:'center',color:MUTED,size:11,width});
+    if(nextRoute) {
+      this.button('next-stage','进入下一关',left,top+116,width,44,{
+        kind:'primary',label:`进入下一关，${ROUTES[nextRoute].name}`
+      });
+    } else {
+      this.button('retry',report.victory?'再次远征':'重打本关',left,top+116,width,44,{kind:'primary'});
+    }
+    this.button('back',report.victory && !nextRoute?'返回出击':'结束远征',left,top+166,width,44);
   }
 
   records(profile) {
@@ -252,7 +261,8 @@ export class GameInterface {
     if(!rows.length) this.text('暂无战绩',left,top+36,{color:MUTED});
     for(const [i,run] of rows.entries()) {
       const y=top+22+i*rowH;
-      this.text(run.victory?'突破成功':'任务结束',left,y+8,{size:12});
+      const chapter=run.stage?`第${run.stage}关 · `:'';
+      this.text(chapter+(run.victory?'突破成功':'任务结束'),left,y+8,{size:12});
       const level=run.level?` · Lv.${run.level}`:'';
       this.text(`${ROUTES[run.route].name} · ${run.markCount}/3 · ${run.time} 秒${level}`,left,y+21,{color:MUTED,size:10,width:width-56});
       this.text(money(run.score),right,y+13,{size:14,align:'right',color:ACCENT});
@@ -261,7 +271,7 @@ export class GameInterface {
   }
 
   draw(state) {
-    const {screen,profile,session,report}=state;
+    const {screen,profile,session,report,campaign}=state;
     if(screen!==this.screen) {
       this.controls.reset();
       this.screen=screen;
@@ -287,7 +297,7 @@ export class GameInterface {
       c.fillStyle='#07151bab';
       c.fillRect(x,y,w,h);
       if(screen==='paused') this.paused();
-      if(screen==='results') this.results(report);
+      if(screen==='results') this.results(report,campaign?.nextRoute,session.stageCount);
       if(screen==='routes') drawRoutePicker(this,profile);
       if(screen==='records') this.records(profile);
       if(screen==='error') {

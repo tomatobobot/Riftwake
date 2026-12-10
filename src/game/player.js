@@ -5,7 +5,8 @@ import {createWeaponState, updateWeapons} from './weapons.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
-function airframeTraits(frame) {
+export function airframeTraits(aircraft) {
+  const frame=AIRCRAFT[aircraft];
   return {
     speed:frame.speed,hitbox:frame.hitbox,grazeGoal:frame.grazes ?? OVERDRIVE.grazes,
     pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
@@ -16,7 +17,7 @@ function airframeTraits(frame) {
 export function createPlayer(upgrades) {
   const frame=AIRCRAFT.player;
   return {
-    ...airframeTraits(frame),aircraft:'player',x:0,y:-8.5,vx:0,vy:0,hull:frame.hull,maxHull:frame.hull,
+    ...airframeTraits('player'),aircraft:'player',x:0,y:-8.5,vx:0,vy:0,hull:frame.hull,maxHull:frame.hull,
     shield:frame.shield+upgrades.shield,damage:frame.damage*(1+upgrades.cannon*.18),bank:0,
     frameHull:frame.hull,frameShield:frame.shield,frameDamage:frame.damage,
     invuln:0,boost:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
@@ -47,7 +48,7 @@ export function upgradeAirframe(mission,aircraft) {
   p.hull+=hullGain;
   if(shieldGain) refillShield(mission,shieldGain);
   p.damage*=damageGain*1.07;
-  Object.assign(p,airframeTraits(frame),{aircraft,podCycle:0});
+  Object.assign(p,airframeTraits(aircraft),{aircraft,podCycle:0});
   if(p.charge>=p.grazeGoal) {
     p.charge=0;
     triggerOverdrive(mission,OVERDRIVE.duration);

@@ -1,0 +1,102 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Campaign} from '../src/game/campaign.js';
+import {earnExperience} from '../src/game/flight-level.js';
+import {upgradeAirframe} from '../src/game/player.js';
+import {blankProfile, loadProfile, recordRun, writeProfile} from '../src/game/progress.js';
+import {equipSkill} from '../src/game/skills.js';
+
+function exposeCore(mission) {
+  mission.enterBoss();
+  for(const turret of mission.boss.parts.slice(0,2)) mission.damagePart(turret,turret.hp);
+  return mission.boss.parts[2];
+}
+
+function clearStage(mission) {
+  const core=exposeCore(mission);
+  mission.damagePart(core,core.hp);
+}
+
+test('a chosen starting route leads to all three stages in order without skipping a boss',()=>{
+  const profile={...blankProfile(),route:'ice'};
+  const campaign=new Campaign(profile);
+  assert.equal(campaign.advance(),null);
+  assert.equal(campaign.session.skill.id,null);
+  for(const [index,route] of ['ice','storm','harbor'].entries()) {
+    const game=campaign.session;
+    assert.deepEqual([game.routeId,game.stage,game.stageCount],[route,index+1,3]);
+    clearStage(game);
+    assert.equal(game.status,'victory');
+    assert.equal(game.report().stage,index+1);
+    assert.equal(campaign.nextRoute,['storm','harbor',undefined][index]);
+    campaign.advance();
+  }
+  assert.equal(campaign.advance(),null);
+  assert.equal(profile.route,'ice');
+});
+
+test('the next stage carries earned upgrades and objective rewards, and retries restore its entry state',()=>{
+  const campaign=new Campaign(blankProfile()),first=campaign.session,p=first.player;
+  upgradeAirframe(first,'heavy');
+  equipSkill(first.skill,'missile');
+  earnExperience(first,1760);
+  p.hull=3;
+  p.shield=1;
+  p.boost=5;
+  p.overdrive=2;
+  first.skill.left=2;
+  first.skill.cooldown=1;
+  first.marks.rescue=true;
+  first.marks.supply=true;
+  clearStage(first);
+  const next=campaign.advance();
+  assert.equal(next.player.aircraft,'heavy');
+  assert.deepEqual([next.player.hull,next.player.shield],[6,2]);
+  assert.equal(next.player.damage,p.damage);
+  assert.equal(next.player.weapons.pulse.burstCount,p.weapons.pulse.burstCount);
+  assert.deepEqual([next.player.boost,next.player.overdrive],[0,0]);
+  assert.equal(next.flight.level,first.flight.level);
+  assert.equal(next.flight.lastUpgrade,null);
+  assert.deepEqual([next.skill.id,next.skill.left,next.skill.cooldown],['missile',3,0]);
+  assert.deepEqual([next.kills,next.score,next.enemies.length,next.effects.length],[0,0,0,0]);
+  next.player.hull=1;
+  next.skill.left=0;
+  next.status='defeat';
+  assert.equal(campaign.advance(),null);
+  const retry=campaign.retry();
+  assert.deepEqual([retry.stage,retry.player.hull,retry.player.shield,retry.skill.left],[2,6,2,3]);
+});
+
+test('later boss phases bring reinforcements and the final beam sweeps after its warning',()=>{
+  const campaign=new Campaign(blankProfile());
+  clearStage(campaign.session);
+  const second=campaign.advance();
+  assert.ok(second.spawn('skimmer',0,8).maxHp>25);
+  const secondCore=exposeCore(second);
+  assert.ok(second.enemies.some(enemy=>enemy.type==='warden'));
+  assert.equal(second.boss.beam,null);
+  second.damagePart(secondCore,secondCore.hp);
+
+  const final=campaign.advance();
+  exposeCore(final);
+  const {beam}=final.boss;
+  assert.ok(beam && beam.start!==beam.end);
+  final.player.x=(beam.start+beam.end)/2;
+  final.updateBoss(beam.warning-.01);
+  assert.equal(final.hits,0);
+  assert.equal(beam.x,beam.start);
+  final.updateBoss(.01+beam.active/2);
+  assert.ok(Math.abs(beam.x-final.player.x)<.001);
+  assert.equal(final.hits,1);
+  final.updateBoss(.01+beam.active/2);
+  assert.equal(final.boss.beam,null);
+});
+
+test('stage labels survive local storage with older route-only records',()=>{
+  let saved=JSON.stringify({history:[{route:'harbor',score:400,time:20}]});
+  const storage={getItem:()=>saved,setItem:(_key,value)=>{saved=value;}};
+  const profile=loadProfile(storage);
+  recordRun(profile,{route:'ice',stage:3,score:500,time:30,markCount:2});
+  writeProfile(profile,storage);
+  assert.deepEqual(loadProfile(storage).history.map(run=>[run.route,run.stage]),[['ice',3],['harbor',null]]);
+});

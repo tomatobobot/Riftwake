@@ -25,9 +25,11 @@ export class Mission {
   enemyMissileLock=null;
   nextEnemyMissileAt=8;
 
-  constructor(profile) {
+  constructor(profile,{stage=1,stageCount=1}={}) {
     this.routeId=Object.hasOwn(ROUTES,profile.route)?profile.route:'storm';
     this.route=ROUTES[this.routeId];
+    this.stage=stage;
+    this.stageCount=stageCount;
     const upgrades=profile.upgrades;
     this.player=player.createPlayer(upgrades);
     this.skill=createSkill(upgrades.emp);
@@ -103,7 +105,7 @@ export class Mission {
   report() {
     const victory=this.status==='victory';
     const markCount=Number(victory)+Number(this.marks.rescue)+Number(this.marks.supply);
-    return {victory,markCount,route:this.routeId,score:this.score,level:this.flight.level,aircraft:this.player.aircraft,kills:this.kills,
+    return {victory,markCount,route:this.routeId,stage:this.stage,score:this.score,level:this.flight.level,aircraft:this.player.aircraft,kills:this.kills,
       hits:this.hits,time:this.time,rescue:this.marks.rescue,supply:this.marks.supply};
   }
 }

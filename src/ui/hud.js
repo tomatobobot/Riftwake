@@ -103,13 +103,15 @@ export class FlightHud {
     c.restore();
   }
 
-  weaponStatus(player) {
+  weaponStatus(game) {
+    const {player}=game;
     const c=this.ctx,wide=this.w>=348;
     const x=wide?174:14,y=wide?14:this.h-53;
     const active=player.overdrive>0;
     const color=active?'#ffe3a3':'#a9d9df';
     this.plate(x,y,108,wide?49:39);
     this.text(active?'火力过载':'擦弹充能',x+9,y+13,{size:11,color});
+    if(game.stageCount>1) this.text(`${game.stage}/${game.stageCount}`,x+99,y+13,{size:10,color:MINT,align:'right',mono:true});
     if(active) {
       this.bar(x+9,y+(wide?34:25),90,4,player.overdrive/OVERDRIVE.duration,color);
     } else {
@@ -173,8 +175,9 @@ export class FlightHud {
     const {boss,player}=game,beam=boss?.beam;
     const unit=w/(this.view.worldW*2);
     if(beam) {
-      const {x,from,width}=beam;
-      drawBeam(c,beam,this.world(x-width/2,from),this.world(x+width/2,from),h);
+      const {x,from,width,start,end}=beam;
+      const sweepEdge=start===end?undefined:this.world(end+Math.sign(end-start)*width/2,from).x;
+      drawBeam(c,beam,this.world(x-width/2,from),this.world(x+width/2,from),h,sweepEdge);
     }
     const center=this.world(player.x,player.y),reduced=this.view.reduced;
     drawEnemySignals(this,game.enemies,unit,game.time);
@@ -202,7 +205,7 @@ export class FlightHud {
     }
 
     this.playerStatus(game);
-    this.weaponStatus(player);
+    this.weaponStatus(game);
     if(boss) this.bossStatus(boss,game.route.bossName);
     if(game.radioUntil>game.time) {
       const width=game.radio.length*13+22,y=boss?111:80;

@@ -1,4 +1,4 @@
-import {Mission} from '../game/mission.js';
+import {Campaign} from '../game/campaign.js';
 import {ROUTES} from '../game/routes.js';
 import {loadProfile, recordRun, writeProfile} from '../game/progress.js';
 import {FlightAudio} from './audio.js';
@@ -11,7 +11,7 @@ const STEP=1/60;
 
 export function startGame(root) {
   const profile=loadProfile();
-  const state={screen:'ready',profile,session:null,report:null};
+  const state={screen:'ready',profile,campaign:null,session:null,report:null};
   const clock=new FrameClock();
   const audio=new FlightAudio(profile.muted);
   const renderBudget=new RenderBudget(matchMedia('(pointer: coarse)').matches);
@@ -36,16 +36,28 @@ export function startGame(root) {
   }
 
   function go(screen,focus) {
-    if(screen==='ready' && state.session?.status==='playing') {
-      setScreen('paused','resume');
-      return;
+    if(screen==='ready' && state.session) {
+      if(state.session.status==='playing') {
+        setScreen('paused','resume');
+        return;
+      }
+      if(state.report && state.screen!=='results') {
+        setScreen('results',resultsFocus());
+        return;
+      }
+      state.campaign=state.session=state.report=null;
     }
     setScreen(screen,focus);
   }
 
   function begin() {
+    state.campaign=new Campaign(profile);
+    deploy(state.campaign.session);
+  }
+
+  function deploy(session) {
     audio.unlock();
-    state.session=new Mission(profile);
+    state.session=session;
     state.report=null;
     aftermath=0;
     aftermathDuration=0;
@@ -67,7 +79,11 @@ export function startGame(root) {
     );
     recordRun(profile,state.report);
     writeProfile(profile);
-    setScreen('results','retry');
+    setScreen('results',resultsFocus());
+  }
+
+  function resultsFocus() {
+    return state.campaign?.nextRoute?'next-stage':'retry';
   }
 
   function launchSkill() {
@@ -85,9 +101,17 @@ export function startGame(root) {
       return;
     }
     switch(id) {
-      case 'start':
+      case 'start': begin();break;
+      case 'next-stage': {
+        const next=state.campaign?.advance();
+        if(next) deploy(next);
+        break;
+      }
       case 'restart':
-      case 'retry': begin();break;
+      case 'retry':
+        if(state.campaign && !state.report?.victory) deploy(state.campaign.retry());
+        else begin();
+        break;
       case 'resume': resume();break;
       case 'pause': setScreen('paused','resume');break;
       case 'skill': launchSkill();break;

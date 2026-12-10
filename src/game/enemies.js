@@ -7,8 +7,10 @@ import {earnExperience} from './flight-level.js';
 const {halfWidth:W,halfHeight:H}=FIELD;
 
 export function spawn(mission,type,x,y,drift=0) {
-  const spec=ENEMIES[type];
-  const enemy={...spec,id:++mission.nextId,type,x,y,originX:x,maxHp:spec.hp,drift,side:Math.sign(x || drift) || 1,clock:0,phase:'entry',phaseAge:0,passes:0,
+  const spec=ENEMIES[type],tier=mission.stage-1;
+  const hp=Math.round(spec.hp*(1+tier*.16));
+  const enemy={...spec,hp,maxHp:hp,interval:spec.interval*(1-tier*.055),
+    id:++mission.nextId,type,x,y,originX:x,drift,side:Math.sign(x || drift) || 1,clock:0,phase:'entry',phaseAge:0,passes:0,
     vx:0,vy:0,heading:Math.PI,timer:spec.first,bank:0,dead:false};
   mission.enemies.push(enemy);mission.spawned++;return enemy;
 }

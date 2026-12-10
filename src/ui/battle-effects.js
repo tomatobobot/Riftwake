@@ -70,8 +70,13 @@ export function drawShield(c,player,time,center,unit,reduced) {
   c.restore();
 }
 
-export function drawBeam(c,{age,warning},left,right,height) {
+export function drawBeam(c,{age,warning},left,right,height,sweepEdge) {
   const span=right.x-left.x,firing=age>=warning;
+  if(!firing && sweepEdge!==undefined) {
+    const x=Math.min(left.x,sweepEdge);
+    c.fillStyle='#ff99671a';
+    c.fillRect(x,left.y,Math.max(right.x,sweepEdge)-x,height-left.y);
+  }
   const glow=c.createLinearGradient(left.x,0,right.x,0);
   const edge=firing?'#ff8c6590':'#ff996720';
   glow.addColorStop(0,edge);
