@@ -9,10 +9,10 @@ const PAGE='#0c171d', INK='#edf4f1', MUTED='#a6b9bb', ACCENT='#e4efc4', LINE='#9
 const money=value=>value.toLocaleString('en-US');
 
 export class GameInterface {
-  constructor(canvas,controls,activate,atlases,invalidate) {
+  constructor(canvas,activate,atlases,invalidate) {
     this.canvas=canvas;
     this.ctx=canvas.getContext('2d');
-    this.controls=new CanvasControls(controls,activate,invalidate);
+    this.controls=new CanvasControls(canvas,activate,invalidate);
     this.touch=matchMedia('(pointer: coarse)');
     this.touch.addEventListener('change',invalidate);
     this.atlases=atlases;
@@ -120,10 +120,8 @@ export class GameInterface {
   }
 
   button(id,text,x,y,w,h,options={}) {
-    const {kind='quiet',icon,selected=false,disabled=false,pressed,label=text,current,title,description}=options;
-    const {hovering,active,focused}=this.controls.register(id,{
-      label,rect:[x,y,w,h],disabled,pressed,current,title,description
-    });
+    const {kind='quiet',icon,selected=false,disabled=false,label=text}=options;
+    const {hovering,active,focused}=this.controls.register(id,{label,rect:[x,y,w,h],disabled});
 
     const primary=kind==='primary', nav=kind==='nav', plain=kind==='brand'||nav&&!selected;
     const fill=primary?(active?'#c6d4a4':hovering?'#f2f9dc':ACCENT):
@@ -160,10 +158,10 @@ export class GameInterface {
     this.button('brand',compact?'':'打飞机',left,y,compact?44:72,44,{kind:'brand',icon:'plane',label:'打飞机，返回出击'});
     const tab=screen==='records'?'records':'ready';
     for(const [i,[name,label]] of [['ready','出击'],['records','战绩']].entries()){
-      this.button(`nav-${name}`,label,cx+(i-1)*step,y,step,44,{kind:'nav',selected:tab===name,current:tab===name});
+      this.button(`nav-${name}`,label,cx+(i-1)*step,y,step,44,{kind:'nav',selected:tab===name});
     }
     this.button('audio','',right-44,y,44,44,{
-      icon:profile.muted?'muted':'sound',pressed:!profile.muted,label:profile.muted?'开启游戏音效':'关闭游戏音效'
+      icon:profile.muted?'muted':'sound',label:profile.muted?'开启游戏音效':'关闭游戏音效'
     });
   }
 
@@ -187,7 +185,7 @@ export class GameInterface {
     });
     const bw=Math.min(300,w-28),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
-    this.button('start','开始出击',bx,ctaY,bw,startH,{kind:'primary',description:true});
+    this.button('start','开始出击',bx,ctaY,bw,startH,{kind:'primary'});
     this.text(this.touch.matches?'拖动飞行 · 主炮自动开火':'WASD 移动 · 主炮自动开火',cx,ctaY+startH+15,{
       align:'center',size:12,color:'#c2d0ce',weight:500
     });
@@ -196,11 +194,10 @@ export class GameInterface {
   battle(session) {
     const {x,y,w,h}=this.stage,{id,left,cooldown}=session.skill;
     const skill=SKILLS[id];
-    this.button('pause','',x+w-58,y+14,44,44,{icon:'pause',label:'暂停游戏',title:'暂停 · Esc'});
+    this.button('pause','',x+w-58,y+14,44,44,{icon:'pause',label:'暂停游戏'});
     const bx=x+w-116,by=y+h-60,disabled=!skill || left===0 || cooldown>0;
     this.button('skill','',bx,by,102,46,{
-      disabled,label:skill?`释放 ${skill.name}，剩余 ${left} 次`:'技能栏为空，拾取掉落技能后可释放',
-      title:skill?`${skill.name} · 空格`:undefined
+      disabled,label:skill?`释放 ${skill.name}，剩余 ${left} 次`:'技能栏为空，拾取掉落技能后可释放'
     });
     if(!skill) {
       this.text('技能未装备',bx+51,by+23,{align:'center',size:12,color:MUTED});
@@ -245,7 +242,7 @@ export class GameInterface {
       this.text(label,x+tile/2,top+68,{align:'center',color:MUTED,size:10});
       this.text(value,x+tile/2,top+86,{align:'center',weight:750,width:tile-7});
     }
-    this.button('retry','再次出击',left,top+112,width,46,{kind:'primary',description:true});
+    this.button('retry','再次出击',left,top+112,width,46,{kind:'primary'});
     this.button('back','返回出击',left,top+166,width,44);
   }
 
@@ -260,11 +257,15 @@ export class GameInterface {
       this.text(`${ROUTES[run.route].name} · ${run.markCount}/3 · ${run.time} 秒${level}`,left,y+21,{color:MUTED,size:10,width:width-56});
       this.text(money(run.score),right,y+13,{size:14,align:'right',color:ACCENT});
     }
-    this.button('back','返回出击',left,top+26+listH,width,44,{description:true});
+    this.button('back','返回出击',left,top+26+listH,width,44);
   }
 
   draw(state) {
     const {screen,profile,session,report}=state;
+    if(screen!==this.screen) {
+      this.controls.reset();
+      this.screen=screen;
+    }
     const c=this.ctx,{x,y,w,h,radius}=this.stage;
     c.setTransform(this.canvas.width/this.w,0,0,this.canvas.height/this.h,0,0);
     c.clearRect(0,0,this.w,this.h);

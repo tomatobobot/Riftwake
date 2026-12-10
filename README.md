@@ -40,6 +40,6 @@ npm run preview -- --port 8772
 - `src/main.js` 是浏览器入口。页面启动后由 `src/app/game.js` 调度出击、暂停、结算和存档，`input.js` 处理键盘与拖动，`display.js` 管理画布尺寸与重绘。
 - `src/game/` 可以在 Node 中独立运行。`routes.js` 管理航线地形、编队和支线时序，`mission.js` 维护战斗状态和固定步长更新顺序，`enemy-flight.js` 管理敌机飞行与锁定行为。
 - `src/render/` 根据战斗状态绘制 WebGL 场景。海面、战机美术、模型和粒子效果分别维护。新增战机和敌机的生成素材收录在 `assets/squadron-atlas.webp`。
-- `src/ui/` 用 Canvas 绘制菜单和战斗 HUD。按钮的触摸区域、键盘焦点和读屏信息由同尺寸的透明控件提供。
+- `src/ui/` 用 Canvas 绘制菜单和战斗 HUD。按钮的命中区域和 Tab 焦点与绘制坐标共用，界面画布提供当前画面与焦点说明。
 
 自动测试覆盖组合火力在三条航线的完整通关、贯穿与装甲判定、连发节奏、敌机规避和锁定、技能、补给及旧存档迁移。

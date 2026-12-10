@@ -82,7 +82,6 @@ export function startGame(root) {
       profile.route=route;
       writeProfile(profile);
       display.refreshInterface({scene:true});
-      display.announce(`已选择${ROUTES[route].name}`);
       return;
     }
     switch(id) {
@@ -120,7 +119,7 @@ export function startGame(root) {
   function fail() {
     state.screen='error';
     input?.clear();
-    display.showError();
+    display.showScreen();
   }
 
   function advance(dt) {
@@ -160,7 +159,7 @@ export function startGame(root) {
 
   try {
     display.initializeWorld(fail);
-    input=new FlightInput(display.stage,{
+    input=new FlightInput(display.interfaceCanvas,display.world,{
       canFly:()=>state.screen==='playing',
       flight:()=>({player:state.session.player,worldW:display.view.worldW,worldH:display.view.worldH}),
       onEscape:escape,onSkill:launchSkill,onSuspend:suspend
