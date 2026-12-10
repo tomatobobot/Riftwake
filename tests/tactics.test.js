@@ -80,9 +80,9 @@ test('the escort skill fires two aiming projectiles and then expires',()=>{
 test('each module drop consumes both choices and strengthens only the selected system',()=>{
   for(const selection of ['cannon','support']) {
     const g=create({}),p=g.player;
-    for(let i=0;i<12;i++) g.damageEnemy(g.spawn('skimmer',0,0),99);
+    for(let i=0;i<30;i++) g.damageEnemy(g.spawn('skimmer',0,0),99);
     const baseDamage=p.damage;
-    const choices=g.pickups.filter(item=>item.pair===12);
+    const choices=g.pickups.filter(item=>item.pair===30);
     assert.deepEqual(choices.map(item=>item.kind),['cannon','support']);
     const pick=choices.find(item=>item.kind===selection);
     p.x=pick.x;p.y=pick.y;
@@ -91,8 +91,8 @@ test('each module drop consumes both choices and strengthens only the selected s
     assert.equal(p.damage,selection==='cannon'?baseDamage*1.18:baseDamage);
     assert.equal(g.skill.left,selection==='support'?2:0);
     assert.equal(g.skill.rank,selection==='support'?1:0);
-    for(let i=12;i<28;i++) g.damageEnemy(g.spawn('skimmer',0,0),99);
-    assert.equal(g.pickups.filter(item=>item.pair===28).length,2);
+    for(let i=30;i<70;i++) g.damageEnemy(g.spawn('skimmer',0,0),99);
+    assert.ok(g.pickups.every(item=>!item.pair));
   }
 });
 

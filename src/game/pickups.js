@@ -5,17 +5,21 @@ import {equipSkill, improveSkill} from './skills.js';
 import {refillShield, upgradeAirframe} from './player.js';
 
 const ORDER=Object.keys(PICKUPS);
-const KILLS_PER_DROP=4;
-const SKILL_KILLS=[3,9,18,33,47,61];
+const FIRST_CONSUMABLE=10;
+const KILLS_PER_CONSUMABLE=8;
+const MAX_CONSUMABLES=2;
+const SKILL_KILLS=[3,15,37,62];
 const SKILL_ORDER=['missile','counter','emp','wingmen','lance','phase'];
 const SKILL_START={storm:0,harbor:1,ice:2};
-const AIRFRAME_KILLS=[6,21,37,53];
+const AIRFRAME_KILLS=[6,23,46];
+const MODULE_KILL=30;
 const isEquipment=item=>item.kind==='skill' || item.kind==='airframe';
+const isConsumable=item=>!item.pair && !isEquipment(item);
 
 function queue(mission,pickup) {
   if(mission.pickups.length===MAX_PICKUPS) {
-    const index=mission.pickups.findIndex(item=>!item.pair && !isEquipment(item));
-    if(index<0 && !pickup.pair && !isEquipment(pickup)) return;
+    const index=mission.pickups.findIndex(isConsumable);
+    if(index<0 && isConsumable(pickup)) return;
     mission.pickups.splice(index<0?0:index,1);
   }
   mission.pickups.push(pickup);
@@ -40,11 +44,13 @@ export function dropPickup(mission,enemy) {
     dropEquipment(mission,enemy,{kind:'airframe',airframe});
     mission.setRadio(`${AIRCRAFT[airframe].name} · 战机改装掉落`,2.4);
   }
-  if(mission.kills%KILLS_PER_DROP===0) {
-    const kind=ORDER[(mission.kills/KILLS_PER_DROP-1)%ORDER.length];
+  const sinceFirst=mission.kills-FIRST_CONSUMABLE;
+  if(sinceFirst>=0 && sinceFirst%KILLS_PER_CONSUMABLE===0 &&
+    mission.pickups.filter(isConsumable).length<MAX_CONSUMABLES) {
+    const kind=ORDER[(sinceFirst/KILLS_PER_CONSUMABLE)%ORDER.length];
     queue(mission,{kind,x:enemy.x,y:enemy.y,drift:enemy.id%2?.38:-.38,age:0});
   }
-  if(mission.kills!==12 && mission.kills!==28) return;
+  if(mission.kills!==MODULE_KILL) return;
   const p=mission.player,w=FIELD.halfWidth,h=FIELD.halfHeight;
   const x=clamp(p.x,-w+2.25,w-2.25),y=Math.min(p.y+5.3,h-.55);
   for(const [kind,side] of [['cannon',-1],['support',1]]) {

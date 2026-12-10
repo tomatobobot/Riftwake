@@ -1,5 +1,5 @@
 import {OVERDRIVE} from '../game/rules.js';
-import {AIRCRAFT, MAX_SHIELD, MODULES, PICKUPS, SKILLS} from '../game/equipment.js';
+import {AIRCRAFT, MAX_SHIELD, MODULES, SKILLS} from '../game/equipment.js';
 import {flightLevelProgress, MAX_FLIGHT_LEVEL} from '../game/flight-level.js';
 import {drawBeam, drawHitEffect, drawRailCharge, drawShield, drawVolley} from './battle-effects.js';
 import {drawCounter, drawLance, drawPhase} from './skill-effects.js';
@@ -148,37 +148,21 @@ export class FlightHud {
     if(progress>0) this.bar(p.x-17,p.y+r,34,3,progress,color);
   }
 
-  pickup(item,unit,reduced) {
-    const c=this.ctx,{x,y}=this.world(item.x,item.y);
-    const isSkill=item.kind==='skill';
+  pickupLabel(item,player,unit) {
     const isAirframe=item.kind==='airframe';
-    const radius=Math.max(9,unit*(isAirframe?1.12:isSkill?.91:item.pair?.76:.62));
-    const spec=isAirframe?AIRCRAFT[item.airframe]:isSkill?SKILLS[item.skillId]:PICKUPS[item.kind] || MODULES[item.kind];
-    const color=spec.color ?? MINT;
+    const isSkill=item.kind==='skill';
+    if(!isAirframe && !isSkill && !item.pair) return;
+    if(!item.pair && Math.hypot(item.x-player.x,item.y-player.y)>4.5) return;
+    const {x,y}=this.world(item.x,item.y);
+    if(y<20 || y+unit>this.h-10) return;
+    const c=this.ctx;
+    const spec=isAirframe?AIRCRAFT[item.airframe]:isSkill?SKILLS[item.skillId]:MODULES[item.kind];
     c.save();
-    c.strokeStyle=color;
-    c.globalAlpha=isAirframe?.94:isSkill?.89:reduced?.58:.51+.12*Math.sin(item.age*5);
-    c.lineWidth=isAirframe?2:isSkill?1.8:1.45;
-    c.beginPath();
-    if(isAirframe) {
-      c.moveTo(x,y-radius);
-      c.lineTo(x+radius,y);
-      c.lineTo(x,y+radius);
-      c.lineTo(x-radius,y);
-      c.closePath();
-    } else if(isSkill) {
-      c.roundRect(x-radius,y-radius,radius*2,radius*2,4);
-    } else {
-      c.arc(x,y,radius,item.age*.75,item.age*.75+Math.PI*1.44);
-    }
-    c.stroke();
+    c.shadowColor='#030a10';
+    c.shadowBlur=5;
+    c.shadowOffsetY=1;
+    this.text(spec.short ?? spec.name,x,y+unit*(isAirframe?1.02:.89),{align:'center',size:11,color:spec.color ?? MINT});
     c.restore();
-    if((item.pair || isSkill || isAirframe) && y>28 && y<this.h-28) {
-      const width=isAirframe?48:42;
-      const label=spec.short ?? spec.name;
-      this.plate(x-width/2,y+radius+2,width,16);
-      this.text(label,x,y+radius+10,{align:'center',size:10,color});
-    }
   }
 
   draw(game,mode) {
@@ -206,7 +190,7 @@ export class FlightHud {
       if(effect.kind==='lance') drawLance(c,effect,position,unit,reduced);
       else drawHitEffect(c,effect,position,unit,reduced);
     }
-    for(const item of game.pickups) this.pickup(item,unit,reduced);
+    for(const item of game.pickups) this.pickupLabel(item,player,unit);
     this.levelNotice(game,center,unit);
 
     const rescue=game.rescue,drop=game.supply;

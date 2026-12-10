@@ -53,7 +53,7 @@ test('the next collected skill replaces the current one and shares the charge ca
   destroy(g,3);
   collect(g,skillDrops(g)[0]);
   assert.equal(g.useSkill(),true);
-  destroy(g,6);
+  destroy(g,12);
   const [second]=skillDrops(g);
   collect(g,second);
   assert.equal(g.skill.id,'counter');
@@ -63,13 +63,14 @@ test('the next collected skill replaces the current one and shares the charge ca
   assert.equal(g.useSkill(),true);
   assert.ok(g.player.counter);
   g.skill.left=MAX_SKILL_CHARGES;
-  destroy(g,9);
+  destroy(g,22);
   collect(g,skillDrops(g)[0]);
   assert.equal(g.skill.id,'emp');
   assert.equal(g.skill.left,MAX_SKILL_CHARGES);
 });
 
-test('reserve charges cannot activate an empty slot and all six skills drop on each route',()=>{
+test('reserve charges cannot activate an empty slot and the three routes cover all six skills',()=>{
+  const available=new Set();
   for(const route of ['storm','harbor','ice']) {
     const g=create({route});
     g.pickups.push({kind:'charge',x:0,y:g.player.y,drift:0,age:1});
@@ -77,10 +78,12 @@ test('reserve charges cannot activate an empty slot and all six skills drop on e
     assert.equal(g.skill.left,1);
     assert.equal(g.useSkill(),false);
     const seen=new Set();
-    for(let kill=0;kill<61;kill++) {
+    for(let kill=0;kill<62;kill++) {
       destroy(g,1);
       for(const item of skillDrops(g)) seen.add(item.skillId);
     }
-    assert.deepEqual(seen,new Set(Object.keys(SKILLS)));
+    assert.equal(seen.size,4);
+    for(const skill of seen) available.add(skill);
   }
+  assert.deepEqual(available,new Set(Object.keys(SKILLS)));
 });

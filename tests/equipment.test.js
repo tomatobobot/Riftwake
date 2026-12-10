@@ -61,18 +61,23 @@ test('rail lance pierces forward targets and honors the boss core armor',()=>{
 
 test('kills drop four usable items and recovery applies once within its caps',()=>{
   const g=create({}),p=g.player;
-  p.hull=4;p.shield=MAX_SHIELD-1;g.skill.left=MAX_SKILL_CHARGES-1;
-  for(let i=0;i<16;i++) g.damageEnemy(g.spawn('skimmer',p.x,p.y),99);
   const regular=item=>!item.pair && item.kind!=='skill' && item.kind!=='airframe';
-  assert.deepEqual(g.pickups.filter(regular).map(item=>item.kind),
-    ['rapid','shield','charge','repair']);
-  for(const item of g.pickups) if(item.kind==='skill' || item.kind==='airframe') item.x=5;
-  updatePickups(g,.21);
-  assert.equal(p.boost,6.5);
-  assert.equal(p.shield,MAX_SHIELD);
-  assert.equal(g.skill.left,MAX_SKILL_CHARGES);
-  assert.equal(p.hull,5);
-  assert.equal(g.pickups.some(regular),false);
+  const rewards=[
+    ['rapid',()=>{p.boost=0;},()=>assert.equal(p.boost,6.5)],
+    ['shield',()=>{p.shield=MAX_SHIELD-1;},()=>assert.equal(p.shield,MAX_SHIELD)],
+    ['charge',()=>{g.skill.left=MAX_SKILL_CHARGES-1;},()=>assert.equal(g.skill.left,MAX_SKILL_CHARGES)],
+    ['repair',()=>{p.hull=4;},()=>assert.equal(p.hull,5)]
+  ];
+  for(const [index,[kind,prepare,verify]] of rewards.entries()) {
+    while(g.kills<10+index*8) g.damageEnemy(g.spawn('skimmer',p.x,p.y),99);
+    const drops=g.pickups.filter(regular);
+    assert.deepEqual(drops.map(item=>item.kind),[kind]);
+    for(const item of g.pickups) if(!regular(item)) item.x=5;
+    prepare();
+    updatePickups(g,.21);
+    verify();
+    assert.equal(g.pickups.some(regular),false);
+  }
   assert.equal(g.skill.id,null);
   updatePickups(g,.21);
   assert.equal(p.hull,5);
