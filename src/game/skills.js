@@ -42,19 +42,22 @@ function dash(mission,input) {
   p.phase={x:magnitude>.05?dx/magnitude:0,y:magnitude>.05?dy/magnitude:1,left:duration,duration};
 }
 
-function lance(mission) {
+const lanceRadius=skill=>.86+skill.rank*.09;
+
+export function inLanceLane(mission,target) {
   const p=mission.player;
-  const radius=.86+mission.skill.rank*.09;
-  const damage=104+mission.skill.rank*17;
-  const from=p.y+.52;
-  const intersects=object=>!object.dead && object.y>=from && object.y<=FIELD.halfHeight+3 &&
-    Math.abs(object.x-p.x)<radius+object.radius*.5;
+  return !target.dead && !target.locked && target.y>=p.y+.52 && target.y<=FIELD.halfHeight+3 &&
+    Math.abs(target.x-p.x)<lanceRadius(mission.skill)+target.radius*.5;
+}
+
+function lance(mission) {
+  const p=mission.player,damage=104+mission.skill.rank*17;
   for(const enemy of mission.enemies) {
-    if(intersects(enemy)) mission.damageEnemy(enemy,damage);
+    if(inLanceLane(mission,enemy)) mission.damageEnemy(enemy,damage);
   }
-  const parts=mission.boss?.parts.filter(part=>!part.locked && intersects(part)) ?? [];
+  const parts=mission.boss?.parts.filter(part=>inLanceLane(mission,part)) ?? [];
   for(const part of parts) mission.damagePart(part,damage);
-  mission.flash(p.x,from,'lance',radius);
+  mission.flash(p.x,p.y+.52,'lance',lanceRadius(mission.skill));
 }
 
 export function useSkill(mission,input) {

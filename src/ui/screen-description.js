@@ -23,5 +23,5 @@ export function describeScreen({screen,profile,report,session,campaign}) {
   const player=screen==='playing' || screen==='paused'?session.player:null;
   const grazes=player?.grazeGoal ?? OVERDRIVE.grazes;
   const aircraft=player?`第 ${session.stage} 关，共 ${session.stageCount} 关。当前战机是${AIRCRAFT[player.aircraft].name}。`:'远征包含三关，从海鹰开始出击。';
-  return `${aircraft}方向键、WASD 或拖动飞行。主炮自动开火，拾取改装会升级战机。近距离擦过 ${grazes} 发敌弹会触发火力过载。拾取掉落技能后按空格或点击技能键释放，Esc 暂停。`;
+  return `${aircraft}方向键、WASD 或拖动飞行。主炮自动开火，拾取改装会升级战机。近距离擦过 ${grazes} 发敌弹会触发火力过载。拾取的技能会视战况自动使用。空格或点击技能键可提前释放，Esc 暂停。`;
 }

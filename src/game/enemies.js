@@ -15,6 +15,31 @@ export function spawn(mission,type,x,y,drift=0) {
   mission.enemies.push(enemy);mission.spawned++;return enemy;
 }
 
+function spawnFlankers(mission,side) {
+  mission.spawn('flanker',side*8.3,8.85);
+  mission.spawn('flanker',-side*8.35,10.6);
+}
+
+export function updateFlankPressure(mission,dt) {
+  const pressure=mission.flankPressure;
+  if(!pressure?.left || mission.time>=mission.route.bossTime-6) return;
+  const {x}=mission.player;
+  if(pressure.anchor===null || Math.abs(x-pressure.anchor)>1.35) {
+    pressure.anchor=x;
+    pressure.held=0;
+  }
+  pressure.held+=dt;
+  if(pressure.held<4.3 || mission.time<pressure.nextAt) return;
+  if(mission.enemies.some(enemy=>enemy.type==='flanker' && enemy.phase!=='breakaway')) return;
+
+  spawnFlankers(mission,Math.sign(x) || (pressure.left%2===0?1:-1));
+  pressure.left--;
+  pressure.held=0;
+  pressure.nextAt=mission.time+15;
+  mission.setRadio('侧翼来袭',1.8);
+  mission.audio.push('warning');
+}
+
 export function spawnWave(mission,kind,side) {
   if(kind==='line') {
     for(let i=0;i<5;i++) mission.spawn('skimmer',side*(i-2)*2.35,13+i*.77,side);
@@ -47,8 +72,7 @@ export function spawnWave(mission,kind,side) {
       mission.spawn(i%2===0?'raider':'interceptor',flank*(6.1-i*.56),12.6+i*.78,-flank);
     }
   } else if(kind==='flank') {
-    mission.spawn('flanker',side*8.3,8.85);
-    mission.spawn('flanker',-side*8.35,10.6);
+    spawnFlankers(mission,side);
     for(let i=0;i<3;i++) mission.spawn('skimmer',(i-1)*2.15,13+i*.83,side);
   } else if(kind==='dive') {
     mission.spawn('diver',side*3.8,12.6);

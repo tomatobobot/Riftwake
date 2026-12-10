@@ -10,6 +10,7 @@ import {updatePickups} from './pickups.js';
 import {ROUTES} from './routes.js';
 import {updateWingmen} from './air-support.js';
 import {updateEnemyMissiles} from './enemy-missiles.js';
+import {updateAutomaticSkill} from './auto-skills.js';
 
 const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33,
   counterSpark:.25,missileLaunch:.14,enemyMissileLaunch:.20,missileUnlock:.23,
@@ -30,6 +31,7 @@ export class Mission {
     this.route=ROUTES[this.routeId];
     this.stage=stage;
     this.stageCount=stageCount;
+    this.flankPressure=stage>1?{left:stage,nextAt:14,anchor:null,held:0}:null;
     const upgrades=profile.upgrades;
     this.player=player.createPlayer(upgrades);
     this.skill=createSkill(upgrades.emp);
@@ -94,6 +96,9 @@ export class Mission {
     if(this.boss) this.updateBoss(dt);
     if(this.status!=='playing') return;
     updateEnemyMissiles(this,dt);
+    enemies.updateFlankPressure(this,dt);
+    updateAutomaticSkill(this);
+    if(this.status!=='playing') return;
     updateWingmen(this,dt);
     this.updateBullets(dt);
     player.dischargeShield(this);

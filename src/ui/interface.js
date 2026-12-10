@@ -197,7 +197,7 @@ export class GameInterface {
     this.button('pause','',x+w-58,y+14,44,44,{icon:'pause',label:'暂停游戏'});
     const bx=x+w-116,by=y+h-60,disabled=!skill || left===0 || cooldown>0;
     this.button('skill','',bx,by,102,46,{
-      disabled,label:skill?`释放 ${skill.name}，剩余 ${left} 次`:'技能栏为空，拾取掉落技能后可释放'
+      disabled,label:skill?`${skill.name}，自动释放，剩余 ${left} 次。点击可提前释放。`:'技能栏为空，拾取掉落技能后自动使用'
     });
     if(!skill) {
       this.text('技能未装备',bx+51,by+23,{align:'center',size:12,color:MUTED});
@@ -207,7 +207,8 @@ export class GameInterface {
     c.save();
     c.globalAlpha=disabled?.53:1;
     if(!this.sprite(SKILL_IMAGES[id],bx+8,by+6,34)) this.icon(id==='missile'?id:'emp',bx+25,by+23,skill.color);
-    this.text(`${skill.short} ${left}`,bx+67,by+23,{color:skill.color,align:'center',size:12,width:53});
+    this.text(`${skill.short} ${left}`,bx+67,by+17,{color:skill.color,align:'center',size:12,width:53});
+    this.text('自动',bx+67,by+32,{color:MUTED,align:'center',size:10});
     c.restore();
   }
 
