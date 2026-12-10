@@ -133,8 +133,10 @@ test('actual fixed-step auto fire can finish the route with changing position, w
         const part=g.boss?.parts.find(k=>!k.dead && !k.locked);
         const objective=g.rescue?.state==='waiting'?g.rescue:g.supply?.state==='falling' && g.supply.age>.75?g.supply:null;
         const nearest=g.enemies.filter(e=>!e.dead && e.y>p.y).sort((a,b)=>Math.abs(a.x-p.x)+.12*a.y-Math.abs(b.x-p.x)-.12*b.y)[0];
-        const preferredX=objective?.x ?? part?.x ?? nearest?.x ?? 0;
-        const preferredY=objective?Math.min(7.6,objective.y-1):g.boss?-3.7:-7;
+        const pickup=g.pickups.find(item=>item.age>.18 && Math.hypot(item.x-p.x,item.y-p.y)<5.9 &&
+          (item.kind==='shield' && p.shield<1 || item.kind==='repair' && p.hull<p.maxHull));
+        const preferredX=objective?.x ?? part?.x ?? pickup?.x ?? nearest?.x ?? 0;
+        const preferredY=objective?Math.min(7.6,objective.y-1):g.boss?-3.7:pickup?.y ?? -7;
         let best=-Infinity;
         for(const dx of [-2.2,-1.05,0,1.05,2.2]) for(const dy of [-1.6,0,1.6]) {
           const x=Math.max(-7.1,Math.min(7.1,p.x+dx)),y=Math.max(-10.7,Math.min(8.2,p.y+dy));
@@ -147,12 +149,13 @@ test('actual fixed-step auto fire can finish the route with changing position, w
             }
           }
           for(const e of g.enemies) if(!e.dead && e.type!=='turret') merit-=Math.max(0,e.radius+.95-Math.hypot(x-e.x,y-e.y+e.speed*.21))*10;
+          for(const e of g.enemies) if(e.lock && Math.hypot(x-e.lock.x,y-e.lock.y)<1.6) merit-=12;
           const beam=g.boss?.beam;
           if(beam && beam.age>.52 && y<beam.from && Math.abs(x-beam.x)<beam.width*.5+.4) merit-=30;
           if(merit>best) {best=merit;target={x,y};}
         }
       }
-      if(active && g.emp.left && g.time>65 && g.bullets.active.filter(b=>b.owner!=='player' && Math.hypot(b.x-p.x,b.y-p.y)<3.8).length>8) g.useEmp();
+      if(active && g.emp.left && g.bullets.active.filter(b=>b.owner!=='player' && Math.hypot(b.x-p.x,b.y-p.y)<3.8).length>(p.hull<=3?3:7)) g.useEmp();
       g.step(tick,{touch:target});g.audio.length=0;
     }
     return g;
@@ -163,9 +166,9 @@ test('actual fixed-step auto fire can finish the route with changing position, w
   assert.equal(focus.marks.rescue,true);assert.equal(focus.marks.supply,true);
   const spread=simulate(true,'spread');
   assert.equal(spread.status,'victory');
-  for(const route of ['harbor','ice']) {
-    const run=simulate(true,'focus',route);
-    assert.equal(run.status,'victory',route);
+  for(const route of ['harbor','ice']) for(const loadout of ['focus','spread']) {
+    const run=simulate(true,loadout,route);
+    assert.equal(run.status,'victory',`${route} ${loadout}`);
     assert.equal(run.report().route,route);
   }
 });

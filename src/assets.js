@@ -11,13 +11,25 @@ export const aircraftAtlasUrl=new URL('../assets/aircraft-atlas.webp',import.met
 export const explosionAtlasUrl=new URL('../assets/explosion-atlas.webp',import.meta.url).href;
 export const equipmentAtlasUrl=new URL('../assets/flight-expansion.webp',import.meta.url).href;
 export const tacticsAtlasUrl=new URL('../assets/tactics-atlas.webp',import.meta.url).href;
+export const squadronAtlasUrl=new URL('../assets/squadron-atlas.webp',import.meta.url).href;
 export const ATLAS_SIZE=1024;
+export const SQUADRON_IMAGES={
+  flanker:{atlas:'squadron',left:16,top:16,size:320},
+  diver:{atlas:'squadron',left:352,top:16,size:320},
+  warden:{atlas:'squadron',left:688,top:16,size:320},
+  raider:{atlas:'squadron',left:16,top:352,size:320},
+  carrier:{atlas:'squadron',left:352,top:352,size:320},
+  manta:{atlas:'squadron',left:688,top:352,size:320},
+  lark:{atlas:'squadron',left:16,top:688,size:320}
+};
 export const AIRCRAFT_IMAGES={
   player:{atlas:'aircraft',left:24,top:24,size:640},
   scout:{atlas:'equipment',left:16,top:16,size:480},
   heavy:{atlas:'equipment',left:528,top:16,size:480},
   wing:{atlas:'tactics',left:16,top:16,size:480},
-  tender:{atlas:'tactics',left:528,top:16,size:480}
+  tender:{atlas:'tactics',left:528,top:16,size:480},
+  manta:SQUADRON_IMAGES.manta,
+  lark:SQUADRON_IMAGES.lark
 };
 export const PICKUP_IMAGES={
   shield:{atlas:'equipment',left:16,top:528,size:224},

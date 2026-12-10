@@ -1,4 +1,4 @@
-import {aircraftAtlasUrl, equipmentAtlasUrl, oceanTextureUrls, SKILL_IMAGES, tacticsAtlasUrl} from '../assets.js';
+import {aircraftAtlasUrl, equipmentAtlasUrl, oceanTextureUrls, SKILL_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
 import {SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
 import {drawHangar} from './hangar.js';
@@ -19,7 +19,7 @@ export class GameInterface {
     this.art={};
     this.terrainArt=new Map();
     this.invalidate=invalidate;
-    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],['tactics',tacticsAtlasUrl]]) {
+    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],['tactics',tacticsAtlasUrl],['squadron',squadronAtlasUrl]]) {
       const image=new Image();
       image.addEventListener('load',()=>{
         this.art[name]=image;

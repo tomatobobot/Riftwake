@@ -47,9 +47,9 @@ export class Mission {
       life:owner==='player'?PROJECTILE_LIFE.player:PROJECTILE_LIFE.hostile
     });
   }
-  fan(source,target,spread,count,speed,owner='enemy') {
+  fan(source,target,spread,count,speed,owner='enemy',style) {
     const a=Math.atan2(target.x-source.x,target.y-source.y);
-    for(let i=0;i<count;i++) this.fire(source.x,source.y,a+(i-(count-1)*.5)*spread,speed,owner);
+    for(let i=0;i<count;i++) this.fire(source.x,source.y,a+(i-(count-1)*.5)*spread,speed,owner,1,style);
   }
 
   move(input,dt) {return player.move(this,input,dt);}

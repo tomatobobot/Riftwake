@@ -21,14 +21,17 @@ export const ENEMIES = {
   turret: { hp: 95, radius: .78, speed: 1.55, first: .95, interval: 2.1, bounty: 58 },
   thief: { hp: 54, radius: .66, speed: 4, first: 1.2, interval: 2.2, bounty: 50 },
   raider: { hp: 32, radius: .69, speed: 4.1, first: .95, interval: 1.85, bounty: 36 },
-  carrier: { hp: 103, radius: .88, speed: 1.9, first: 1.3, interval: 2.45, bounty: 64 }
+  carrier: { hp: 103, radius: .88, speed: 1.9, first: 1.3, interval: 2.45, bounty: 64 },
+  flanker: { hp: 31, radius: .64, speed: 5.6, first: 0, interval: 0, bounty: 35 },
+  diver: { hp: 38, radius: .61, speed: 6.3, first: 0, interval: 0, bounty: 42 },
+  warden: { hp: 72, radius: .82, speed: 2.45, first: 1.75, interval: 2.7, bounty: 54 }
 };
 
 // [time in seconds, formation, side]. The sign mirrors a formation across the channel.
 export const WAVES = [
-  [1.2, 'line', 1], [5, 'line', -1], [9, 'cross', 1], [13, 'turrets', 1],
-  [17, 'pincer', -1], [21, 'escort', 1], [25, 'line', -1], [29, 'intercept', 1],
-  [34, 'cross', 1], [38, 'turrets', -1], [42, 'wedge', -1], [46, 'line', 1],
-  [50, 'cross', -1], [55, 'escort', 1], [59, 'line', -1], [63, 'turrets', 1],
+  [1.2, 'line', 1], [5, 'flank', -1], [9, 'dive', 1], [13, 'turrets', 1],
+  [17, 'pincer', -1], [21, 'guard', 1], [25, 'line', -1], [29, 'intercept', 1],
+  [34, 'flank', 1], [38, 'turrets', -1], [42, 'wedge', -1], [46, 'dive', 1],
+  [50, 'cross', -1], [55, 'guard', 1], [59, 'line', -1], [63, 'turrets', 1],
   [67, 'wedge', -1], [71, 'pincer', 1], [75, 'escort', 1], [78, 'line', -1]
 ];

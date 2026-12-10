@@ -15,7 +15,9 @@ const EXHAUST={
   scout:[[0,1.49]],
   heavy:[],
   wing:[[-.19,.63],[.19,.63]],
-  tender:[]
+  tender:[],
+  manta:[[-.67,.95],[.67,.95]],
+  lark:[[-.16,1.21],[.16,1.21]]
 };
 const PROPELLERS={heavy:[.54,-.65],tender:[.95,-.15]};
 
@@ -157,8 +159,9 @@ export class OceanScene {
       const mesh=this.actor(enemy.type,enemy.id);
       mesh.position.set(enemy.x,enemy.type==='turret'?.15:1.14,-enemy.y);
       const reaction=this.reduced?0:Math.max(0,1-(time-(enemy.hitAt ?? -Infinity))/.12)**2;
-      mesh.rotation.set(reaction*.12,Math.PI+enemy.bank*.51,enemy.bank*.42+reaction*(enemy.hitSide ?? 1)*.17,'YXZ');
-      mesh.scale.setScalar(enemy.type==='gunship' || enemy.type==='carrier'?1.08:.73);
+      const yaw=enemy.type==='turret'?Math.PI:-enemy.heading;
+      mesh.rotation.set(reaction*.12,yaw,enemy.bank*.67+reaction*(enemy.hitSide ?? 1)*.17,'YXZ');
+      mesh.scale.setScalar(enemy.type==='gunship' || enemy.type==='carrier'?1.08:enemy.type==='diver'?.84:.73);
       this.effects.addShadow(mesh,enemy.type==='turret'?2.1:2.5,2.75);
     }
     for(const [id,{mesh,pool}] of this.live) {

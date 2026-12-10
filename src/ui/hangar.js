@@ -10,7 +10,9 @@ export function drawHangar(ui,{profile,session,hangarTab,hangarMessage}) {
   const compact=ui.stage.h<360;
   const upgrading=hangarTab==='upgrades';
   const viewingItems=hangarTab==='pickups';
-  const height=Math.min(upgrading?264:compact?249:320,ui.stage.h-6);
+  const choosingAircraft=hangarTab==='aircraft';
+  const narrowAircraft=choosingAircraft && ui.stage.w<258 && !compact;
+  const height=Math.min(upgrading?264:compact?249:narrowAircraft?396:320,ui.stage.h-6);
   const {left,top,width}=ui.panel('机库',height,`${profile.credits.toLocaleString('en-US')} 回收点`);
   const cell=(width-12)/3;
   const tabWidth=(width-12)/4;
@@ -34,13 +36,15 @@ export function drawHangar(ui,{profile,session,hangarTab,hangarMessage}) {
     }
     note=hangarMessage || '选择强化项目';
   } else {
-    const choosingAircraft=hangarTab==='aircraft';
     const entries=viewingItems?ITEMS:choosingAircraft?AIRCRAFT:SKILLS;
     const frames=viewingItems?PICKUP_IMAGES:choosingAircraft?AIRCRAFT_IMAGES:SKILL_IMAGES;
     const selected=profile[hangarTab];
+    const columns=choosingAircraft && !narrowAircraft?4:3;
+    const cell=(width-(columns-1)*6)/columns;
+    const horizontal=compact && !choosingAircraft;
 
     for(const [index,[id,option]] of Object.entries(entries).entries()) {
-      const row=Math.floor(index/3),column=index%3;
+      const row=Math.floor(index/columns),column=index%columns;
       const x=left+column*(cell+6),y=top+68+row*(compact?46:75),cx=x+cell/2;
       const active=selected===id;
       if(!viewingItems) {
@@ -50,15 +54,15 @@ export function drawHangar(ui,{profile,session,hangarTab,hangarMessage}) {
       }
 
       const color=viewingItems?option.color:active?MINT:INK;
-      const art=Math.min(compact?25:45,cell-8);
-      const artX=compact?x+4:cx-art/2;
-      const artY=compact?y+(44-art)/2:y+4;
+      const art=Math.min(horizontal?25:compact?23:45,cell-8);
+      const artX=horizontal?x+4:cx-art/2;
+      const artY=horizontal?y+(44-art)/2:y+4;
       if(!ui.sprite(frames[id],artX,artY,art)) {
         ui.icon(choosingAircraft?'plane':'emp',artX+art/2,artY+art/2,color);
       }
-      const labelX=compact?x+(cell+art+3)/2:cx;
-      const labelWidth=compact?cell-art-7:cell-6;
-      const labelY=y+(compact?viewingItems?14:22:viewingItems?51:57);
+      const labelX=horizontal?x+(cell+art+3)/2:cx;
+      const labelWidth=horizontal?cell-art-7:cell-6;
+      const labelY=y+(horizontal?viewingItems?14:22:compact?34:viewingItems?51:57);
       ui.text(viewingItems?option.short:option.name,labelX,labelY,{size:12,align:'center',color,width:labelWidth});
       if(viewingItems) {
         ui.text(option.reward,labelX,y+(compact?30:65),{size:10,align:'center',color:MUTED,width:labelWidth});
@@ -66,8 +70,8 @@ export function drawHangar(ui,{profile,session,hangarTab,hangarMessage}) {
     }
     note=viewingItems?'击落 12、28 架时，两个模块可二选一':entries[selected].description;
   }
-  const noteY=upgrading?161:compact?166:224;
-  const backY=upgrading?174:compact?176:237;
+  const noteY=upgrading?161:compact?166:224+(narrowAircraft?75:0);
+  const backY=upgrading?174:compact?176:237+(narrowAircraft?75:0);
   ui.text(locked && !viewingItems?'任务结束后可更换或升级':note,left+width/2,top+noteY,{
     color:MUTED,size:11,align:'center',width
   });

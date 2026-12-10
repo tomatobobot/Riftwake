@@ -110,7 +110,7 @@ export class SceneEffects {
     const pose=this.pose;
     for(const batch of this.batches) batch.material.uniforms.clock.value=time;
     for(const bullet of bullets) {
-      const style=bullet.owner==='player'?(bullet.style ?? 'focus'):'hostile';
+      const style=bullet.owner==='player'?(bullet.style ?? 'focus'):bullet.style==='strike'?'strike':'hostile';
       const {width,length}=TRACERS[style];
       const batch=this.trails[style];
       pose.position.set(bullet.x,1.17,-bullet.y);

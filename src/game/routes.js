@@ -10,10 +10,10 @@ export const ROUTES={
     name:'夜港突围',description:'码头炮阵与增援护航机',bossTime:76,bossName:'港口堡垒',
     rescueAt:24,rescueX:4.5,supplyAt:47,supplyX:-4.3,
     waves:[
-      [1.2,'blockade',1],[5,'line',-1],[9,'zipper',-1],[13,'blockade',-1],
-      [18,'escort',1],[22,'turrets',1],[26,'intercept',-1],[32,'blockade',1],
-      [37,'pincer',-1],[42,'escort',-1],[46,'blockade',-1],[51,'cross',1],
-      [56,'turrets',-1],[61,'zipper',1],[66,'wedge',-1],[71,'blockade',1],[74,'line',-1]
+      [1.2,'blockade',1],[5,'guard',-1],[9,'flank',-1],[13,'blockade',-1],
+      [18,'guard',1],[22,'turrets',1],[26,'intercept',-1],[32,'blockade',1],
+      [37,'dive',-1],[42,'escort',-1],[46,'blockade',-1],[51,'guard',1],
+      [56,'turrets',-1],[61,'zipper',1],[66,'flank',-1],[71,'blockade',1],[74,'line',-1]
     ],
     terrain:[{at:0,art:4},{at:27,art:3},{at:49,art:4}]
   },
@@ -21,10 +21,10 @@ export const ROUTES={
     name:'冰峡疾袭',description:'高速交错编队与冰雾伏击',bossTime:70,bossName:'冰峡哨站',
     rescueAt:21,rescueX:-3.8,supplyAt:43,supplyX:3.8,
     waves:[
-      [1.1,'zipper',-1],[5,'line',1],[8.8,'zipper',1],[13,'pincer',1],
-      [17,'cross',-1],[22,'intercept',1],[26,'zipper',-1],[31,'wedge',1],
-      [35,'line',-1],[39,'zipper',1],[44,'pincer',-1],[48,'escort',1],
-      [52,'zipper',-1],[56,'turrets',1],[61,'zipper',1],[65,'wedge',-1],[68,'cross',1]
+      [1.1,'zipper',-1],[5,'dive',1],[8.8,'zipper',1],[13,'flank',1],
+      [17,'cross',-1],[22,'intercept',1],[26,'dive',-1],[31,'wedge',1],
+      [35,'line',-1],[39,'flank',1],[44,'pincer',-1],[48,'guard',1],
+      [52,'zipper',-1],[56,'turrets',1],[61,'dive',1],[65,'wedge',-1],[68,'cross',1]
     ],
     terrain:[{at:0,art:5},{at:23,art:2},{at:42,art:5}]
   }

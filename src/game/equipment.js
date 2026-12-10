@@ -3,7 +3,9 @@ export const AIRCRAFT={
   scout:{name:'疾隼',description:'高速小机身 · 5 格机体',hull:5,shield:1,speed:1.24,damage:.94,hitbox:.86},
   heavy:{name:'重明',description:'低速重火力 · 8 格机体 · 双护盾',hull:8,shield:2,speed:.81,damage:1.19,hitbox:1.18},
   wing:{name:'夜蝠',description:'擦弹 3 次就能过载 · 无初始护盾',hull:5,shield:0,speed:1.12,damage:.98,hitbox:.89,grazes:3},
-  tender:{name:'信天翁',description:'拾取范围扩大 · 技能电池双倍补充',hull:6,shield:1,speed:.93,damage:.94,hitbox:1.06,pickupRadius:1.6,chargeGain:2}
+  tender:{name:'信天翁',description:'拾取范围扩大 · 技能电池双倍补充',hull:6,shield:1,speed:.93,damage:.94,hitbox:1.06,pickupRadius:1.6,chargeGain:2},
+  manta:{name:'银魟',description:'每四轮主炮追加一轮双翼侧射',hull:7,shield:1,speed:.91,damage:1.04,hitbox:1.15,pods:true},
+  lark:{name:'金翎',description:'释放技能后自动进入短时火力过载',hull:5,shield:1,speed:1.17,damage:.91,hitbox:.9,skillOverdrive:2.6}
 };
 
 export const SKILLS={

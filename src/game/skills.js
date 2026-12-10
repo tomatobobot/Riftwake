@@ -1,6 +1,7 @@
 import {SKILLS} from './equipment.js';
 import {FIELD} from './rules.js';
 import {distance} from './math.js';
+import {triggerOverdrive} from './player.js';
 
 export function createSkill(id,rank) {
   return {id,rank,left:1+rank,cooldown:0,radius:7.4+rank*.6};
@@ -55,6 +56,7 @@ export function useSkill(mission,input) {
     const duration=4.5+skill.rank*.6;
     mission.player.wingmen={left:duration,duration,fireIn:0,damage:11+skill.rank*3};
   } else pulse(mission);
+  if(mission.player.skillOverdrive) triggerOverdrive(mission,mission.player.skillOverdrive);
   mission.audio.push(skill.id);
   return true;
 }

@@ -1,6 +1,7 @@
 import {FIELD, MAX_PROJECTILES} from './rules.js';
 import {graze} from './player.js';
 import {reflectBullet} from './air-support.js';
+import {protectedBy} from './enemy-flight.js';
 import {sweptHitTime} from './swept-hit.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
@@ -37,7 +38,7 @@ export function updateBullets(mission,dt) {
         if(t<hit) {hit=t;victim=part;}
       }
       if(victim) {
-        const plated=victim.locked;
+        const plated=victim.locked || protectedBy(victim);
         if(victim.type) mission.damageEnemy(victim,b.damage);else mission.damagePart(victim,b.damage);
         if(!victim.dead) {
           const x=b.x+(endX-b.x)*hit,y=b.y+(endY-b.y)*hit;

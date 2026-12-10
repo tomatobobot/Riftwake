@@ -23,7 +23,8 @@ try {
   await Promise.all([
     writeFile(join(temp,'index.html'),html),writeFile(join(temp,style),css),
     ...['storm-coast.jpg','tidal-reef.jpg','jungle-river.jpg','storm-breakwater.jpg','cargo-harbor.jpg','ice-fjord.jpg',
-      'route-water-masks.png','aircraft-atlas.webp','explosion-atlas.webp','flight-expansion.webp','tactics-atlas.webp'].map(
+      'route-water-masks.png','aircraft-atlas.webp','explosion-atlas.webp','flight-expansion.webp',
+      'tactics-atlas.webp','squadron-atlas.webp'].map(
       asset=>copyFile(join(root,'assets',asset),join(temp,'assets',asset))
     ),
     copyFile(join(root,'node_modules','three','LICENSE'),join(temp,'assets','THREE-LICENSE.txt'))

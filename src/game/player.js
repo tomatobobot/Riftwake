@@ -7,16 +7,17 @@ const {halfWidth:W,halfHeight:H}=FIELD;
 export function createPlayer(upgrades,aircraft) {
   const frame=AIRCRAFT[aircraft];
   return {
-    aircraft,speed:frame.speed,hitbox:frame.hitbox,x:0,y:-8.5,hull:frame.hull,maxHull:frame.hull,
+    aircraft,speed:frame.speed,hitbox:frame.hitbox,x:0,y:-8.5,vx:0,vy:0,hull:frame.hull,maxHull:frame.hull,
     shield:frame.shield+upgrades.shield,damage:frame.damage*(1+upgrades.cannon*.18),bank:0,
     invuln:0,boost:0,cooldown:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
     grazeGoal:frame.grazes ?? OVERDRIVE.grazes,pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
-    charge:0,overdrive:0,lastVolley:null,phase:null,counter:null,wingmen:null
+    charge:0,overdrive:0,lastVolley:null,phase:null,counter:null,wingmen:null,
+    pods:frame.pods,podCycle:0,skillOverdrive:frame.skillOverdrive
   };
 }
 
 export function move(mission,input,dt) {
-  const p=mission.player,x=p.x;
+  const p=mission.player,x=p.x,y=p.y;
   if(p.phase) {
     const stride=Math.min(dt,p.phase.left)*26*p.speed;
     p.x+=p.phase.x*stride;
@@ -30,7 +31,8 @@ export function move(mission,input,dt) {
     p.x+=(input.x || 0)*11.5*p.speed*dt/norm;p.y+=(input.y || 0)*11.5*p.speed*dt/norm;
   }
   p.x=clamp(p.x,-W+.43,W-.43);p.y=clamp(p.y,-H+.8,H-3.2);
-  p.bank=approach(p.bank,clamp((p.x-x)/Math.max(dt,.001)*.052,-.58,.58),dt*4.4);
+  p.vx=(p.x-x)/Math.max(dt,.001);p.vy=(p.y-y)/Math.max(dt,.001);
+  p.bank=approach(p.bank,clamp(p.vx*.052,-.58,.58),dt*4.4);
   p.invuln=Math.max(0,p.invuln-dt);p.boost=Math.max(0,p.boost-dt);
   p.overdrive=Math.max(0,p.overdrive-dt);
   if(p.counter) {
@@ -49,6 +51,10 @@ export function move(mission,input,dt) {
   for(let i=0;i<angles.length;i++) {
     mission.fire(p.x+(i-(angles.length-1)*.5)*.16,p.y+.74,angles[i],overloaded?OVERDRIVE.shotSpeed:24,'player',shotDamage,style);
   }
+  if(p.pods && ++p.podCycle===4) {
+    p.podCycle=0;
+    for(const side of [-1,1]) mission.fire(p.x+side*.84,p.y+.29,side*.29,23,'player',shotDamage*.88,'pods');
+  }
   p.lastVolley={at:mission.time,style};
   mission.audio.push(overloaded?'overdriveShot':style==='spread'?'spreadShot':'shot');
 }
@@ -63,7 +69,13 @@ export function graze(mission,bullet,x,y) {
     return;
   }
   p.charge=0;
-  p.overdrive=OVERDRIVE.duration;
+  triggerOverdrive(mission,OVERDRIVE.duration);
+}
+
+export function triggerOverdrive(mission,duration) {
+  const p=mission.player;
+  if(p.overdrive>=duration) return;
+  p.overdrive=duration;
   p.cooldown=Math.min(p.cooldown,.04);
   mission.flash(p.x,p.y,'overdrive',1.45);
   mission.audio.push('overdrive');

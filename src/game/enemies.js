@@ -1,12 +1,14 @@
 import {ENEMIES, FIELD} from './rules.js';
-import {approach, clamp, distance} from './math.js';
+import {distance} from './math.js';
+import {moveEnemy, protectedBy} from './enemy-flight.js';
 import {dropPickup} from './pickups.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
 export function spawn(mission,type,x,y,drift=0) {
   const spec=ENEMIES[type];
-  const enemy={...spec,id:++mission.nextId,type,x,y,originX:x,maxHp:spec.hp,drift,clock:0,timer:spec.first,bank:0,dead:false};
+  const enemy={...spec,id:++mission.nextId,type,x,y,originX:x,maxHp:spec.hp,drift,side:Math.sign(x || drift) || 1,clock:0,phase:'entry',phaseAge:0,passes:0,
+    vx:0,vy:0,heading:Math.PI,timer:spec.first,bank:0,dead:false};
   mission.enemies.push(enemy);mission.spawned++;return enemy;
 }
 
@@ -41,6 +43,22 @@ export function spawnWave(mission,kind,side) {
       const flank=i%2===0?side:-side;
       mission.spawn(i%2===0?'raider':'interceptor',flank*(6.1-i*.56),12.6+i*.78,-flank);
     }
+  } else if(kind==='flank') {
+    mission.spawn('flanker',side*8.3,8.85);
+    mission.spawn('flanker',-side*8.35,10.6);
+    for(let i=0;i<3;i++) mission.spawn('skimmer',(i-1)*2.15,13+i*.83,side);
+  } else if(kind==='dive') {
+    mission.spawn('diver',side*3.8,12.6);
+    mission.spawn('diver',-side*5.5,16.2);
+    mission.spawn('interceptor',side*5.9,13.5,-side);
+    mission.spawn('skimmer',-side,13.65,side);
+  } else if(kind==='guard') {
+    const guard=mission.spawn('warden',side*1.9,13.2);
+    for(const wing of [-1,1]) {
+      const escort=mission.spawn('raider',guard.x+wing*1.85,12.7,wing);
+      escort.guard=guard;
+    }
+    mission.spawn('skimmer',-side*4.9,14.6,side);
   } else if(kind==='blockade') {
     mission.spawn('turret',side*4.8,12.4);
     mission.spawn('turret',-side*4.7,15.4);
@@ -53,6 +71,11 @@ export function spawnWave(mission,kind,side) {
 }
 
 export function damageEnemy(mission,enemy,amount) {
+  const guard=protectedBy(enemy);
+  if(guard) {
+    amount*=.38;
+    enemy.shieldHitAt=mission.time;
+  }
   enemy.hp-=amount;
   if(enemy.hp>0 || enemy.dead) return;
   enemy.dead=true;mission.kills++;mission.score+=enemy.bounty*10;mission.salvage+=Math.round(enemy.bounty*.38);
@@ -63,23 +86,15 @@ export function damageEnemy(mission,enemy,amount) {
 export function updateEnemies(mission,dt) {
   for(const e of mission.enemies) {
     if(e.dead) continue;
-    e.clock+=dt;e.timer-=dt;
-    const beforeX=e.x;
+    e.clock+=dt;e.phaseAge+=dt;e.timer-=dt;
     const drone=e.huntsRescue && mission.rescue?.state==='flight'?mission.rescue:null;
-    if(e.type==='thief' && mission.supply?.state==='falling') {
-      e.x=approach(e.x,mission.supply.x,dt*e.speed);e.y=approach(e.y,mission.supply.y,dt*e.speed);
-    } else if(drone) {
-      e.x=approach(e.x,drone.x,dt*2.6);e.y=approach(e.y,drone.y,dt*2.6);
-    } else {
-      e.y-=e.speed*dt;
-      if(e.type==='interceptor') e.x=clamp(e.originX+e.drift*e.clock*2.65,-W+.35,W-.35);
-      else if(e.type==='skimmer') e.x=e.originX+Math.sin(e.clock*1.15)*e.drift*1.6;
-      else if(e.type==='gunship') e.x=e.originX+Math.sin(e.clock*.8)*1.35;
-      else if(e.type==='raider') e.x=clamp(e.originX+e.drift*(2.2*e.clock+1.22*Math.sin(e.clock*3.3)),-W+.38,W-.38);
+    moveEnemy(mission,e,drone,dt);
+    if(e.y<-H-2 || e.phase==='breakaway' && (Math.abs(e.x)>W+1.8 || e.y>H+2.4)) {
+      e.dead=true;
+      continue;
     }
-    e.bank=approach(e.bank,clamp((e.x-beforeX)/dt*.12,-.5,.5),dt*3.2);
-    if(e.y<-H-2) {e.dead=true;continue;}
-    if(e.y<=H-.8 && e.timer<=0 && (mission.player.y<e.y-.65 || drone)) {
+    const fires=e.type!=='flanker' && e.type!=='diver';
+    if(fires && e.y<=H-.8 && e.timer<=0 && (mission.player.y<e.y-.65 || drone)) {
       const heavy=e.type==='gunship' || e.type==='turret' || e.type==='carrier';
       const count=heavy?5:e.type==='raider'?3:e.type==='interceptor'?2:1;
       mission.fan(e,drone || mission.player,heavy?.2:.14,count,heavy?7.3:8.8,drone?'hunter':'enemy');

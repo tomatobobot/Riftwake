@@ -2,6 +2,7 @@ import {OVERDRIVE} from '../game/rules.js';
 import {MAX_SHIELD, MODULES, PICKUPS} from '../game/equipment.js';
 import {drawBeam, drawHitEffect, drawShield, drawVolley} from './battle-effects.js';
 import {drawCounter, drawLance, drawPhase} from './skill-effects.js';
+import {drawEnemySignals} from './enemy-signals.js';
 
 const FONT='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const MONO='"SF Mono",ui-monospace,monospace';
@@ -159,6 +160,7 @@ export class FlightHud {
       drawBeam(c,beam,this.world(x-width/2,from),this.world(x+width/2,from),h);
     }
     const center=this.world(player.x,player.y),reduced=this.view.reduced;
+    drawEnemySignals(this,game.enemies,unit,game.time);
     drawShield(c,player,game.time,center,unit,reduced);
     if(player.counter) drawCounter(c,player.counter,center,unit,game.time,reduced);
     if(player.phase) drawPhase(c,player.phase,center,unit,reduced);
