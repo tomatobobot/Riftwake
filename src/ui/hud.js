@@ -17,12 +17,11 @@ export class FlightHud {
     this.ctx=canvas.getContext('2d');
   }
 
-  resize(w,h) {
+  resize(w,h,dpr) {
     this.w=w;
     this.h=h;
-    this.dpr=this.view.pixelRatio;
-    this.canvas.width=Math.round(w*this.dpr);
-    this.canvas.height=Math.round(h*this.dpr);
+    this.canvas.width=Math.floor(w*dpr);
+    this.canvas.height=Math.floor(h*dpr);
   }
 
   world(x,y) {
@@ -167,7 +166,7 @@ export class FlightHud {
 
   draw(game,mode) {
     const c=this.ctx,w=this.w,h=this.h;
-    c.setTransform(this.dpr,0,0,this.dpr,0,0);
+    c.setTransform(this.canvas.width/w,0,0,this.canvas.height/h,0,0);
     c.clearRect(0,0,w,h);
     if(!game || !['playing','paused'].includes(mode)) return;
 

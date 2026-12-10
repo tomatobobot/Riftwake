@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {explosionAtlasUrl} from '../assets.js';
 import {AircraftDebris, MAX_WRECKS, wreckPosition} from './aircraft-debris.js';
 import {drift, random} from './particle-motion.js';
+import {uploadInstances} from './instance-upload.js';
 
 const MAX_BLASTS=18;
 const TAU=Math.PI*2;
@@ -88,7 +89,8 @@ function metalFragments() {
 }
 
 export class ExplosionEffects {
-  constructor(scene,aircraft,invalidate) {
+  constructor(scene,aircraft,invalidate,lowPower) {
+    this.lowPower=lowPower;
     this.pose=new THREE.Object3D();
     this.trailPoint=new THREE.Vector3();
     this.wreckage=new AircraftDebris(scene,aircraft);
@@ -138,7 +140,7 @@ export class ExplosionEffects {
       this.particle(this.embers,x,1.7,z,0,size*1.35,size*1.38,flash*.94,1);
       return;
     }
-    for(let i=0;i<(reduced?3:5);i++) {
+    for(let i=0;i<(reduced || this.lowPower?3:5);i++) {
       const s=seed+i*17.73,age=time-i*.027;
       if(age<0 || age>=flameLife) continue;
       const t=age/flameLife,phase=1-(1-t)**2;
@@ -156,7 +158,7 @@ export class ExplosionEffects {
 
   drawSmoke(x,z,size,time,seed,reduced) {
     if(!this.ready) return;
-    for(let i=0;i<(reduced?4:8);i++) {
+    for(let i=0;i<(reduced || this.lowPower?4:8);i++) {
       const s=seed+i*13.29,age=time-.055-i*.053;
       if(age<=0) continue;
       const lifetime=.79+random(s+2)*.37+size*.13;
@@ -197,7 +199,8 @@ export class ExplosionEffects {
 
   drawWreckTrail(path,time) {
     const point=this.trailPoint;
-    for(let i=0;i<6;i++) {
+    const puffs=this.lowPower?3:6;
+    for(let i=0;i<puffs;i++) {
       const age=.047+i*.064,emitted=time-age;
       if(emitted<.13 || emitted>.77) continue;
       wreckPosition(path,emitted,false,point);
@@ -216,7 +219,7 @@ export class ExplosionEffects {
   }
 
   drawEmbers(x,z,size,time,seed,reduced) {
-    const count=reduced?6:13;
+    const count=reduced || this.lowPower?6:13;
     for(let i=0;i<count;i++) {
       const s=seed+i*7.67;
       const burn=.29+random(s+1)*.52;
@@ -240,7 +243,7 @@ export class ExplosionEffects {
     const time=mission.time+afterward;
     if(mission.status==='playing') for(const missile of mission.bullets.active) {
       const flight=missile.guidance;
-      if(!flight || time-(this.lastPuff.get(flight) ?? -Infinity)<.029) continue;
+      if(!flight || time-(this.lastPuff.get(flight) ?? -Infinity)<(this.lowPower?.055:.029)) continue;
       this.lastPuff.set(flight,time);
       const x=missile.x-Math.sin(flight.heading)*.63,z=-missile.y+Math.cos(flight.heading)*.63;
       this.trail.push({x,z,time,seed:x*9.1+z*1.7+time*3.7});
@@ -260,8 +263,9 @@ export class ExplosionEffects {
     this.wreckage.begin();
     this.drawMissileSmoke(mission,afterward,reduced);
     const effects=mission?.effects ?? [];
+    const blastLimit=this.lowPower?10:MAX_BLASTS,wreckLimit=this.lowPower?4:MAX_WRECKS;
     let visible=0,wrecks=0;
-    for(let i=effects.length-1;i>=0 && visible<MAX_BLASTS;i--) {
+    for(let i=effects.length-1;i>=0 && visible<blastLimit;i--) {
       const event=effects[i];
       const missile=event.kind==='missileBlast';
       if((!missile && event.kind!=='blast') || event.age<=afterward) continue;
@@ -270,23 +274,22 @@ export class ExplosionEffects {
       const {x,y}=event,z=-y;
       const size=event.size*(missile?.78:event.airframe?.89:1);
       const seed=x*2.173+z*3.711+(event.startedAt ?? 0)*5.431;
-      const wreck=event.airframe && wrecks<MAX_WRECKS?this.wreckage.draw(event,time,reduced):null;
+      const wreck=event.airframe && wrecks<wreckLimit?this.wreckage.draw(event,time,reduced):null;
       if(wreck) {
         wrecks++;
         if(this.ready && !reduced) this.drawWreckTrail(wreck,time);
       }
       this.drawFire(x,z,size,time,seed,reduced);
       this.drawSmoke(x,z,size,time,seed+3,reduced);
-      if(!reduced && !missile) this.drawDebris(x,z,size,time,seed+11,wreck?6:9);
+      if(!reduced && !missile) this.drawDebris(x,z,size,time,seed+11,this.lowPower?3:wreck?6:9);
       this.drawEmbers(x,z,size,time,seed+21,reduced);
     }
 
     this.wreckage.finish();
     for(const batch of this.batches) if(batch.count) {
-      batch.instanceMatrix.needsUpdate=true;
-      const intensity=batch.geometry.getAttribute('intensity');
-      if(intensity) intensity.needsUpdate=true;
-      if(batch.instanceColor) batch.instanceColor.needsUpdate=true;
+      uploadInstances(batch.instanceMatrix,batch.count);
+      uploadInstances(batch.geometry.getAttribute('intensity'),batch.count);
+      uploadInstances(batch.instanceColor,batch.count);
     }
   }
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {ATLAS_SIZE} from '../assets.js';
 import {enemyFlightScale, PLAYER_FLIGHT_SCALE} from './aircraft-art.js';
 import {drift, random} from './particle-motion.js';
+import {uploadInstances} from './instance-upload.js';
 
 export const MAX_WRECKS=8;
 const JET={root:.39,nose:.45,tail:.69,wingX:.26,wingY:.68};
@@ -166,8 +167,8 @@ export class AircraftDebris {
 
   finish() {
     for(const mesh of this.active) {
-      mesh.instanceMatrix.needsUpdate=true;
-      mesh.instanceColor.needsUpdate=true;
+      uploadInstances(mesh.instanceMatrix,mesh.count);
+      uploadInstances(mesh.instanceColor,mesh.count);
     }
   }
 }

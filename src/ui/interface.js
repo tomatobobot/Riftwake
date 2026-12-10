@@ -28,13 +28,12 @@ export class GameInterface {
     }
   }
 
-  resize(w,h,stage) {
+  resize(w,h,stage,dpr) {
     this.w=w;
     this.h=h;
     this.stage=stage;
-    const dpr=Math.min(devicePixelRatio || 1,2.5,Math.sqrt(1750000/(w*h)));
-    this.canvas.width=Math.round(w*dpr);
-    this.canvas.height=Math.round(h*dpr);
+    this.canvas.width=Math.floor(w*dpr);
+    this.canvas.height=Math.floor(h*dpr);
   }
 
   focus(id) {

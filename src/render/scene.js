@@ -23,13 +23,15 @@ const EXHAUST={
 };
 const PROPELLERS={heavy:[.54,-.65],tender:[.95,-.15]};
 
-function lightScene(scene,renderer) {
-  const environment=new RoomEnvironment();
-  const reflections=new THREE.PMREMGenerator(renderer);
-  scene.environment=reflections.fromScene(environment,.085,{size:64}).texture;
-  scene.environmentIntensity=.54;
-  environment.dispose();
-  reflections.dispose();
+function lightScene(scene,renderer,lowPower) {
+  if(!lowPower) {
+    const environment=new RoomEnvironment();
+    const reflections=new THREE.PMREMGenerator(renderer);
+    scene.environment=reflections.fromScene(environment,.085,{size:64}).texture;
+    scene.environmentIntensity=.54;
+    environment.dispose();
+    reflections.dispose();
+  }
 
   const sun=new THREE.DirectionalLight('#ffead3',2.5);
   sun.position.set(-7,9,-6);
@@ -39,8 +41,12 @@ function lightScene(scene,renderer) {
 }
 
 export class OceanScene {
-  constructor(canvas,invalidate) {
-    const r=this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+  constructor(canvas,invalidate,budget) {
+    this.budget=budget;
+    const {lowPower}=budget;
+    const r=this.renderer=new THREE.WebGLRenderer({
+      canvas,antialias:!lowPower,alpha:false,powerPreference:lowPower?'low-power':'high-performance'
+    });
     r.outputColorSpace=THREE.SRGBColorSpace;
     r.toneMapping=THREE.ACESFilmicToneMapping;
     r.toneMappingExposure=1.12;
@@ -51,15 +57,16 @@ export class OceanScene {
     this.camera.position.set(0,31,0);
     this.camera.up.set(0,0,-1);
     this.camera.lookAt(0,0,0);
-    lightScene(this.scene,r);
+    lightScene(this.scene,r,lowPower);
 
-    const anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy());
-    this.ocean=createOcean(anisotropy,invalidate);
+    const anisotropy=Math.min(lowPower?2:8,r.capabilities.getMaxAnisotropy());
+    this.ocean=createOcean(anisotropy,invalidate,lowPower);
     this.scene.add(this.ocean.mesh);
     this.models=createModels();
     this.templates=new Map();
     this.live=new Map();
     this.pool=new Map();
+    this.currentActors=new Set();
 
     this.aircraft=new AircraftArt(this.models,anisotropy,invalidate);
     this.player=new THREE.Group();
@@ -75,24 +82,30 @@ export class OceanScene {
     this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply,...this.wingmen);
 
     this.effects=new SceneEffects(this.scene);
-    this.explosions=new ExplosionEffects(this.scene,this.aircraft,invalidate);
+    this.explosions=new ExplosionEffects(this.scene,this.aircraft,invalidate,lowPower);
     this.pickupArt=new PickupArt(this.scene);
     this.worldW=W;
     this.reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   }
 
   resize(w,h) {
+    this.width=w;
+    this.height=h;
     const aspect=w/Math.max(1,h),halfH=Math.max(H,W/aspect);
     this.worldH=halfH;
     this.worldW=halfH*aspect;
     this.previewScale=3.48*Math.min(1,h/500);
     this.previewZ=-halfH*(h<450?.19:.08);
-    this.pixelRatio=Math.min(globalThis.devicePixelRatio || 1,2.5,Math.sqrt(1600000/Math.max(1,w*h)));
-    this.renderer.setPixelRatio(this.pixelRatio);
-    this.renderer.setSize(w,h,false);
+    this.updateResolution();
     Object.assign(this.camera,{left:-this.worldW,right:this.worldW,top:halfH,bottom:-halfH});
     this.camera.updateProjectionMatrix();
     this.ocean.resize(this.worldW,halfH);
+  }
+
+  updateResolution() {
+    const {width,height}=this;
+    const ratio=this.budget.worldRatio(width,height,globalThis.devicePixelRatio || 1);
+    this.renderer.setDrawingBufferSize(width,height,ratio);
   }
 
   actor(type,id) {
@@ -154,9 +167,10 @@ export class OceanScene {
   }
 
   drawEnemies(enemies,time) {
-    const current=new Set();
+    const current=this.currentActors;
+    current.clear();
     for(const enemy of enemies) {
-      if(enemy.dead) continue;
+      if(enemy.dead || Math.abs(enemy.x)>this.worldW+2 || Math.abs(enemy.y)>this.worldH+2) continue;
       current.add(enemy.id);
       const mesh=this.actor(enemy.type,enemy.id);
       mesh.position.set(enemy.x,enemy.type==='turret'?.15:1.14,-enemy.y);
@@ -224,7 +238,7 @@ export class OceanScene {
     this.drawBoss(battle?.boss);
     this.drawObjectives(battle?.rescue,battle?.supply,time);
     this.pickupArt.draw(battle?.pickups ?? [],this.aircraft.textures,this.reduced);
-    if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time);
+    if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH);
     this.effects.commit();
     this.explosions.draw(battle,mode==='results'?aftermath:0,this.reduced);
     this.renderer.render(this.scene,this.camera);

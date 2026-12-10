@@ -5,6 +5,7 @@ import {FlightAudio} from './audio.js';
 import {GameDisplay} from './display.js';
 import {FrameClock} from './frame-clock.js';
 import {FlightInput} from './input.js';
+import {RenderBudget} from '../render/render-budget.js';
 
 const STEP=1/60;
 
@@ -13,15 +14,24 @@ export function startGame(root) {
   const state={screen:'ready',profile,session:null,report:null};
   const clock=new FrameClock();
   const audio=new FlightAudio(profile.muted);
-  const display=new GameDisplay(root,state,activate);
-  const mobile=matchMedia('(max-width: 640px) and (pointer: coarse)');
+  const renderBudget=new RenderBudget(matchMedia('(pointer: coarse)').matches);
+  const display=new GameDisplay(root,state,activate,renderBudget,requestFrame);
   let input,elapsed=0,budget=0,aftermath=0,aftermathDuration=0;
+  let frameId=null,lastUpdate=performance.now();
+
+  function requestFrame() {
+    if(frameId===null && !document.hidden && state.screen!=='error') {
+      frameId=requestAnimationFrame(frame);
+    }
+  }
 
   function setScreen(screen,focus) {
     state.screen=screen;
     input?.clear();
     budget=0;
-    clock.reset(performance.now());
+    lastUpdate=performance.now();
+    clock.reset(lastUpdate);
+    renderBudget.resetTiming();
     display.showScreen(focus);
   }
 
@@ -116,6 +126,7 @@ export function startGame(root) {
   function advance(dt) {
     const session=state.session;
     budget+=dt;
+    if(budget<STEP) return;
     const controls=input.read();
     while(budget>=STEP && session.status==='playing') {
       session.step(STEP,controls);
@@ -128,19 +139,23 @@ export function startGame(root) {
   }
 
   function frame(now) {
-    if(state.screen==='error') return;
-    requestAnimationFrame(frame);
+    frameId=null;
+    if(state.screen==='error' || document.hidden) return;
+    const simulationStep=Math.max(0,Math.min(.1,(now-lastUpdate)/1000));
+    lastUpdate=now;
+    if(state.screen==='playing') advance(simulationStep);
     const playing=state.screen==='playing';
     const settling=state.screen==='results' && aftermath<aftermathDuration;
-    const preview=state.screen==='ready' && !display.view.reduced;
-    const fps=playing || settling?(mobile.matches?40:60):preview?(mobile.matches?16:24):0;
+    const preview=state.screen==='ready' && !renderBudget.lowPower && !display.view.reduced;
+    const fps=playing || settling?renderBudget.fps:preview?24:0;
     const dt=fps?clock.tick(now,fps):null;
     if(dt!==null) {
-      if(playing) advance(dt);
       if(settling) aftermath=Math.min(aftermathDuration,aftermath+dt);
       elapsed+=dt;
+      if(playing && renderBudget.observe(now)) display.view.updateResolution();
     }
     display.draw(elapsed,dt!==null,aftermath);
+    if(playing || preview || settling && aftermath<aftermathDuration) requestFrame();
   }
 
   try {
@@ -151,7 +166,7 @@ export function startGame(root) {
       onEscape:escape,onSkill:launchSkill,onSuspend:suspend
     });
     setScreen('ready');
-    requestAnimationFrame(frame);
+    document.addEventListener('visibilitychange',requestFrame);
   } catch(error) {
     console.error(error);
     fail();

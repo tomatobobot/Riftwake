@@ -27,6 +27,7 @@ export class Projectiles {
 
 export function updateBullets(mission,dt) {
   const p=mission.player;
+  const parts=mission.boss?.parts;
   for(let i=mission.bullets.active.length-1;i>=0;i--) {
     const b=mission.bullets.active[i];
     if(b.guidance) guideMissile(mission,b,dt);
@@ -40,7 +41,7 @@ export function updateBullets(mission,dt) {
         const t=sweptHitTime(b.x,b.y,endX,endY,target.x,target.y,target.radius,target.radius*.83);
         if(t<hit) {hit=t;victim=target;}
       }
-      for(const part of mission.boss?.parts || []) {
+      if(parts) for(const part of parts) {
         if(part.dead) continue;
         const t=sweptHitTime(b.x,b.y,endX,endY,part.x,part.y,part.radius,part.radius*.77);
         if(t<hit) {hit=t;victim=part;}

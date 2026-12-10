@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {AIRCRAFT_IMAGES, ATLAS_SIZE, PICKUP_IMAGES, SKILL_IMAGES} from '../assets.js';
 import {MAX_PICKUPS, MODULES, PICKUPS, SKILLS} from '../game/equipment.js';
+import {uploadInstances} from './instance-upload.js';
 
 const FRAMES={
   ...PICKUP_IMAGES,
@@ -100,10 +101,8 @@ export class PickupArt {
       halo.setMatrixAt(index,pose.matrix);
       halo.setColorAt(index,airframe?AIRFRAME_GLOW:COLORS[kind]);
     }
-    for(const batch of this.batches.values()) if(batch.count) batch.instanceMatrix.needsUpdate=true;
-    if(halo.count) {
-      halo.instanceMatrix.needsUpdate=true;
-      halo.instanceColor.needsUpdate=true;
-    }
+    for(const batch of this.batches.values()) uploadInstances(batch.instanceMatrix,batch.count);
+    uploadInstances(halo.instanceMatrix,halo.count);
+    uploadInstances(halo.instanceColor,halo.count);
   }
 }

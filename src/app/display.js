@@ -11,8 +11,10 @@ function create(tag,id,className) {
 }
 
 export class GameDisplay {
-  constructor(root,state,activate) {
+  constructor(root,state,activate,renderBudget,requestFrame) {
     this.state=state;
+    this.renderBudget=renderBudget;
+    this.requestFrame=requestFrame;
     this.sceneDirty=true;
     this.uiDirty=true;
     this.lastRadio='';
@@ -37,11 +39,17 @@ export class GameDisplay {
     this.stage.append(this.world,this.hudCanvas);
     this.shell.append(this.stage,interfaceCanvas,controls,this.details,this.announcement);
     root.append(this.shell);
-    this.menu=new GameInterface(interfaceCanvas,controls,activate,()=>{this.uiDirty=true;});
+    this.menu=new GameInterface(interfaceCanvas,controls,activate,()=>{
+      this.uiDirty=true;
+      this.requestFrame();
+    });
   }
 
   initializeWorld(onContextLost) {
-    this.view=new OceanScene(this.world,()=>{this.sceneDirty=true;});
+    this.view=new OceanScene(this.world,()=>{
+      this.sceneDirty=true;
+      this.requestFrame();
+    },this.renderBudget);
     this.hud=new FlightHud(this.hudCanvas,this.view);
     this.world.addEventListener('webglcontextlost',event=>{
       event.preventDefault();
@@ -52,8 +60,7 @@ export class GameDisplay {
   observeLayout(onResize) {
     this.resize();
     const observer=new ResizeObserver(()=>{
-      onResize();
-      this.resize();
+      if(this.resize()) onResize();
     });
     observer.observe(this.shell);
     observer.observe(this.stage);
@@ -63,13 +70,19 @@ export class GameDisplay {
     const {clientWidth:w,clientHeight:h,offsetLeft:x,offsetTop:y}=this.stage;
     if(!w || !h) return;
     const radius=parseFloat(getComputedStyle(this.stage).borderTopLeftRadius);
-    this.menu.resize(this.shell.clientWidth,this.shell.clientHeight,{x,y,w,h,radius});
+    const sw=this.shell.clientWidth,sh=this.shell.clientHeight,dpr=globalThis.devicePixelRatio || 1;
+    const layout=`${sw},${sh},${x},${y},${w},${h},${radius},${dpr}`;
+    if(layout===this.layout) return;
+    this.layout=layout;
+    this.menu.resize(sw,sh,{x,y,w,h,radius},this.renderBudget.overlayRatio(sw,sh,dpr));
     if(this.view && this.state.screen!=='error') {
       this.view.resize(w,h);
-      this.hud.resize(w,h);
+      this.hud.resize(w,h,this.renderBudget.overlayRatio(w,h,dpr));
       this.sceneDirty=true;
     }
     this.drawInterface();
+    this.requestFrame();
+    return true;
   }
 
   showScreen(focus) {
@@ -77,6 +90,7 @@ export class GameDisplay {
     this.sceneDirty=true;
     this.details.textContent=describeScreen(this.state);
     this.drawInterface();
+    this.requestFrame();
     if(focus==='stage') this.stage.focus({preventScroll:true});
     else if(focus) this.menu.focus(focus);
   }
@@ -90,6 +104,7 @@ export class GameDisplay {
     this.details.textContent=describeScreen(this.state);
     this.uiDirty=true;
     if(scene) this.sceneDirty=true;
+    this.requestFrame();
   }
 
   announce(text) {

@@ -44,6 +44,15 @@ void main() {
 
   // Interfering swells have their own clock and light normals, separate from the scrolling photograph.
   vec2 p=vec2(x,vUV.y);
+#if LOW_POWER_WATER == 1
+  float primary=dot(p,vec2(37.,-53.))+waveTime*3.6;
+  float secondary=dot(p,vec2(-47.,-83.))+waveTime*4.8;
+  float swellA=sin(primary),swellB=cos(secondary);
+  float crest=smoothstep(.46,.94,swellA*.63+swellB*.37);
+  float light=swell*(.15*swellA+.084*swellB);
+  float highlights=swell*crest*.012;
+  vec2 displace=swell*vec2(swellB*.0042,(swellA+swellB)*-.0032);
+#else
   float warp=1.35*sin(p.x*10.+p.y*6.+waveTime*.27);
   float primary=dot(p,vec2(37.,-53.))+waveTime*3.6+warp;
   float secondary=dot(p,vec2(-47.,-83.))+waveTime*4.8-warp*.6;
@@ -57,6 +66,7 @@ void main() {
   float light=swell*((diffuse-.854)*.8+sin(primary)*.11+sin(secondary)*.064);
   float highlights=swell*(reflection*.006+crest*.012*(.67+.33*sin(capillary)));
   vec2 displace=swell*(slope*.0059+vec2(cos(secondary),sin(primary))*.0015);
+#endif
 
   vec3 sea=waterAt(coast,coastMask,uv,dx,dy,displace,light,highlights);
   if(change>0.) {

@@ -18,7 +18,7 @@ function setMaskTile(uniform,index) {
   uniform.value.set(index%2*.5,(2-Math.floor(index/2))/3);
 }
 
-export function createOcean(anisotropy,invalidate) {
+export function createOcean(anisotropy,invalidate,lowPower) {
   const textures=[],requested=new Set();
   const uniforms={
     coast:{value:null},nextCoast:{value:null},waterMasks:{value:null},maskReady:{value:false},
@@ -27,26 +27,24 @@ export function createOcean(anisotropy,invalidate) {
     change:{value:0},swell:{value:1},storm:{value:0},rain:{value:0},snow:{value:0}
   };
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
-    uniforms,vertexShader:planeVertex,fragmentShader:waterFragment
+    uniforms,vertexShader:planeVertex,fragmentShader:waterFragment,defines:{LOW_POWER_WATER:lowPower?1:0}
   }));
   mesh.rotation.x=-Math.PI/2;
   mesh.position.y=-.05;
   mesh.visible=false;
 
   const loader=new THREE.TextureLoader();
-  function requestTerrain(terrain) {
-    for(const {art} of terrain) {
-      if(requested.has(art)) continue;
-      requested.add(art);
-      loader.load(oceanTextureUrls[art],texture=>{
-        texture.colorSpace=THREE.SRGBColorSpace;
-        texture.anisotropy=anisotropy;
-        textures[art]=texture;
-        invalidate();
-      });
-    }
+  function requestTerrain(art) {
+    if(requested.has(art)) return;
+    requested.add(art);
+    loader.load(oceanTextureUrls[art],texture=>{
+      texture.colorSpace=THREE.SRGBColorSpace;
+      texture.anisotropy=anisotropy;
+      textures[art]=texture;
+      invalidate();
+    });
   }
-  requestTerrain(ROUTES.storm.terrain);
+  requestTerrain(ROUTES.storm.terrain[0].art);
   loader.load(waterMaskUrl,texture=>{
     uniforms.waterMasks.value=texture;
     uniforms.maskReady.value=true;
@@ -61,12 +59,13 @@ export function createOcean(anisotropy,invalidate) {
     },
     draw(time,playing,reduced,routeId) {
       const terrain=ROUTES[routeId].terrain;
-      requestTerrain(terrain);
+      const sector=playing?terrain.findLastIndex(stage=>time>=stage.at):0;
+      const target=terrain[sector],upcoming=terrain[sector+1];
+      requestTerrain(target.art);
+      if(playing && upcoming && upcoming.at-time<=8) requestTerrain(upcoming.art);
       const base=textures.findIndex(Boolean);
       mesh.visible=base!==-1;
       if(!mesh.visible) return;
-      const sector=playing?terrain.findLastIndex(stage=>time>=stage.at):0;
-      const target=terrain[sector];
       const prior=terrain[Math.max(0,sector-1)].art;
       let from=textures[prior]?prior:textures[terrain[0].art]?terrain[0].art:base;
       const to=textures[target.art]?target.art:from;

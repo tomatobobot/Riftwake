@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {PROJECTILE_LIFE} from '../game/rules.js';
 import {createTracerBatch, TRACERS} from './tracers.js';
+import {uploadInstances} from './instance-upload.js';
 
 const effectVertex=`varying vec2 vUV;void main(){
   vUV=uv;
@@ -106,12 +107,13 @@ export class SceneEffects {
     this.shadow.setMatrixAt(this.shadow.count++,pose.matrix);
   }
 
-  addTracers(bullets,time) {
+  addTracers(bullets,time,halfWidth,halfHeight) {
     const pose=this.pose;
     for(const batch of this.batches) batch.material.uniforms.clock.value=time;
     for(const bullet of bullets) {
       const style=bullet.owner==='player'?(bullet.style ?? 'focus'):bullet.style==='strike'?'strike':'hostile';
       const {width,length}=TRACERS[style];
+      if(Math.abs(bullet.x)>halfWidth+length || Math.abs(bullet.y)>halfHeight+length) continue;
       const batch=this.trails[style];
       pose.position.set(bullet.x,1.17,-bullet.y);
       pose.rotation.set(0,-Math.atan2(bullet.vx,bullet.vy),0);
@@ -128,10 +130,10 @@ export class SceneEffects {
   }
 
   commit() {
-    if(this.shadow.count) this.shadow.instanceMatrix.needsUpdate=true;
+    uploadInstances(this.shadow.instanceMatrix,this.shadow.count);
     for(const batch of this.batches) if(batch.count) {
-      batch.instanceMatrix.needsUpdate=true;
-      batch.geometry.getAttribute('seed').needsUpdate=true;
+      uploadInstances(batch.instanceMatrix,batch.count);
+      uploadInstances(batch.geometry.getAttribute('seed'),batch.count);
     }
   }
 }
