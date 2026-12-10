@@ -4,8 +4,10 @@ export const MAX_PROJECTILES = 740;
 export const PROJECTILE_LIFE = { player: 1.8, hostile: 6 };
 export const OVERDRIVE = { grazes: 5, duration: 4, intervalScale: .56, damageScale: 1.52, shotSpeed: 30 };
 export const LOADOUTS = {
-  focus: { name: '聚焦主炮', description: '双束直射，适合击破装甲与首领部件', interval: .145, damage: 9, angles: [-.016, .016] },
-  spread: { name: '扫荡主炮', description: '五路散射，适合拦截横向编队', interval: .165, damage: 7.5, angles: [-.28, -.14, 0, .14, .28] }
+  focus: { name: '聚焦主炮', short:'聚焦', description: '双束直射，适合击破装甲与首领部件', interval: .145, damage: 9, angles: [-.016, .016] },
+  spread: { name: '扫荡主炮', short:'扫荡', description: '五路散射，适合拦截横向编队', interval: .165, damage: 7.5, angles: [-.28, -.14, 0, .14, .28] },
+  rail: { name: '电磁轨炮', short:'轨炮', description: '蓄能后发射高速贯穿弹，最多命中三个目标', interval: .71, startup:.51, damage: 70, speed:43, pierce:3 },
+  pulse: { name: '脉冲炮', short:'脉冲', description: '每轮连续发射三组双联脉冲', interval: .49, damage:11, angles:[-.065,.065], speed:29, burst:3, spacing:.077 }
 };
 
 export const UPGRADES = {
@@ -24,14 +26,16 @@ export const ENEMIES = {
   carrier: { hp: 103, radius: .88, speed: 1.9, first: 1.3, interval: 2.45, bounty: 64 },
   flanker: { hp: 31, radius: .64, speed: 5.6, first: 0, interval: 0, bounty: 35 },
   diver: { hp: 38, radius: .61, speed: 6.3, first: 0, interval: 0, bounty: 42 },
-  warden: { hp: 72, radius: .82, speed: 2.45, first: 1.75, interval: 2.7, bounty: 54 }
+  warden: { hp: 72, radius: .82, speed: 2.45, first: 1.75, interval: 2.7, bounty: 54 },
+  weaver: { hp: 30, radius: .58, speed: 4.6, first: 1.6, interval: 2.2, bounty: 40 },
+  siege: { hp: 86, radius: .97, speed: 3.2, first: 0, interval: 0, bounty: 68 }
 };
 
 // [time in seconds, formation, side]. The sign mirrors a formation across the channel.
 export const WAVES = [
   [1.2, 'line', 1], [5, 'flank', -1], [9, 'dive', 1], [13, 'turrets', 1],
-  [17, 'pincer', -1], [21, 'guard', 1], [25, 'line', -1], [29, 'intercept', 1],
-  [34, 'flank', 1], [38, 'turrets', -1], [42, 'wedge', -1], [46, 'dive', 1],
+  [17, 'weavers', -1], [21, 'guard', 1], [25, 'line', -1], [29, 'intercept', 1],
+  [34, 'flank', 1], [38, 'turrets', -1], [42, 'siege', -1], [46, 'dive', 1],
   [50, 'cross', -1], [55, 'guard', 1], [59, 'line', -1], [63, 'turrets', 1],
   [67, 'wedge', -1], [71, 'pincer', 1], [75, 'escort', 1], [78, 'line', -1]
 ];

@@ -59,6 +59,14 @@ export function spawnWave(mission,kind,side) {
       escort.guard=guard;
     }
     mission.spawn('skimmer',-side*4.9,14.6,side);
+  } else if(kind==='weavers') {
+    for(let i=0;i<3;i++) mission.spawn('weaver',side*(i-1)*3.15,12.5+i*.9,side);
+    mission.spawn('interceptor',side*5.4,14.9,-side);
+    mission.spawn('skimmer',-side*5.1,14.3,side);
+  } else if(kind==='siege') {
+    mission.spawn('siege',side*3.7,12.2);
+    for(const wing of [-1,1]) mission.spawn('skimmer',side*2+wing*1.7,13.15,wing);
+    mission.spawn('raider',-side*4.1,13.85,side);
   } else if(kind==='blockade') {
     mission.spawn('turret',side*4.8,12.4);
     mission.spawn('turret',-side*4.7,15.4);
@@ -93,7 +101,7 @@ export function updateEnemies(mission,dt) {
       e.dead=true;
       continue;
     }
-    const fires=e.type!=='flanker' && e.type!=='diver';
+    const fires=e.type!=='flanker' && e.type!=='diver' && e.type!=='siege' && e.phase!=='sidestep';
     if(fires && e.y<=H-.8 && e.timer<=0 && (mission.player.y<e.y-.65 || drone)) {
       const heavy=e.type==='gunship' || e.type==='turret' || e.type==='carrier';
       const count=heavy?5:e.type==='raider'?3:e.type==='interceptor'?2:1;

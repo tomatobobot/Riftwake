@@ -5,7 +5,9 @@ export const AIRCRAFT={
   wing:{name:'夜蝠',description:'擦弹 3 次就能过载 · 无初始护盾',hull:5,shield:0,speed:1.12,damage:.98,hitbox:.89,grazes:3},
   tender:{name:'信天翁',description:'拾取范围扩大 · 技能电池双倍补充',hull:6,shield:1,speed:.93,damage:.94,hitbox:1.06,pickupRadius:1.6,chargeGain:2},
   manta:{name:'银魟',description:'每四轮主炮追加一轮双翼侧射',hull:7,shield:1,speed:.91,damage:1.04,hitbox:1.15,pods:true},
-  lark:{name:'金翎',description:'释放技能后自动进入短时火力过载',hull:5,shield:1,speed:1.17,damage:.91,hitbox:.9,skillOverdrive:2.6}
+  lark:{name:'金翎',description:'释放技能后自动进入短时火力过载',hull:5,shield:1,speed:1.17,damage:.91,hitbox:.9,skillOverdrive:2.6},
+  thunder:{name:'雷枭',description:'电磁轨炮蓄能加快，适合贯穿编队',hull:6,shield:1,speed:1.02,damage:1.03,hitbox:1.02,railRate:1.27},
+  petrel:{name:'海燕',description:'护盾破裂时清除近处的敌弹',hull:6,shield:1,speed:1.13,damage:.96,hitbox:.93,shieldBurst:true}
 };
 
 export const SKILLS={

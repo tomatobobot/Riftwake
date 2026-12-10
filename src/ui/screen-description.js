@@ -1,6 +1,6 @@
 import {AIRCRAFT, MODULES, PICKUPS, SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
-import {OVERDRIVE} from '../game/rules.js';
+import {LOADOUTS, OVERDRIVE} from '../game/rules.js';
 
 export function describeScreen({screen,profile,session,report,hangarMessage,hangarTab}) {
   if(screen==='records') {
@@ -23,5 +23,5 @@ export function describeScreen({screen,profile,session,report,hangarMessage,hang
   }
   if(screen==='error') return '图形初始化失败。请用支持 WebGL2 的浏览器打开游戏。';
   const grazes=AIRCRAFT[profile.aircraft].grazes ?? OVERDRIVE.grazes;
-  return `方向键、WASD 或拖动飞行。主炮自动开火。近距离擦过 ${grazes} 发敌弹会触发火力过载。空格释放${SKILLS[profile.skill].name}，Esc 暂停。`;
+  return `方向键、WASD 或拖动飞行。${LOADOUTS[profile.loadout].name}自动开火。近距离擦过 ${grazes} 发敌弹会触发火力过载。空格释放${SKILLS[profile.skill].name}，Esc 暂停。`;
 }

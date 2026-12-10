@@ -4,6 +4,7 @@ import {reflectBullet} from './air-support.js';
 import {protectedBy} from './enemy-flight.js';
 import {sweptHitTime} from './swept-hit.js';
 import {detonateMissile, guideMissile} from './missiles.js';
+import {hitWithRail} from './weapons.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
@@ -18,6 +19,7 @@ export class Projectiles {
     const removed=this.active[index],tail=this.active.pop();
     if(index<this.active.length) this.active[index]=tail;
     removed.guidance=null;
+    removed.pierce=null;
     this.free.push(removed);
   }
   clear() {while(this.active.length) this.remove(this.active.length-1);}
@@ -29,8 +31,10 @@ export function updateBullets(mission,dt) {
     const b=mission.bullets.active[i];
     if(b.guidance) guideMissile(mission,b,dt);
     const endX=b.x+b.vx*dt,endY=b.y+b.vy*dt;
-    let victim=null,hit=Infinity;
-    if(b.owner==='player') {
+    let victim=null,hit=Infinity,stopped=false;
+    if(b.pierce) {
+      stopped=hitWithRail(mission,b,endX,endY);
+    } else if(b.owner==='player') {
       for(const target of mission.enemies) {
         if(target.dead || Math.abs(b.x-target.x)>target.radius+1 || Math.abs(b.y-target.y)>target.radius+1.5) continue;
         const t=sweptHitTime(b.x,b.y,endX,endY,target.x,target.y,target.radius,target.radius*.83);
@@ -78,7 +82,7 @@ export function updateBullets(mission,dt) {
       }
     }
     b.life-=dt;
-    if(victim || b.life<=0 || Math.abs(endX)>W+4 || Math.abs(endY)>H+5) mission.bullets.remove(i);
+    if(victim || stopped || b.life<=0 || Math.abs(endX)>W+4 || Math.abs(endY)>H+5) mission.bullets.remove(i);
     else {b.x=endX;b.y=endY;}
     if(mission.status!=='playing') break;
   }

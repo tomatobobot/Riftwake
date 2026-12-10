@@ -1,6 +1,8 @@
 const SOUNDS={
   shot:[310,112,.084,.058,'triangle'],
   spreadShot:[240,124,.09,.047,'triangle'],
+  railShot:[500,102,.21,.122,'triangle'],
+  pulseShot:[380,175,.076,.045,'sine'],
   overdriveShot:[218,73,.13,.074,'triangle'],
   impact:[1060,570,.068,.043,'triangle'],
   armor:[950,680,.08,.036,'sine'],
@@ -26,6 +28,8 @@ const SOUNDS={
 const NOISE={
   shot:[1550,.064,.052],
   spreadShot:[2150,.071,.058],
+  railShot:[2100,.16,.132],
+  pulseShot:[1700,.062,.046],
   overdriveShot:[1160,.105,.075],
   impact:[2550,.048,.036],
   blast:[630,.35,.19],

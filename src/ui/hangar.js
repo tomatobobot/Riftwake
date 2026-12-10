@@ -5,14 +5,14 @@ import {UPGRADES} from '../game/rules.js';
 const INK='#edf4f1',MUTED='#a6b9bb',MINT='#e4efc4';
 const ITEMS={...PICKUPS,...MODULES};
 
-export function drawHangar(ui,{profile,session,hangarTab,hangarMessage}) {
+export function drawHangar(ui,{profile,session,hangarTab,hangarMessage,aircraftPage}) {
   const locked=session?.status==='playing';
-  const compact=ui.stage.h<360;
   const upgrading=hangarTab==='upgrades';
   const viewingItems=hangarTab==='pickups';
   const choosingAircraft=hangarTab==='aircraft';
-  const narrowAircraft=choosingAircraft && ui.stage.w<258 && !compact;
-  const height=Math.min(upgrading?264:compact?249:narrowAircraft?396:320,ui.stage.h-6);
+  const compact=ui.stage.h<(choosingAircraft?406:360);
+  const paged=choosingAircraft && compact;
+  const height=Math.min(upgrading?264:compact?249:choosingAircraft?396:320,ui.stage.h-6);
   const {left,top,width}=ui.panel('机库',height,`${profile.credits.toLocaleString('en-US')} 回收点`);
   const cell=(width-12)/3;
   const tabWidth=(width-12)/4;
@@ -39,11 +39,13 @@ export function drawHangar(ui,{profile,session,hangarTab,hangarMessage}) {
     const entries=viewingItems?ITEMS:choosingAircraft?AIRCRAFT:SKILLS;
     const frames=viewingItems?PICKUP_IMAGES:choosingAircraft?AIRCRAFT_IMAGES:SKILL_IMAGES;
     const selected=profile[hangarTab];
-    const columns=choosingAircraft && !narrowAircraft?4:3;
+    const columns=3;
     const cell=(width-(columns-1)*6)/columns;
     const horizontal=compact && !choosingAircraft;
+    const options=Object.entries(entries);
+    const visible=paged?options.slice(aircraftPage*6,aircraftPage*6+6):options;
 
-    for(const [index,[id,option]] of Object.entries(entries).entries()) {
+    for(const [index,[id,option]] of visible.entries()) {
       const row=Math.floor(index/columns),column=index%columns;
       const x=left+column*(cell+6),y=top+68+row*(compact?46:75),cx=x+cell/2;
       const active=selected===id;
@@ -70,10 +72,16 @@ export function drawHangar(ui,{profile,session,hangarTab,hangarMessage}) {
     }
     note=viewingItems?'击落 12、28 架时，两个模块可二选一':entries[selected].description;
   }
-  const noteY=upgrading?161:compact?166:224+(narrowAircraft?75:0);
-  const backY=upgrading?174:compact?176:237+(narrowAircraft?75:0);
+  const noteY=upgrading?161:compact?166:224+(choosingAircraft?75:0);
+  const backY=upgrading?174:compact?176:237+(choosingAircraft?75:0);
   ui.text(locked && !viewingItems?'任务结束后可更换或升级':note,left+width/2,top+noteY,{
     color:MUTED,size:11,align:'center',width
   });
-  ui.button('back','返回出击',left,top+backY,width,44,{description:true});
+  if(paged) {
+    const pageWidth=(width-6)*.42;
+    ui.button('hangar-aircraft-page',aircraftPage?'上一页':'更多战机',left,top+backY,pageWidth,44);
+    ui.button('back','返回出击',left+pageWidth+6,top+backY,width-pageWidth-6,44,{description:true});
+  } else {
+    ui.button('back','返回出击',left,top+backY,width,44,{description:true});
+  }
 }

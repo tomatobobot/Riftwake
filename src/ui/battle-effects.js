@@ -93,7 +93,7 @@ const HOT=[[0,'#fffde6'],[.24,'#ffc779'],[.59,'#ff7b3a88'],[1,'#ec693200']];
 const COLD=[[0,'#f1feff'],[.24,'#a2f8ff'],[.58,'#44d9ff89'],[1,'#38b7ff00']];
 const LIME=[[0,'#f5ffe0'],[.24,'#d9ffab'],[.58,'#8adb678c'],[1,'#8adb6700']];
 const VIOLET=[[0,'#fff1ff'],[.27,'#d3a1ff'],[.61,'#ad78ff84'],[1,'#a877ff00']];
-const VOLLEY={focus:COLD,spread:LIME,overdrive:HOT};
+const VOLLEY={focus:COLD,spread:LIME,overdrive:HOT,rail:VIOLET,pulse:COLD};
 
 function ring(c,p,r,color,width) {
   c.strokeStyle=color;
@@ -121,19 +121,22 @@ function sparks(c,p,phase,length,count,angle,spread,color) {
 export function drawVolley(c,player,time,center,unit,reduced) {
   const volley=player.lastVolley;
   if(!volley || !player.hull) return;
-  if(reduced && volley.style!=='overdrive') return;
+  if(reduced && volley.style!=='overdrive' && volley.style!=='rail') return;
   const age=time-volley.at;
   const lifespan=volley.style==='overdrive'?.115:.09;
   if(age<0 || age>=lifespan) return;
   const falloff=1-age/lifespan;
   const palette=VOLLEY[volley.style];
-  const radius=Math.max(3,unit*(volley.style==='overdrive'?.66:.47));
+  const radius=Math.max(3,unit*(volley.style==='rail'?.81:volley.style==='overdrive'?.66:.47));
   const y=center.y-unit*.8;
   c.save();
   c.globalAlpha=falloff*.97;
   c.globalCompositeOperation='lighter';
-  light(c,center.x-unit*.16,y,radius,palette);
-  light(c,center.x+unit*.16,y,radius,palette);
+  if(volley.style==='rail') light(c,center.x,y,radius,palette);
+  else {
+    light(c,center.x-unit*.16,y,radius,palette);
+    light(c,center.x+unit*.16,y,radius,palette);
+  }
   if(!reduced) {
     const beamWidth=unit*(.025+falloff*.045);
     const flare=unit*(.25+falloff*.42);
@@ -146,6 +149,23 @@ export function drawVolley(c,player,time,center,unit,reduced) {
       c.lineTo(x+side*beamWidth,y+unit*.1);
     }
     c.fill();
+  }
+  c.restore();
+}
+
+export function drawRailCharge(c,player,center,unit,weapon) {
+  const interval=player.lastVolley?weapon.interval:weapon.startup;
+  const charge=Math.max(0,Math.min(1,1-player.cooldown/interval));
+  if(charge<=.04 || !player.hull) return;
+  const radius=unit*(.31+charge*.36);
+  c.save();
+  c.globalAlpha=.34+charge*.49;
+  c.strokeStyle='#cfafff';
+  c.lineWidth=1.55;
+  for(const angle of [-.56,Math.PI+.56]) {
+    c.beginPath();
+    c.ellipse(center.x,center.y-unit*.52,radius,unit*.41,0,angle,angle+charge*1.09);
+    c.stroke();
   }
   c.restore();
 }
@@ -187,6 +207,7 @@ export function drawHitEffect(c,e,p,scale,reduced) {
       if(!reduced) sparks(c,p,progress,size*(.62+movement*.51),6,-Math.PI/2,Math.PI*2,'#c0ffe2');
       break;
     case 'counterSpark':
+    case 'railHit':
       c.globalCompositeOperation='lighter';
       light(c,p.x,p.y,size*(.43+movement*.9),VIOLET);
       if(!reduced) sparks(c,p,progress,size*(.7+movement*.69),4,e.direction,1.1,'#e6c9ff');

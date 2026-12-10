@@ -100,6 +100,51 @@ function shieldShip(mission,enemy,dt) {
   }
 }
 
+function dodgeShot(mission,enemy,dt) {
+  const p=mission.player;
+  if(enemy.phase==='entry' && enemy.y<H-.8 && enemy.y>p.y+1.7 && Math.abs(enemy.x-p.x)<1.05) {
+    const side=Math.abs(enemy.x)>3.7?-Math.sign(enemy.x):enemy.side;
+    enemy.shiftX=clamp(enemy.x+side*3.2,-W+.7,W-.7);
+    enter(enemy,'sidestep');
+  }
+  if(enemy.phase==='sidestep') {
+    steer(enemy,enemy.shiftX,enemy.y-1.4,dt,7.9);
+    if(enemy.phaseAge>=.59) {
+      mission.fan(enemy,aimAhead(p,.14),.19,3,9.1,'enemy','strike');
+      enemy.timer=1.4;
+      enter(enemy,'recover');
+    }
+  } else {
+    const targetX=enemy.phase==='recover'?enemy.shiftX+Math.sin(enemy.phaseAge*2.15)*1.15:enemy.originX;
+    steer(enemy,clamp(targetX,-W+.6,W-.6),enemy.y-2.1,dt);
+  }
+}
+
+function siegeVolley(mission,enemy,dt) {
+  if(enemy.phase==='entry') {
+    steer(enemy,enemy.side*3.3,7.05,dt);
+    if(enemy.y>8.1) return;
+    enemy.lock={...aimAhead(mission.player,.16),duration:.82};
+    enemy.vx=enemy.vy=0;
+    enter(enemy,'lock');
+  } else if(enemy.phase==='lock') {
+    if(enemy.phaseAge<enemy.lock.duration) return;
+    enemy.mark=enemy.lock;
+    enemy.lock=null;
+    enemy.bursts=0;
+    enemy.timer=0;
+    enter(enemy,'volley');
+  } else if(enemy.phase==='volley') {
+    if(enemy.timer>0) return;
+    const x=clamp(enemy.mark.x+enemy.side*(enemy.bursts-1)*1.8,-W+.3,W-.3);
+    mission.fan(enemy,{x,y:enemy.mark.y},.14,2,10.4,'enemy','strike');
+    enemy.timer=.22;
+    if(++enemy.bursts===3) enter(enemy,'breakaway');
+  } else {
+    steer(enemy,enemy.side*(W+2.6),enemy.y-1.55,dt,4.6);
+  }
+}
+
 export function protectedBy(enemy) {
   const guard=enemy.guard;
   return guard && !guard.dead && guard.phase==='entry' && guard.y<=H && distance(enemy,guard)<=3.15?guard:null;
@@ -111,6 +156,8 @@ export function moveEnemy(mission,enemy,drone,dt) {
   if(enemy.type==='flanker') flank(mission,enemy,dt);
   else if(enemy.type==='diver') dive(mission,enemy,dt);
   else if(enemy.type==='warden') shieldShip(mission,enemy,dt);
+  else if(enemy.type==='weaver') dodgeShot(mission,enemy,dt);
+  else if(enemy.type==='siege') siegeVolley(mission,enemy,dt);
   else if(enemy.type==='thief' && mission.supply?.state==='falling') {
     const drop=mission.supply;
     enemy.x=approach(x,drop.x,dt*enemy.speed);

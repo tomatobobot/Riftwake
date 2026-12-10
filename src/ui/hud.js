@@ -1,6 +1,6 @@
 import {OVERDRIVE} from '../game/rules.js';
 import {MAX_SHIELD, MODULES, PICKUPS} from '../game/equipment.js';
-import {drawBeam, drawHitEffect, drawShield, drawVolley} from './battle-effects.js';
+import {drawBeam, drawHitEffect, drawRailCharge, drawShield, drawVolley} from './battle-effects.js';
 import {drawCounter, drawLance, drawPhase} from './skill-effects.js';
 import {drawEnemySignals} from './enemy-signals.js';
 
@@ -164,6 +164,7 @@ export class FlightHud {
     drawShield(c,player,game.time,center,unit,reduced);
     if(player.counter) drawCounter(c,player.counter,center,unit,game.time,reduced);
     if(player.phase) drawPhase(c,player.phase,center,unit,reduced);
+    if(game.loadout.pierce) drawRailCharge(c,player,center,unit,game.loadout);
     drawVolley(c,player,game.time,center,unit,reduced);
     for(const effect of game.effects) {
       if(effect.kind==='blast') continue;

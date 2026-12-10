@@ -1,6 +1,7 @@
 import {FIELD, OVERDRIVE} from './rules.js';
 import {approach, clamp} from './math.js';
 import {AIRCRAFT} from './equipment.js';
+import {updateWeapon} from './weapons.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
@@ -12,7 +13,8 @@ export function createPlayer(upgrades,aircraft) {
     invuln:0,boost:0,cooldown:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
     grazeGoal:frame.grazes ?? OVERDRIVE.grazes,pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
     charge:0,overdrive:0,lastVolley:null,phase:null,counter:null,wingmen:null,
-    pods:frame.pods,podCycle:0,skillOverdrive:frame.skillOverdrive
+    pods:frame.pods,podCycle:0,skillOverdrive:frame.skillOverdrive,
+    railRate:frame.railRate ?? 1,shieldBurst:frame.shieldBurst,shieldPulse:false,burstLeft:0,burstIn:0
   };
 }
 
@@ -40,23 +42,7 @@ export function move(mission,input,dt) {
     if(p.counter.left<=0) p.counter=null;
   }
   mission.skill.cooldown=Math.max(0,mission.skill.cooldown-dt);
-  p.cooldown-=dt;
-  if(p.cooldown>0) return;
-  const {angles,interval,damage}=mission.loadout;
-  const overloaded=p.overdrive>0;
-  const style=overloaded?'overdrive':mission.loadoutId;
-  const intervalScale=Math.min(p.boost>0?.7:1,overloaded?OVERDRIVE.intervalScale:1);
-  const shotDamage=damage*p.damage*(overloaded?OVERDRIVE.damageScale:1);
-  p.cooldown+=interval*intervalScale;
-  for(let i=0;i<angles.length;i++) {
-    mission.fire(p.x+(i-(angles.length-1)*.5)*.16,p.y+.74,angles[i],overloaded?OVERDRIVE.shotSpeed:24,'player',shotDamage,style);
-  }
-  if(p.pods && ++p.podCycle===4) {
-    p.podCycle=0;
-    for(const side of [-1,1]) mission.fire(p.x+side*.84,p.y+.29,side*.29,23,'player',shotDamage*.88,'pods');
-  }
-  p.lastVolley={at:mission.time,style};
-  mission.audio.push(overloaded?'overdriveShot':style==='spread'?'spreadShot':'shot');
+  updateWeapon(mission,dt);
 }
 
 export function graze(mission,bullet,x,y) {
@@ -76,7 +62,7 @@ export function triggerOverdrive(mission,duration) {
   const p=mission.player;
   if(p.overdrive>=duration) return;
   p.overdrive=duration;
-  p.cooldown=Math.min(p.cooldown,.04);
+  if(!mission.loadout.pierce) p.cooldown=Math.min(p.cooldown,.04);
   mission.flash(p.x,p.y,'overdrive',1.45);
   mission.audio.push('overdrive');
 }
@@ -87,6 +73,7 @@ export function damagePlayer(mission,source) {
   mission.hits++;p.invuln=.9;
   if(p.shield>0) {
     p.shield--;
+    p.shieldPulse=Boolean(p.shieldBurst && !p.shield);
     p.lastDamage='shield';
     p.shieldImpact={
       angle:source?Math.atan2(p.y-source.y,source.x-p.x):-Math.PI/2,at:mission.time,broken:p.shield===0
@@ -100,4 +87,15 @@ export function damagePlayer(mission,source) {
     if(!p.hull) mission.status='defeat';
   }
   return true;
+}
+
+export function dischargeShield(mission) {
+  const p=mission.player;
+  if(!p.shieldPulse) return;
+  p.shieldPulse=false;
+  for(let i=mission.bullets.active.length-1;i>=0;i--) {
+    const shot=mission.bullets.active[i];
+    if(shot.owner!=='player' && Math.hypot(shot.x-p.x,shot.y-p.y)<=2.25) mission.bullets.remove(i);
+  }
+  mission.flash(p.x,p.y,'emp',2.25);
 }

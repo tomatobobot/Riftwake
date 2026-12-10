@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile,buyUpgrade,loadProfile,recordRun,writeProfile} from '../src/game/progress.js';
-import {OVERDRIVE} from '../src/game/rules.js';
+import {LOADOUTS, OVERDRIVE} from '../src/game/rules.js';
 
 const fresh=()=>new Mission(blankProfile());
 const tick=1/60;
@@ -166,10 +166,13 @@ test('actual fixed-step auto fire can finish the route with changing position, w
   assert.equal(focus.marks.rescue,true);assert.equal(focus.marks.supply,true);
   const spread=simulate(true,'spread');
   assert.equal(spread.status,'victory');
-  for(const route of ['harbor','ice']) for(const loadout of ['focus','spread']) {
-    const run=simulate(true,loadout,route);
-    assert.equal(run.status,'victory',`${route} ${loadout}`);
-    assert.equal(run.report().route,route);
+  for(const route of ['storm','harbor','ice']) {
+    const loadouts=route==='storm'?['rail','pulse']:Object.keys(LOADOUTS);
+    for(const loadout of loadouts) {
+      const run=simulate(true,loadout,route);
+      assert.equal(run.status,'victory',`${route} ${loadout}`);
+      assert.equal(run.report().route,route);
+    }
   }
 });
 

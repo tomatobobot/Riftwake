@@ -6,6 +6,8 @@ export const TRACERS={
   strike:{tint:'#ff9d46',core:'#fff8d3',width:.62,length:1.22,beam:false},
   focus:{tint:'#29bfff',core:'#e3ffff',width:.65,length:1.65,beam:true},
   spread:{tint:'#7df377',core:'#efffd6',width:.59,length:1.04,beam:true},
+  rail:{tint:'#b281ff',core:'#fcf3ff',width:1.03,length:3.14,beam:true},
+  pulse:{tint:'#4ef3ca',core:'#e7fff4',width:.65,length:.89,beam:true},
   overdrive:{tint:'#ff9b28',core:'#fff6b8',width:.91,length:2.28,beam:true},
   counter:{tint:'#c472ff',core:'#fff0ff',width:.7,length:1.65,beam:true},
   wingmen:{tint:'#b2efff',core:'#f0ffff',width:.45,length:1.12,beam:true},

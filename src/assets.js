@@ -13,7 +13,15 @@ export const equipmentAtlasUrl=new URL('../assets/flight-expansion.webp',import.
 export const tacticsAtlasUrl=new URL('../assets/tactics-atlas.webp',import.meta.url).href;
 export const squadronAtlasUrl=new URL('../assets/squadron-atlas.webp',import.meta.url).href;
 export const missileIconUrl=new URL('../assets/missile-icon.webp',import.meta.url).href;
+export const fleetAtlasUrl=new URL('../assets/fleet-atlas.webp',import.meta.url).href;
 export const ATLAS_SIZE=1024;
+export const FLEET_IMAGES={
+  thunder:{atlas:'fleet',left:16,top:16,size:320},
+  petrel:{atlas:'fleet',left:352,top:16,size:320},
+  weaver:{atlas:'fleet',left:688,top:16,size:320},
+  siege:{atlas:'fleet',left:16,top:352,size:320},
+  thief:{atlas:'fleet',left:352,top:352,size:320}
+};
 export const SQUADRON_IMAGES={
   flanker:{atlas:'squadron',left:16,top:16,size:320},
   diver:{atlas:'squadron',left:352,top:16,size:320},
@@ -30,7 +38,9 @@ export const AIRCRAFT_IMAGES={
   wing:{atlas:'tactics',left:16,top:16,size:480},
   tender:{atlas:'tactics',left:528,top:16,size:480},
   manta:SQUADRON_IMAGES.manta,
-  lark:SQUADRON_IMAGES.lark
+  lark:SQUADRON_IMAGES.lark,
+  thunder:FLEET_IMAGES.thunder,
+  petrel:FLEET_IMAGES.petrel
 };
 export const PICKUP_IMAGES={
   shield:{atlas:'equipment',left:16,top:528,size:224},

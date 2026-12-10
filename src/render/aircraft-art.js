@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {AIRCRAFT_IMAGES, aircraftAtlasUrl, ATLAS_SIZE, equipmentAtlasUrl, SQUADRON_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
+import {AIRCRAFT_IMAGES, aircraftAtlasUrl, ATLAS_SIZE, equipmentAtlasUrl, FLEET_IMAGES, fleetAtlasUrl, SQUADRON_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
 
 const FRAMES={
   player:{...AIRCRAFT_IMAGES.player,span:2.78,light:1.28},
@@ -9,15 +9,19 @@ const FRAMES={
   tender:{...AIRCRAFT_IMAGES.tender,span:2.82,light:1.22,fallback:'player'},
   manta:{...AIRCRAFT_IMAGES.manta,span:3.15,light:1.24,fallback:'player'},
   lark:{...AIRCRAFT_IMAGES.lark,span:2.85,light:1.21,fallback:'player'},
+  thunder:{...AIRCRAFT_IMAGES.thunder,span:2.93,light:1.26,fallback:'player'},
+  petrel:{...AIRCRAFT_IMAGES.petrel,span:2.93,light:1.18,fallback:'player'},
   skimmer:{left:24,top:712,size:288,span:2.28,light:1.26,atlas:'aircraft'},
   interceptor:{left:360,top:712,size:288,span:2.58,light:1.22,atlas:'aircraft'},
-  thief:{left:360,top:712,size:288,span:2.48,light:1.28,tint:'#c4def9',atlas:'aircraft'},
+  thief:{...FLEET_IMAGES.thief,span:2.54,light:1.29,fallback:'interceptor'},
   gunship:{left:696,top:712,size:288,span:2.65,light:1.46,atlas:'aircraft'},
   raider:{...SQUADRON_IMAGES.raider,span:2.46,light:1.32,fallback:'interceptor'},
   carrier:{...SQUADRON_IMAGES.carrier,span:2.83,light:1.28,fallback:'gunship'},
   flanker:{...SQUADRON_IMAGES.flanker,span:2.74,light:1.37,fallback:'interceptor'},
   diver:{...SQUADRON_IMAGES.diver,span:2.78,light:1.39,fallback:'interceptor'},
-  warden:{...SQUADRON_IMAGES.warden,span:2.72,light:1.29,fallback:'gunship'}
+  warden:{...SQUADRON_IMAGES.warden,span:2.72,light:1.29,fallback:'gunship'},
+  weaver:{...FLEET_IMAGES.weaver,span:2.68,light:1.34,fallback:'interceptor'},
+  siege:{...FLEET_IMAGES.siege,span:2.95,light:1.35,fallback:'gunship'}
 };
 
 function airframeMesh({left,top,size,span,light,tint}) {
@@ -43,7 +47,8 @@ export class AircraftArt {
     this.fallbacks=new Map();
     this.textures=new Map();
     const loader=new THREE.TextureLoader();
-    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],['tactics',tacticsAtlasUrl],['squadron',squadronAtlasUrl]]) {
+    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],
+      ['tactics',tacticsAtlasUrl],['squadron',squadronAtlasUrl],['fleet',fleetAtlasUrl]]) {
       loader.load(url,texture=>{
         texture.colorSpace=THREE.SRGBColorSpace;
         texture.anisotropy=anisotropy;
