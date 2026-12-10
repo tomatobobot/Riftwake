@@ -4,7 +4,6 @@ import * as enemies from './enemies.js';
 import * as boss from './boss.js';
 import {updateObjectives} from './objectives.js';
 import {Projectiles, updateBullets} from './projectiles.js';
-import {AIRCRAFT} from './equipment.js';
 import {createSkill, useSkill} from './skills.js';
 import {createFlightLevel} from './flight-level.js';
 import {updatePickups} from './pickups.js';
@@ -26,8 +25,7 @@ export class Mission {
     this.routeId=Object.hasOwn(ROUTES,profile.route)?profile.route:'storm';
     this.route=ROUTES[this.routeId];
     const upgrades=profile.upgrades;
-    const aircraft=Object.hasOwn(AIRCRAFT,profile.aircraft)?profile.aircraft:'player';
-    this.player=player.createPlayer(upgrades,aircraft);
+    this.player=player.createPlayer(upgrades);
     this.skill=createSkill(upgrades.emp);
     this.flight=createFlightLevel();
     this.time=0;this.wave=0;this.score=0;this.kills=0;this.spawned=0;this.hits=0;
@@ -100,7 +98,7 @@ export class Mission {
   report() {
     const victory=this.status==='victory';
     const markCount=Number(victory)+Number(this.marks.rescue)+Number(this.marks.supply);
-    return {victory,markCount,route:this.routeId,score:this.score,level:this.flight.level,kills:this.kills,
+    return {victory,markCount,route:this.routeId,score:this.score,level:this.flight.level,aircraft:this.player.aircraft,kills:this.kills,
       hits:this.hits,time:this.time,rescue:this.marks.rescue,supply:this.marks.supply};
   }
 }

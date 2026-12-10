@@ -23,7 +23,7 @@ test('a legacy skill does not equip at takeoff and the first battle drop require
   const data=JSON.stringify({skill:'lance',aircraft:'thunder'});
   const profile=loadProfile({getItem:()=>data});
   const g=new Mission(profile);
-  assert.equal(g.player.aircraft,'thunder');
+  assert.equal(g.player.aircraft,'player');
   assert.equal(g.skill.id,null);
   assert.equal(g.skill.left,0);
   assert.equal(g.useSkill(),false);
@@ -76,7 +76,11 @@ test('reserve charges cannot activate an empty slot and all six skills drop on e
     updatePickups(g,0);
     assert.equal(g.skill.left,1);
     assert.equal(g.useSkill(),false);
-    destroy(g,61);
-    assert.deepEqual(new Set(skillDrops(g).map(item=>item.skillId)),new Set(Object.keys(SKILLS)));
+    const seen=new Set();
+    for(let kill=0;kill<61;kill++) {
+      destroy(g,1);
+      for(const item of skillDrops(g)) seen.add(item.skillId);
+    }
+    assert.deepEqual(seen,new Set(Object.keys(SKILLS)));
   }
 });

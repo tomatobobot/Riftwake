@@ -130,8 +130,8 @@ export class OceanScene {
     this.playerKind=kind;
   }
 
-  drawPlayer(player,elapsed,time,previewAircraft) {
-    this.selectPlayer(player?.aircraft ?? previewAircraft);
+  drawPlayer(player,elapsed,time) {
+    this.selectPlayer(player?.aircraft ?? 'player');
     this.player.visible=player?.hull!==0;
     this.player.scale.setScalar(player ? PLAYER_FLIGHT_SCALE : this.previewScale);
     this.player.position.set(player?player.x:0,player?1.23:2.6,player?-player.y:this.previewZ);
@@ -213,12 +213,12 @@ export class OceanScene {
     });
   }
 
-  draw(session,mode,elapsed,aftermath=0,previewAircraft='player',previewRoute='storm') {
+  draw(session,mode,elapsed,aftermath=0,previewRoute='storm') {
     const battle=['playing','paused','results'].includes(mode)?session:null;
     const time=battle?battle.time:elapsed*.32;
     this.ocean.draw(time,Boolean(battle),this.reduced,battle?.routeId ?? previewRoute);
     this.effects.begin();
-    this.drawPlayer(battle?.player,elapsed,time,previewAircraft);
+    this.drawPlayer(battle?.player,elapsed,time);
     this.drawWingmen(battle?.player);
     this.drawEnemies(battle?.enemies ?? [],time);
     this.drawBoss(battle?.boss);

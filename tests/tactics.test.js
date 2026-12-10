@@ -4,6 +4,7 @@ import {Mission} from '../src/game/mission.js';
 import {blankProfile, loadProfile, recordRun, writeProfile} from '../src/game/progress.js';
 import {updatePickups} from '../src/game/pickups.js';
 import {equipSkill} from '../src/game/skills.js';
+import {upgradeAirframe} from '../src/game/player.js';
 
 const create=options=>new Mission({...blankProfile(),...options});
 
@@ -33,8 +34,10 @@ test('alternate routes open with distinct formations and move the objectives',()
 });
 
 test('the two airframe passives change overdrive and pickup behavior',()=>{
-  const agile=create({aircraft:'wing'}),support=create({aircraft:'tender'});
-  assert.equal(agile.player.shield,0);
+  const agile=create({}),support=create({});
+  upgradeAirframe(agile,'wing');
+  upgradeAirframe(support,'tender');
+  assert.equal(agile.player.shield,1);
   for(let i=0;i<3;i++) agile.fire(.6,agile.player.y+1,Math.PI,12,'enemy');
   agile.updateBullets(.12);
   assert.equal(agile.hits,0);

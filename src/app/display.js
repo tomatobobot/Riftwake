@@ -18,6 +18,7 @@ export class GameDisplay {
     this.lastRadio='';
     this.lastSkill='';
     this.lastLevel=1;
+    this.lastAirframe=null;
 
     this.shell=create('div','shell','game');
     this.stage=create('main','stage','flight-stage');
@@ -99,6 +100,7 @@ export class GameDisplay {
     this.lastRadio='';
     this.lastSkill='';
     this.lastLevel=1;
+    this.lastAirframe=null;
     this.announce('');
   }
 
@@ -108,6 +110,10 @@ export class GameDisplay {
     if(this.lastSkill!==skill) {
       this.lastSkill=skill;
       this.uiDirty=true;
+    }
+    if(this.lastAirframe!==session.player.aircraft) {
+      this.lastAirframe=session.player.aircraft;
+      this.details.textContent=describeScreen(this.state);
     }
     const {level,lastUpgrade}=session.flight;
     if(level!==this.lastLevel) this.announce(`战机升到 ${level} 级。${lastUpgrade.label}。`);
@@ -125,7 +131,7 @@ export class GameDisplay {
   draw(elapsed,ticked,aftermath) {
     const {session,screen}=this.state;
     if(ticked || this.sceneDirty) {
-      this.view.draw(session,screen,elapsed,aftermath,this.state.profile.aircraft,this.state.profile.route);
+      this.view.draw(session,screen,elapsed,aftermath,this.state.profile.route);
       this.hud.draw(session,screen);
       this.sceneDirty=false;
     }

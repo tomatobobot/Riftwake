@@ -1,4 +1,3 @@
-import { AIRCRAFT } from './equipment.js';
 import { ROUTES } from './routes.js';
 import { MAX_FLIGHT_LEVEL } from './flight-level.js';
 
@@ -7,13 +6,12 @@ const emptyUpgrades=()=>({cannon:0,shield:0,emp:0});
 const num=value=>Number.isFinite(value) ? Math.max(0,Math.floor(value)) : 0;
 const level=value=>num(value)?Math.min(MAX_FLIGHT_LEVEL,num(value)):null;
 export function blankProfile() {
-  return {credits:0,best:0,aircraft:'player',route:'storm',muted:true,upgrades:emptyUpgrades(),history:[]};
+  return {credits:0,best:0,route:'storm',muted:true,upgrades:emptyUpgrades(),history:[]};
 }
 export function loadProfile(storage) {
   try {
     const raw=JSON.parse((storage ?? globalThis.localStorage)?.getItem(KEY)) || {},profile=blankProfile();
     profile.credits=num(raw.credits);profile.best=num(raw.best);profile.muted=raw.muted!==false;
-    if(Object.hasOwn(AIRCRAFT,raw.aircraft)) profile.aircraft=raw.aircraft;
     if(Object.hasOwn(ROUTES,raw.route)) profile.route=raw.route;
     for(const id of Object.keys(profile.upgrades)) profile.upgrades[id]=Math.min(3,num(raw.upgrades?.[id]));
     profile.history=Array.isArray(raw.history)?raw.history.filter(r=>r && Number.isFinite(r.score) && Number.isFinite(r.time)).slice(0,5).map(r=>({

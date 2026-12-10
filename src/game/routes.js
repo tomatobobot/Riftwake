@@ -4,11 +4,13 @@ export const ROUTES={
   storm:{
     name:'风暴水道',description:'浅礁、雨林与暴雨防波堤',bossTime:BOSS_TIME,bossName:'潮汐平台',
     rescueAt:27,rescueX:-4.3,supplyAt:52,supplyX:4.1,waves:WAVES,
+    airframes:['scout','wing','manta','thunder'],
     terrain:[{at:0,art:0},{at:11,art:1},{at:29,art:2},{at:46,art:3}]
   },
   harbor:{
     name:'夜港突围',description:'码头炮阵与增援护航机',bossTime:76,bossName:'港口堡垒',
     rescueAt:24,rescueX:4.5,supplyAt:47,supplyX:-4.3,
+    airframes:['tender','petrel','heavy','thunder'],
     waves:[
       [1.2,'blockade',1],[5,'guard',-1],[9,'flank',-1],[13,'blockade',-1],
       [18,'siege',1],[22,'turrets',1],[26,'intercept',-1],[32,'blockade',1],
@@ -20,6 +22,7 @@ export const ROUTES={
   ice:{
     name:'冰峡疾袭',description:'高速交错编队与冰雾伏击',bossTime:70,bossName:'冰峡哨站',
     rescueAt:21,rescueX:-3.8,supplyAt:43,supplyX:3.8,
+    airframes:['lark','scout','petrel','manta'],
     waves:[
       [1.1,'zipper',-1],[5,'dive',1],[8.8,'zipper',1],[13,'flank',1],
       [17,'weavers',-1],[22,'intercept',1],[26,'dive',-1],[31,'wedge',1],

@@ -4,6 +4,7 @@ import {Mission} from '../src/game/mission.js';
 import {AIRCRAFT} from '../src/game/equipment.js';
 import {ENEMIES} from '../src/game/rules.js';
 import {blankProfile,loadProfile} from '../src/game/progress.js';
+import {upgradeAirframe} from '../src/game/player.js';
 
 const dt=1/60;
 const create=options=>new Mission({...blankProfile(),...options});
@@ -93,7 +94,7 @@ test('legacy weapon selections migrate to the combined arsenal while keeping equ
   const raw={loadout:'rail',aircraft:'petrel',skill:'missile',route:'ice',credits:250,upgrades:{cannon:2}};
   const profile=loadProfile({getItem:()=>JSON.stringify(raw)});
   assert.equal(profile.credits,250);
-  assert.equal(profile.aircraft,'petrel');
+  assert.equal(Object.hasOwn(profile,'aircraft'),false);
   assert.equal(Object.hasOwn(profile,'skill'),false);
   assert.equal(profile.upgrades.cannon,2);
   assert.equal(profile.route,'ice');
@@ -104,13 +105,15 @@ test('legacy weapon selections migrate to the combined arsenal while keeping equ
 });
 
 test('Thunder accelerates rail charging and Petrel clears only nearby hostile fire on shield break',()=>{
-  const thunder=create({aircraft:'thunder'}),normal=create({});
+  const thunder=create({}),normal=create({});
+  upgradeAirframe(thunder,'thunder');
   for(const g of [thunder,normal]) moveFor(g,56);
   assert.equal(shots(thunder,'rail').length,1);
   assert.equal(shots(normal,'rail').length,0);
   assert.equal(shots(thunder,'focus').length,shots(normal,'focus').length);
 
-  const petrel=create({aircraft:'petrel'}),p=petrel.player;
+  const petrel=create({}),p=petrel.player;
+  upgradeAirframe(petrel,'petrel');
   petrel.fire(p.x,p.y+.43,Math.PI,10,'enemy');
   petrel.fire(p.x+1.25,p.y+1.2,Math.PI,1,'enemy');
   petrel.fire(p.x+4.5,p.y+1.2,Math.PI,1,'enemy');

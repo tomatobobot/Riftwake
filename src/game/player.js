@@ -1,21 +1,58 @@
 import {FIELD, OVERDRIVE} from './rules.js';
 import {approach, clamp} from './math.js';
-import {AIRCRAFT} from './equipment.js';
+import {AIRCRAFT, MAX_SHIELD} from './equipment.js';
 import {createWeaponState, updateWeapons} from './weapons.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
-export function createPlayer(upgrades,aircraft) {
-  const frame=AIRCRAFT[aircraft];
+function airframeTraits(frame) {
   return {
-    aircraft,speed:frame.speed,hitbox:frame.hitbox,x:0,y:-8.5,vx:0,vy:0,hull:frame.hull,maxHull:frame.hull,
-    shield:frame.shield+upgrades.shield,damage:frame.damage*(1+upgrades.cannon*.18),bank:0,
-    invuln:0,boost:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
-    grazeGoal:frame.grazes ?? OVERDRIVE.grazes,pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
-    charge:0,overdrive:0,weapons:createWeaponState(),phase:null,counter:null,wingmen:null,
-    pods:frame.pods,podCycle:0,skillOverdrive:frame.skillOverdrive,
-    railRate:frame.railRate ?? 1,shieldBurst:frame.shieldBurst,shieldPulse:false
+    speed:frame.speed,hitbox:frame.hitbox,grazeGoal:frame.grazes ?? OVERDRIVE.grazes,
+    pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
+    pods:frame.pods,skillOverdrive:frame.skillOverdrive,railRate:frame.railRate ?? 1,shieldBurst:frame.shieldBurst
   };
+}
+
+export function createPlayer(upgrades) {
+  const frame=AIRCRAFT.player;
+  return {
+    ...airframeTraits(frame),aircraft:'player',x:0,y:-8.5,vx:0,vy:0,hull:frame.hull,maxHull:frame.hull,
+    shield:frame.shield+upgrades.shield,damage:frame.damage*(1+upgrades.cannon*.18),bank:0,
+    frameHull:frame.hull,frameShield:frame.shield,frameDamage:frame.damage,
+    invuln:0,boost:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
+    charge:0,overdrive:0,weapons:createWeaponState(),phase:null,counter:null,wingmen:null,
+    podCycle:0,shieldPulse:false
+  };
+}
+
+export function refillShield(mission,count=1) {
+  const p=mission.player;
+  if(p.shield>=MAX_SHIELD) return false;
+  p.shield=Math.min(MAX_SHIELD,p.shield+count);
+  p.shieldRefillAt=mission.time;
+  return true;
+}
+
+export function upgradeAirframe(mission,aircraft) {
+  const p=mission.player;
+  if(mission.status!=='playing' || aircraft==='player' || p.aircraft===aircraft || !Object.hasOwn(AIRCRAFT,aircraft)) return false;
+  const frame=AIRCRAFT[aircraft];
+  const hullGain=Math.max(0,frame.hull-p.frameHull);
+  const shieldGain=Math.max(0,frame.shield-p.frameShield);
+  const damageGain=Math.max(1,frame.damage/p.frameDamage);
+  p.frameHull+=hullGain;
+  p.frameShield+=shieldGain;
+  p.frameDamage=Math.max(p.frameDamage,frame.damage);
+  p.maxHull+=hullGain;
+  p.hull+=hullGain;
+  if(shieldGain) refillShield(mission,shieldGain);
+  p.damage*=damageGain*1.07;
+  Object.assign(p,airframeTraits(frame),{aircraft,podCycle:0});
+  if(p.charge>=p.grazeGoal) {
+    p.charge=0;
+    triggerOverdrive(mission,OVERDRIVE.duration);
+  }
+  return true;
 }
 
 export function move(mission,input,dt) {

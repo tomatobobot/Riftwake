@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {Matrix4,Scene,Texture,Vector3} from 'three';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile} from '../src/game/progress.js';
+import {upgradeAirframe} from '../src/game/player.js';
 import {AircraftDebris,wreckPosition} from '../src/render/aircraft-debris.js';
 
 test('aircraft destruction snapshots the airframe and its motion while surface targets use a normal blast',()=>{
-  const game=new Mission({...blankProfile(),aircraft:'petrel'});
+  const game=new Mission(blankProfile());
+  upgradeAirframe(game,'petrel');
   const enemy=game.spawn('interceptor',3,7,-1);
   game.updateEnemies(1/60);
   const {heading,flightVx,flightVy}=enemy;

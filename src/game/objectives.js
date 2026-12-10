@@ -1,6 +1,6 @@
 import {FIELD} from './rules.js';
 import {approach, distance} from './math.js';
-import {refillShield} from './pickups.js';
+import {refillShield} from './player.js';
 import {earnExperience} from './flight-level.js';
 
 const H=FIELD.halfHeight;

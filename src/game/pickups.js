@@ -1,31 +1,44 @@
 import {FIELD} from './rules.js';
-import {MAX_PICKUPS, MAX_SHIELD, MAX_SKILL_CHARGES, MODULES, PICKUPS, SKILLS} from './equipment.js';
+import {AIRCRAFT, MAX_PICKUPS, MAX_SKILL_CHARGES, MODULES, PICKUPS, SKILLS} from './equipment.js';
 import {clamp, distance} from './math.js';
 import {equipSkill, improveSkill} from './skills.js';
+import {refillShield, upgradeAirframe} from './player.js';
 
 const ORDER=Object.keys(PICKUPS);
 const KILLS_PER_DROP=4;
 const SKILL_KILLS=[3,9,18,33,47,61];
 const SKILL_ORDER=['missile','counter','emp','wingmen','lance','phase'];
 const SKILL_START={storm:0,harbor:1,ice:2};
+const AIRFRAME_KILLS=[6,21,37,53];
+const isEquipment=item=>item.kind==='skill' || item.kind==='airframe';
 
 function queue(mission,pickup) {
   if(mission.pickups.length===MAX_PICKUPS) {
-    const index=mission.pickups.findIndex(item=>!item.pair && item.kind!=='skill');
+    const index=mission.pickups.findIndex(item=>!item.pair && !isEquipment(item));
+    if(index<0 && !pickup.pair && !isEquipment(pickup)) return;
     mission.pickups.splice(index<0?0:index,1);
   }
   mission.pickups.push(pickup);
+}
+
+function dropEquipment(mission,enemy,item) {
+  const {halfWidth:W,halfHeight:H}=FIELD;
+  queue(mission,{
+    ...item,x:clamp(enemy.x,-W+.8,W-.8),y:clamp(enemy.y,-H+1.4,H-.75),drift:0,age:0
+  });
 }
 
 export function dropPickup(mission,enemy) {
   const skillDrop=SKILL_KILLS.indexOf(mission.kills);
   if(skillDrop!==-1) {
     const skillId=SKILL_ORDER[(skillDrop+SKILL_START[mission.routeId])%SKILL_ORDER.length];
-    const {halfWidth:W,halfHeight:H}=FIELD;
-    queue(mission,{
-      kind:'skill',skillId,x:clamp(enemy.x,-W+.8,W-.8),y:clamp(enemy.y,-H+1.4,H-.75),drift:0,age:0
-    });
+    dropEquipment(mission,enemy,{kind:'skill',skillId});
     mission.setRadio(`${SKILLS[skillId].name} · 技能掉落`,2.15);
+  }
+  const airframe=mission.route.airframes[AIRFRAME_KILLS.indexOf(mission.kills)];
+  if(airframe) {
+    dropEquipment(mission,enemy,{kind:'airframe',airframe});
+    mission.setRadio(`${AIRCRAFT[airframe].name} · 战机改装掉落`,2.4);
   }
   if(mission.kills%KILLS_PER_DROP===0) {
     const kind=ORDER[(mission.kills/KILLS_PER_DROP-1)%ORDER.length];
@@ -40,16 +53,9 @@ export function dropPickup(mission,enemy) {
   mission.setRadio('战术补给 · 任选其一',2.6);
 }
 
-export function refillShield(mission) {
-  const p=mission.player;
-  if(p.shield>=MAX_SHIELD) return false;
-  p.shield++;
-  p.shieldRefillAt=mission.time;
-  return true;
-}
-
-function apply(mission,{kind,skillId}) {
+function apply(mission,{kind,skillId,airframe}) {
   if(kind==='skill') return equipSkill(mission.skill,skillId);
+  if(kind==='airframe') return upgradeAirframe(mission,airframe);
   const p=mission.player;
   if(kind==='shield') return refillShield(mission);
   if(kind==='repair') {
@@ -73,10 +79,10 @@ export function updatePickups(mission,dt) {
   for(const item of mission.pickups) {
     if(item.expired) continue;
     item.age+=dt;
-    const isSkill=item.kind==='skill';
-    item.y-=dt*(isSkill?1.95:item.pair?2.2:2.8);
+    const equipment=isEquipment(item);
+    item.y-=dt*(item.kind==='airframe'?1.6:equipment?1.95:item.pair?2.2:2.8);
     item.x+=Math.sin(item.age*2.1)*item.drift*dt;
-    if(item.y < -FIELD.halfHeight-1 || item.age>=(isSkill?13:10)) {
+    if(item.y < -FIELD.halfHeight-1 || item.age>=(equipment?13:10)) {
       item.expired=true;
       continue;
     }
@@ -85,9 +91,13 @@ export function updatePickups(mission,dt) {
     if(item.pair) {
       for(const other of mission.pickups) if(other.pair===item.pair) other.expired=true;
     }
-    mission.audio.push('pickup');
-    mission.flash(item.x,item.y,'pickup',.76);
-    if(isSkill) {
+    const refit=item.kind==='airframe';
+    mission.audio.push(refit?'levelUp':'pickup');
+    mission.flash(item.x,item.y,refit?'levelUp':'pickup',refit?1.63:.76);
+    if(refit) {
+      const {name,description}=AIRCRAFT[item.airframe];
+      mission.setRadio(`${name} · ${description}`,2.4);
+    } else if(item.kind==='skill') {
       mission.setRadio(`已装备 · ${SKILLS[item.skillId].name}`,2.2);
     } else if(item.pair || mission.radioUntil<=mission.time) {
       const {name,reward}=PICKUPS[item.kind] || MODULES[item.kind];

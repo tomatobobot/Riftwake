@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import {ATLAS_SIZE, PICKUP_IMAGES, SKILL_IMAGES} from '../assets.js';
+import {AIRCRAFT_IMAGES, ATLAS_SIZE, PICKUP_IMAGES, SKILL_IMAGES} from '../assets.js';
 import {MAX_PICKUPS} from '../game/equipment.js';
 
 const FRAMES={
   ...PICKUP_IMAGES,
-  ...Object.fromEntries(Object.entries(SKILL_IMAGES).map(([id,frame])=>[`skill-${id}`,frame]))
+  ...Object.fromEntries(Object.entries(SKILL_IMAGES).map(([id,frame])=>[`skill-${id}`,frame])),
+  ...Object.fromEntries(Object.entries(AIRCRAFT_IMAGES).filter(([id])=>id!=='player').map(([id,frame])=>[`airframe-${id}`,frame]))
 };
 
 export class PickupArt {
@@ -36,7 +37,8 @@ export class PickupArt {
     const pose=this.pose;
     for(const pickup of pickups) {
       const skill=pickup.kind==='skill';
-      const kind=skill?`skill-${pickup.skillId}`:pickup.kind;
+      const airframe=pickup.kind==='airframe';
+      const kind=airframe?`airframe-${pickup.airframe}`:skill?`skill-${pickup.skillId}`:pickup.kind;
       const texture=textures.get(FRAMES[kind].atlas);
       if(!texture) continue;
       const batch=this.batches.get(kind);
@@ -48,7 +50,8 @@ export class PickupArt {
       pose.position.set(pickup.x,.35,-pickup.y);
       const turn=reduced?0:Math.sin(pickup.age*1.38)*.28;
       pose.rotation.set(0,turn,0);
-      pose.scale.setScalar((skill?1.35:pickup.pair?1.22:1)*(.74+.26*Math.min(1,pickup.age*3)));
+      const scale=airframe?1.61:skill?1.35:pickup.pair?1.22:1;
+      pose.scale.setScalar(scale*(.74+.26*Math.min(1,pickup.age*3)));
       pose.updateMatrix();
       batch.setMatrixAt(batch.count++,pose.matrix);
     }

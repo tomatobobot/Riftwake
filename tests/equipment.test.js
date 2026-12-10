@@ -5,22 +5,24 @@ import {blankProfile, loadProfile, writeProfile} from '../src/game/progress.js';
 import {MAX_SHIELD, MAX_SKILL_CHARGES} from '../src/game/equipment.js';
 import {updatePickups} from '../src/game/pickups.js';
 import {equipSkill} from '../src/game/skills.js';
+import {upgradeAirframe} from '../src/game/player.js';
 
 const create=options=>new Mission({...blankProfile(),...options});
 
 test('each airframe changes flight, durability and actual gun damage',()=>{
-  const normal=create({aircraft:'player'});
-  const scout=create({aircraft:'scout'});
-  const heavy=create({aircraft:'heavy'});
+  const normal=create({}),scout=create({}),heavy=create({});
+  upgradeAirframe(scout,'scout');
+  upgradeAirframe(heavy,'heavy');
   for(const g of [normal,scout,heavy]) g.move({x:1},1/60);
   assert.ok(scout.player.x>normal.player.x && normal.player.x>heavy.player.x);
-  assert.ok(heavy.player.hull>normal.player.hull && normal.player.hull>scout.player.hull);
+  assert.ok(heavy.player.hull>normal.player.hull && normal.player.hull===scout.player.hull);
   assert.ok(heavy.player.shield>normal.player.shield);
   assert.ok(heavy.bullets.active[0].damage>normal.bullets.active[0].damage);
 });
 
 test('phase dash follows the current direction, phases through bullets, and expires',()=>{
-  const g=create({aircraft:'scout'}),p=g.player;
+  const g=create({}),p=g.player;
+  upgradeAirframe(g,'scout');
   equipSkill(g.skill,'phase');
   assert.equal(g.useSkill({touch:{x:-5,y:p.y}}),true);
   assert.equal(g.skill.left,0);
@@ -61,32 +63,32 @@ test('kills drop four usable items and recovery applies once within its caps',()
   const g=create({}),p=g.player;
   p.hull=4;p.shield=MAX_SHIELD-1;g.skill.left=MAX_SKILL_CHARGES-1;
   for(let i=0;i<16;i++) g.damageEnemy(g.spawn('skimmer',p.x,p.y),99);
-  assert.deepEqual(g.pickups.filter(item=>!item.pair && item.kind!=='skill').map(item=>item.kind),
+  const regular=item=>!item.pair && item.kind!=='skill' && item.kind!=='airframe';
+  assert.deepEqual(g.pickups.filter(regular).map(item=>item.kind),
     ['rapid','shield','charge','repair']);
-  for(const item of g.pickups) if(item.kind==='skill') item.x=5;
+  for(const item of g.pickups) if(item.kind==='skill' || item.kind==='airframe') item.x=5;
   updatePickups(g,.21);
   assert.equal(p.boost,6.5);
   assert.equal(p.shield,MAX_SHIELD);
   assert.equal(g.skill.left,MAX_SKILL_CHARGES);
   assert.equal(p.hull,5);
-  assert.equal(g.pickups.every(item=>item.pair===12 || item.kind==='skill'),true);
+  assert.equal(g.pickups.some(regular),false);
   assert.equal(g.skill.id,null);
   updatePickups(g,.21);
   assert.equal(p.hull,5);
 });
 
-test('old profiles keep their aircraft and skill upgrades while a run starts unarmed',()=>{
-  let data=JSON.stringify({loadout:'spread',credits:190,upgrades:{emp:2},skill:'lance'});
+test('legacy selections are retired while earned skill upgrades are kept',()=>{
+  let data=JSON.stringify({loadout:'spread',credits:190,upgrades:{emp:2},skill:'lance',aircraft:'heavy'});
   const storage={getItem:()=>data,setItem:(_key,value)=>{data=value;}};
   const profile=loadProfile(storage);
-  assert.equal(profile.aircraft,'player');
+  assert.equal(Object.hasOwn(profile,'aircraft'),false);
   assert.equal(Object.hasOwn(profile,'skill'),false);
-  profile.aircraft='heavy';
   writeProfile(profile,storage);
   const restored=loadProfile(storage);
-  assert.equal(restored.aircraft,'heavy');
   assert.equal(restored.credits,190);
   const g=new Mission(restored);
+  assert.equal(g.player.aircraft,'player');
   assert.equal(g.skill.id,null);
   assert.equal(g.skill.left,0);
   equipSkill(g.skill,'lance');

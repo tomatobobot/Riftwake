@@ -1,5 +1,4 @@
 import {Mission} from '../game/mission.js';
-import {AIRCRAFT} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
 import {loadProfile, recordRun, writeProfile} from '../game/progress.js';
 import {FlightAudio} from './audio.js';
@@ -76,15 +75,6 @@ export function startGame(root) {
       display.announce(`已选择${ROUTES[route].name}`);
       return;
     }
-    if(state.screen==='aircraft' && id.startsWith('aircraft-') && state.session?.status!=='playing') {
-      const aircraft=id.slice(9);
-      if(!Object.hasOwn(AIRCRAFT,aircraft)) return;
-      profile.aircraft=aircraft;
-      writeProfile(profile);
-      display.refreshInterface({scene:true});
-      display.announce(`已选择${AIRCRAFT[aircraft].name}`);
-      return;
-    }
     switch(id) {
       case 'start':
       case 'restart':
@@ -93,15 +83,10 @@ export function startGame(root) {
       case 'pause': setScreen('paused','resume');break;
       case 'skill': launchSkill();break;
       case 'route-open': go('routes');break;
-      case 'aircraft-open': go('aircraft',`aircraft-${profile.aircraft}`);break;
       case 'nav-records': go('records');break;
       case 'nav-ready':
       case 'brand':
-      case 'back': {
-        const focus=state.screen==='aircraft'?'aircraft-open':undefined;
-        go('ready',focus);
-        break;
-      }
+      case 'back': go('ready');break;
       case 'audio':
         audio.muted=profile.muted=!profile.muted;
         audio.unlock();

@@ -136,7 +136,7 @@ test('actual fixed-step auto fire can finish the route with changing position, w
         const objective=g.rescue?.state==='waiting'?g.rescue:g.supply?.state==='falling' && g.supply.age>.75?g.supply:null;
         const nearest=g.enemies.filter(e=>!e.dead && e.y>p.y).sort((a,b)=>Math.abs(a.x-p.x)+.12*a.y-Math.abs(b.x-p.x)-.12*b.y)[0];
         const pickup=g.pickups.find(item=>item.age>.18 && Math.hypot(item.x-p.x,item.y-p.y)<5.9 &&
-          (item.kind==='skill' && (!g.skill.id || g.skill.left<=1) ||
+          (item.kind==='airframe' || item.kind==='skill' && (!g.skill.id || g.skill.left<=1) ||
             item.kind==='shield' && p.shield<1 || item.kind==='repair' && p.hull<p.maxHull));
         const preferredX=objective?.x ?? part?.x ?? pickup?.x ?? nearest?.x ?? 0;
         const preferredY=objective?Math.min(7.6,objective.y-1):g.boss?-3.7:pickup?.y ?? -7;
@@ -172,6 +172,7 @@ test('actual fixed-step auto fire can finish the route with changing position, w
     assert.equal(run.status,'victory',route);
     assert.ok(run.time>run.route.bossTime && run.kills>40,route);
     assert.equal(run.report().route,route);
+    assert.notEqual(run.report().aircraft,'player',route);
     if(route==='storm') {
       assert.equal(run.marks.rescue,true);
       assert.equal(run.marks.supply,true);

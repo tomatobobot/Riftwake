@@ -1,7 +1,6 @@
-import {aircraftAtlasUrl, AIRCRAFT_IMAGES, equipmentAtlasUrl, fleetAtlasUrl, missileIconUrl, oceanTextureUrls, SKILL_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
+import {equipmentAtlasUrl, missileIconUrl, oceanTextureUrls, SKILL_IMAGES, tacticsAtlasUrl} from '../assets.js';
 import {AIRCRAFT, SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
-import {drawAircraftPicker} from './aircraft-picker.js';
 import {drawRoutePicker} from './route-picker.js';
 import {CanvasControls} from './controls.js';
 
@@ -19,8 +18,7 @@ export class GameInterface {
     this.art={};
     this.terrainArt=new Map();
     this.invalidate=invalidate;
-    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],
-      ['tactics',tacticsAtlasUrl],['squadron',squadronAtlasUrl],['fleet',fleetAtlasUrl],['missile',missileIconUrl]]) {
+    for(const [name,url] of [['equipment',equipmentAtlasUrl],['tactics',tacticsAtlasUrl],['missile',missileIconUrl]]) {
       const image=new Image();
       image.addEventListener('load',()=>{
         this.art[name]=image;
@@ -196,14 +194,6 @@ export class GameInterface {
     });
     const bw=Math.min(300,w-28),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
-    const optionY=ctaY-52,optionW=Math.min(156,bw),optionX=cx-optionW/2;
-    const aircraft=AIRCRAFT[profile.aircraft];
-    this.button('aircraft-open','',optionX,optionY,optionW,44,{label:`选择战机，当前${aircraft.name}`});
-    if(!this.sprite(AIRCRAFT_IMAGES[profile.aircraft],optionX+6,optionY+7,30)) {
-      this.icon('plane',optionX+21,optionY+22,ACCENT);
-    }
-    this.text(aircraft.name,optionX+40,optionY+22,{size:12,width:optionW-55});
-    this.text('›',optionX+optionW-12,optionY+22,{size:16,align:'center',color:MUTED});
     this.button('start','开始出击',bx,ctaY,bw,startH,{kind:'primary',description:true});
     this.text(this.touch.matches?'拖动飞行 · 主炮自动开火':'WASD 移动 · 主炮自动开火',cx,ctaY+startH+15,{
       align:'center',size:12,color:'#c2d0ce',weight:500
@@ -248,7 +238,7 @@ export class GameInterface {
   }
 
   results(report) {
-    const {left,top,width}=this.panel(report.victory?'突破成功':'任务结束',244);
+    const {left,top,width}=this.panel(report.victory?'突破成功':'任务结束',244,AIRCRAFT[report.aircraft].name);
     for(const [i,[name,key]] of [['平台','victory'],['救援','rescue'],['补给','supply']].entries()) {
       const x=left+i*62,done=report[key];
       this.box(x,top+23,55,24,5,done?'#d9eac52b':'#a9c5c01a');
@@ -304,7 +294,6 @@ export class GameInterface {
       c.fillRect(x,y,w,h);
       if(screen==='paused') this.paused();
       if(screen==='results') this.results(report);
-      if(screen==='aircraft') drawAircraftPicker(this,profile);
       if(screen==='routes') drawRoutePicker(this,profile);
       if(screen==='records') this.records(profile);
       if(screen==='error') {

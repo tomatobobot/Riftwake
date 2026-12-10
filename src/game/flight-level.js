@@ -1,4 +1,4 @@
-import {refillShield} from './pickups.js';
+import {refillShield} from './player.js';
 import {improveSkill} from './skills.js';
 
 const LEVELS=[

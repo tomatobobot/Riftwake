@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
-import {blankProfile,loadProfile,writeProfile} from '../src/game/progress.js';
+import {blankProfile} from '../src/game/progress.js';
 import {protectedBy} from '../src/game/enemy-flight.js';
 import {equipSkill} from '../src/game/skills.js';
+import {upgradeAirframe} from '../src/game/player.js';
 
 const dt=1/60;
 const create=options=>new Mission({...blankProfile(),...options});
@@ -79,20 +80,18 @@ test('live shield links reduce a real cannon hit and end on emitter destruction'
 });
 
 test('new player planes enable side cannons and skill-triggered overdrive',()=>{
-  const g=create({aircraft:'manta'});
+  const g=create({});
+  upgradeAirframe(g,'manta');
   for(let i=0;i<45;i++) g.move({},dt);
   const extra=g.bullets.active.filter(b=>b.style==='pods');
   assert.equal(extra.length,2);
   assert.ok(extra[0].x<-.7 && extra[0].vx<0 && extra[1].x>.7 && extra[1].vx>0);
-  const lark=create({aircraft:'lark'});
+  const lark=create({});
+  upgradeAirframe(lark,'lark');
   equipSkill(lark.skill,'phase');
   assert.equal(lark.useSkill({x:1}),true);
   assert.equal(lark.player.overdrive,2.6);
   lark.move({},dt);
   assert.ok(lark.bullets.active.every(b=>b.style==='overdrive'));
 
-  let data;
-  const storage={getItem:()=>data,setItem:(_key,value)=>{data=value;}};
-  writeProfile({...blankProfile(),aircraft:'lark'},storage);
-  assert.equal(loadProfile(storage).aircraft,'lark');
 });
