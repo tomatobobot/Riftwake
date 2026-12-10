@@ -88,7 +88,10 @@ export class SceneEffects {
   constructor(scene) {
     this.pose=new THREE.Object3D();
     this.shadow=shadowBatch();
-    this.trails=Object.fromEntries(Object.entries(TRACERS).map(([style,spec])=>[style,createTracerBatch(spec)]));
+    this.projectileArt={atlas:{value:null},artReady:{value:false}};
+    this.trails=Object.fromEntries(Object.entries(TRACERS).map(([style,spec])=>[
+      style,createTracerBatch(spec,this.projectileArt)
+    ]));
     this.batches=Object.values(this.trails);
     scene.add(this.shadow,...this.batches);
   }
@@ -107,25 +110,29 @@ export class SceneEffects {
     this.shadow.setMatrixAt(this.shadow.count++,pose.matrix);
   }
 
-  addTracers(bullets,time,halfWidth,halfHeight) {
+  addTracers(bullets,time,halfWidth,halfHeight,atlas) {
     const pose=this.pose;
+    if(atlas && !this.projectileArt.artReady.value) {
+      this.projectileArt.atlas.value=atlas;
+      this.projectileArt.artReady.value=true;
+    }
     for(const batch of this.batches) batch.material.uniforms.clock.value=time;
     for(const bullet of bullets) {
       const style=bullet.owner==='player'?(bullet.style ?? 'focus'):bullet.style==='strike'?'strike':'hostile';
-      const {width,length}=TRACERS[style];
+      const {width,length,body}=TRACERS[style];
       if(Math.abs(bullet.x)>halfWidth+length || Math.abs(bullet.y)>halfHeight+length) continue;
       const batch=this.trails[style];
       pose.position.set(bullet.x,1.17,-bullet.y);
       pose.rotation.set(0,-Math.atan2(bullet.vx,bullet.vy),0);
       const life=bullet.owner==='player'?PROJECTILE_LIFE.player:PROJECTILE_LIFE.hostile;
       const age=bullet.guidance?.age ?? Math.max(0,life-bullet.life);
-      const reach=bullet.guidance?length:Math.min(length,.24+age*Math.hypot(bullet.vx,bullet.vy));
+      const reach=bullet.guidance?length:Math.min(length,Math.max(body*1.17,.24+age*Math.hypot(bullet.vx,bullet.vy)));
       pose.scale.set(width,1,reach);
       pose.updateMatrix();
       const index=batch.count++;
       batch.setMatrixAt(index,pose.matrix);
       const originX=bullet.x-bullet.vx*age,originY=bullet.y-bullet.vy*age;
-      batch.geometry.getAttribute('seed').setX(index,originX*2.7+originY*.61);
+      batch.geometry.getAttribute('flight').setXY(index,originX*2.7+originY*.61,reach);
     }
   }
 
@@ -133,7 +140,7 @@ export class SceneEffects {
     uploadInstances(this.shadow.instanceMatrix,this.shadow.count);
     for(const batch of this.batches) if(batch.count) {
       uploadInstances(batch.instanceMatrix,batch.count);
-      uploadInstances(batch.geometry.getAttribute('seed'),batch.count);
+      uploadInstances(batch.geometry.getAttribute('flight'),batch.count);
     }
   }
 }

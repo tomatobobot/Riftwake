@@ -271,7 +271,7 @@ export class ExplosionEffects {
       const {x,y}=event,z=-y;
       const size=event.size*(missile?.78:event.airframe?.89:1);
       const seed=x*2.173+z*3.711+(event.startedAt ?? 0)*5.431;
-      const wreck=event.airframe && wrecks<wreckLimit?this.wreckage.draw(event,time,reduced):null;
+      const wreck=event.airframe && wrecks<wreckLimit?this.wreckage.draw(event,time,reduced,mission.routeId):null;
       if(wreck) {
         wrecks++;
         if(this.ready && !reduced) this.drawWreckTrail(wreck,time);

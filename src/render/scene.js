@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {aircraftImageId} from '../assets.js';
 import {FIELD} from '../game/rules.js';
 import {wingPositions} from '../game/air-support.js';
 import {AircraftArt, enemyFlightScale, PLAYER_FLIGHT_SCALE} from './aircraft-art.js';
@@ -17,11 +18,13 @@ const EXHAUST={
   wing:[[-.19,.63],[.19,.63]],
   tender:[],
   manta:[[-.67,.95],[.67,.95]],
+  coastalScout:[[0,1.44]],
+  frostManta:[],
   lark:[[-.16,1.21],[.16,1.21]],
   thunder:[[-.31,1.12],[.31,1.12]],
   petrel:[[-.41,.39],[.41,.39]]
 };
-const PROPELLERS={heavy:[.54,-.65],tender:[.95,-.15]};
+const PROPELLERS={heavy:[.54,-.65],tender:[.95,-.15],frostManta:[.55,-.66]};
 
 function lightScene(scene,renderer,lowPower) {
   if(!lowPower) {
@@ -144,8 +147,8 @@ export class OceanScene {
     this.playerKind=kind;
   }
 
-  drawPlayer(player,elapsed,time) {
-    this.selectPlayer(player?.aircraft ?? 'player');
+  drawPlayer(player,elapsed,time,route) {
+    this.selectPlayer(aircraftImageId(player?.aircraft ?? 'player',route));
     this.player.visible=player?.hull!==0;
     this.player.scale.setScalar(player ? PLAYER_FLIGHT_SCALE : this.previewScale);
     this.player.position.set(player?player.x:0,player?1.23:2.6,player?-player.y:this.previewZ);
@@ -167,13 +170,13 @@ export class OceanScene {
     if(this.player.visible) this.effects.addShadow(this.player,2.95,3.15);
   }
 
-  drawEnemies(enemies,time) {
+  drawEnemies(enemies,time,route) {
     const current=this.currentActors;
     current.clear();
     for(const enemy of enemies) {
       if(enemy.dead || Math.abs(enemy.x)>this.worldW+2 || Math.abs(enemy.y)>this.worldH+2) continue;
       current.add(enemy.id);
-      const mesh=this.actor(enemy.type,enemy.id);
+      const mesh=this.actor(aircraftImageId(enemy.type,route),enemy.id);
       mesh.position.set(enemy.x,enemy.type==='turret'?.15:1.14,-enemy.y);
       const reaction=this.reduced?0:Math.max(0,1-(time-(enemy.hitAt ?? -Infinity))/.12)**2;
       const yaw=enemy.type==='turret'?Math.PI:-enemy.heading;
@@ -236,18 +239,20 @@ export class OceanScene {
     const battle=['playing','paused','results'].includes(mode)?session:null;
     if(battle && !this.battleTexturesRequested) {
       this.battleTexturesRequested=true;
-      for(const name of ['equipment','squadron','explosion','tactics','fleet']) this.atlases.request(name);
+      for(const name of ['ordnance','patrol','salvage','equipment','squadron','explosion','tactics','fleet']) {
+        this.atlases.request(name);
+      }
     }
     const time=battle?battle.time:elapsed*.32;
     this.ocean.draw(time,Boolean(battle),this.reduced,battle?.routeId ?? previewRoute);
     this.effects.begin();
-    this.drawPlayer(battle?.player,elapsed,time);
+    this.drawPlayer(battle?.player,elapsed,time,battle?.routeId);
     this.drawWingmen(battle?.player);
-    this.drawEnemies(battle?.enemies ?? [],time);
+    this.drawEnemies(battle?.enemies ?? [],time,battle?.routeId);
     this.drawBoss(battle?.boss);
     this.drawObjectives(battle?.rescue,battle?.supply,time);
-    this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced);
-    if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH);
+    this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced,battle?.routeId);
+    if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH,this.atlases.get('ordnance'));
     this.effects.commit();
     this.explosions.draw(battle,mode==='results'?aftermath:0,this.reduced);
     this.renderer.render(this.scene,this.camera);

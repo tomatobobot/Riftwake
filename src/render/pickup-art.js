@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {AIRCRAFT_IMAGES, ATLAS_SIZE, PICKUP_IMAGES, SKILL_IMAGES} from '../assets.js';
+import {AIRCRAFT_IMAGES, aircraftImageId, ATLAS_SIZE, PICKUP_IMAGES, SKILL_IMAGES} from '../assets.js';
 import {MAX_PICKUPS, MODULES, PICKUPS, SKILLS} from '../game/equipment.js';
 import {uploadInstances} from './instance-upload.js';
 
@@ -67,14 +67,14 @@ export class PickupArt {
     }
   }
 
-  draw(pickups,atlases,reduced) {
+  draw(pickups,atlases,reduced,route) {
     for(const batch of this.batches.values()) batch.count=0;
     const {pose,halo}=this;
     halo.count=0;
     for(const pickup of pickups) {
       const skill=pickup.kind==='skill';
       const airframe=pickup.kind==='airframe';
-      const kind=airframe?`airframe-${pickup.airframe}`:skill?`skill-${pickup.skillId}`:pickup.kind;
+      const kind=airframe?`airframe-${aircraftImageId(pickup.airframe,route)}`:skill?`skill-${pickup.skillId}`:pickup.kind;
       const {atlas}=FRAMES[kind];
       const texture=atlases.get(atlas);
       if(!texture) {

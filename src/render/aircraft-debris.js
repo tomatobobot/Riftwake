@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {ATLAS_SIZE} from '../assets.js';
+import {aircraftImageId, ATLAS_SIZE} from '../assets.js';
 import {enemyFlightScale, PLAYER_FLIGHT_SCALE} from './aircraft-art.js';
 import {drift, random} from './particle-motion.js';
 import {uploadInstances} from './instance-upload.js';
@@ -11,7 +11,8 @@ const FLYING_WING={root:.39,nose:.45,tail:.61,wingX:.25,wingY:.60};
 const SLENDER={root:.445,nose:.47,tail:.70,wingX:.378,wingY:.73};
 const BREAKUPS={
   gunship:BROAD,heavy:BROAD,tender:BROAD,carrier:BROAD,warden:BROAD,siege:BROAD,
-  wing:FLYING_WING,flanker:FLYING_WING,diver:SLENDER,lark:SLENDER
+  wing:FLYING_WING,flanker:FLYING_WING,diver:SLENDER,lark:SLENDER,
+  coastalScout:SLENDER,frostManta:BROAD,jungleFlanker:FLYING_WING,harborSiege:BROAD
 };
 
 function splitSkin(kind) {
@@ -137,10 +138,10 @@ export class AircraftDebris {
     this.active.clear();
   }
 
-  draw(event,time,reduced) {
+  draw(event,time,reduced,route) {
     let paths=this.paths.get(event);
     if(!paths) {
-      const template=this.template(event.airframe.kind);
+      const template=this.template(aircraftImageId(event.airframe.kind,route));
       if(!template) return null;
       paths=template.panels.map((panel,index)=>trajectory(event,panel,index,template.span));
       this.paths.set(event,paths);

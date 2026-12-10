@@ -24,14 +24,19 @@ export const atlasUrls={
   tactics:new URL('../assets/tactics-atlas.webp',import.meta.url).href,
   squadron:new URL('../assets/squadron-atlas.webp',import.meta.url).href,
   missile:new URL('../assets/missile-icon.webp',import.meta.url).href,
-  fleet:new URL('../assets/fleet-atlas.webp',import.meta.url).href
+  fleet:new URL('../assets/fleet-atlas.webp',import.meta.url).href,
+  patrol:new URL('../assets/patrol-airframes-atlas.webp',import.meta.url).href,
+  salvage:new URL('../assets/salvage-items-atlas.webp',import.meta.url).href,
+  ordnance:new URL('../assets/ordnance-atlas.webp',import.meta.url).href
 };
 export const mobileAtlasUrls={
   explosion:new URL('../assets/explosion-atlas-mobile.webp',import.meta.url).href,
   equipment:new URL('../assets/flight-expansion-mobile.webp',import.meta.url).href,
   tactics:new URL('../assets/tactics-atlas-mobile.webp',import.meta.url).href,
   squadron:new URL('../assets/squadron-atlas-mobile.webp',import.meta.url).href,
-  fleet:new URL('../assets/fleet-atlas-mobile.webp',import.meta.url).href
+  fleet:new URL('../assets/fleet-atlas-mobile.webp',import.meta.url).href,
+  patrol:new URL('../assets/patrol-airframes-atlas-mobile.webp',import.meta.url).href,
+  salvage:new URL('../assets/salvage-items-atlas-mobile.webp',import.meta.url).href
 };
 export const ATLAS_SIZE=1024;
 export const FLEET_IMAGES={
@@ -50,6 +55,22 @@ export const SQUADRON_IMAGES={
   manta:{atlas:'squadron',left:688,top:352,size:320},
   lark:{atlas:'squadron',left:16,top:688,size:320}
 };
+export const PATROL_IMAGES={
+  coastalScout:{atlas:'patrol',left:16,top:16,size:480},
+  frostManta:{atlas:'patrol',left:528,top:16,size:480},
+  jungleFlanker:{atlas:'patrol',left:16,top:528,size:480},
+  harborSiege:{atlas:'patrol',left:528,top:528,size:480}
+};
+const AIRCRAFT_VARIANTS={
+  storm:{scout:'coastalScout',flanker:'jungleFlanker'},
+  harbor:{siege:'harborSiege'},
+  ice:{manta:'frostManta'}
+};
+
+export function aircraftImageId(kind,route) {
+  return AIRCRAFT_VARIANTS[route]?.[kind] ?? kind;
+}
+
 export const AIRCRAFT_IMAGES={
   player:{atlas:'aircraft',left:24,top:24,size:640},
   scout:{atlas:'equipment',left:16,top:16,size:480},
@@ -59,20 +80,23 @@ export const AIRCRAFT_IMAGES={
   manta:SQUADRON_IMAGES.manta,
   lark:SQUADRON_IMAGES.lark,
   thunder:FLEET_IMAGES.thunder,
-  petrel:FLEET_IMAGES.petrel
+  petrel:FLEET_IMAGES.petrel,
+  coastalScout:PATROL_IMAGES.coastalScout,
+  frostManta:PATROL_IMAGES.frostManta
 };
+const salvageTile=(column,row)=>({atlas:'salvage',left:32+column*336,top:32+row*336,size:288});
 export const PICKUP_IMAGES={
-  shield:{atlas:'equipment',left:16,top:528,size:224},
-  rapid:{atlas:'equipment',left:272,top:528,size:224},
-  charge:{atlas:'equipment',left:528,top:528,size:224},
-  repair:{atlas:'equipment',left:784,top:528,size:224},
-  cannon:{atlas:'tactics',left:528,top:592,size:224},
-  support:{atlas:'tactics',left:784,top:592,size:224}
+  shield:salvageTile(0,0),
+  rapid:salvageTile(1,0),
+  charge:salvageTile(0,1),
+  repair:salvageTile(2,0),
+  cannon:salvageTile(2,1),
+  support:salvageTile(1,1)
 };
 export const SKILL_IMAGES={
-  emp:{atlas:'equipment',left:16,top:784,size:224},
-  phase:{atlas:'equipment',left:272,top:784,size:224},
-  lance:{atlas:'equipment',left:528,top:784,size:224},
+  emp:salvageTile(0,2),
+  phase:salvageTile(1,2),
+  lance:salvageTile(2,2),
   counter:{atlas:'tactics',left:16,top:592,size:224},
   wingmen:{atlas:'tactics',left:272,top:592,size:224},
   missile:{atlas:'missile',left:0,top:0,size:256,atlasSize:256}
