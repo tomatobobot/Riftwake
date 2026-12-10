@@ -3,10 +3,21 @@ import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {AIRCRAFT} from '../src/game/equipment.js';
 import {ENEMIES} from '../src/game/rules.js';
-import {blankProfile,loadProfile,writeProfile} from '../src/game/progress.js';
+import {blankProfile,loadProfile} from '../src/game/progress.js';
 
 const dt=1/60;
 const create=options=>new Mission({...blankProfile(),...options});
+const shots=(g,style)=>g.bullets.active.filter(shot=>shot.style===style);
+
+function moveFor(g,frames) {
+  for(let i=0;i<frames;i++) g.move({},dt);
+}
+
+function keepRail(g) {
+  for(let i=g.bullets.active.length-1;i>=0;i--) {
+    if(g.bullets.active[i].style!=='rail') g.bullets.remove(i);
+  }
+}
 
 test('nine playable craft and eleven enemy aircraft are available across the fleet',()=>{
   const players=Object.keys(AIRCRAFT);
@@ -21,11 +32,12 @@ test('nine playable craft and eleven enemy aircraft are available across the fle
 });
 
 test('rail charges before launch, pierces three targets and leaves later targets intact',()=>{
-  const g=create({loadout:'rail'}),p=g.player;
+  const g=create({}),p=g.player;
   const line=[-4,-1,2,5].map(y=>g.spawn('gunship',p.x,y));
-  g.move({},.4);
-  assert.equal(g.bullets.active.length,0);
-  g.move({},.12);
+  moveFor(g,66);
+  assert.equal(shots(g,'rail').length,0);
+  moveFor(g,4);
+  keepRail(g);
   const shell=g.bullets.active[0];
   assert.equal(shell.style,'rail');
   assert.equal(shell.pierce.left,3);
@@ -39,48 +51,64 @@ test('rail charges before launch, pierces three targets and leaves later targets
 });
 
 test('rail rounds stop at closed armor and damage the exposed boss core',()=>{
-  const g=create({loadout:'rail'});
+  const g=create({});
   g.enterBoss();
   const [a,b,core]=g.boss.parts;
   for(const part of g.boss.parts) part.y=2;
   const behind=g.spawn('gunship',0,7);
-  g.move({},.52);
+  moveFor(g,70);
+  keepRail(g);
   g.updateBullets(.5);
   assert.equal(core.hp,core.maxHp);
   assert.equal(behind.hp,behind.maxHp);
   assert.ok(g.effects.some(e=>e.kind==='shield'));
   for(const part of [a,b]) g.damagePart(part,part.hp);
-  g.move({},.72);
+  moveFor(g,125);
+  keepRail(g);
   g.updateBullets(.5);
   assert.ok(core.hp<core.maxHp && behind.hp<behind.maxHp);
 });
 
-test('pulse fires three timed bursts and all four loadout names remain persistable',()=>{
-  const g=create({loadout:'pulse'});
-  g.move({},dt);
-  assert.equal(g.bullets.active.length,2);
-  for(let i=0;i<4;i++) g.move({},dt);
-  assert.equal(g.bullets.active.length,2);
-  g.move({},dt);
-  assert.equal(g.bullets.active.length,4);
-  for(let i=0;i<5;i++) g.move({},dt);
-  assert.equal(g.bullets.active.length,6);
-  assert.ok(g.bullets.active.every(shot=>shot.style==='pulse'));
-  assert.equal(g.player.burstLeft,0);
-  let json;
-  const storage={getItem:()=>json,setItem:(_,value)=>{json=value;}};
-  for(const loadout of ['focus','spread','rail','pulse']) {
-    writeProfile({...blankProfile(),loadout,aircraft:'petrel'},storage);
-    assert.equal(loadProfile(storage).loadout,loadout);
-    assert.equal(loadProfile(storage).aircraft,'petrel');
-  }
+test('one mission fires all four weapons, including three timed pulse bursts',()=>{
+  const g=create({});
+  moveFor(g,46);
+  assert.ok(shots(g,'focus').length>0);
+  assert.equal(shots(g,'spread').length,5);
+  assert.equal(shots(g,'pulse').length,0);
+  moveFor(g,1);
+  assert.equal(shots(g,'pulse').length,2);
+  moveFor(g,4);
+  assert.equal(shots(g,'pulse').length,2);
+  moveFor(g,1);
+  assert.equal(shots(g,'pulse').length,4);
+  moveFor(g,5);
+  assert.equal(shots(g,'pulse').length,6);
+  assert.equal(g.player.weapons.pulse.burstLeft,0);
+  moveFor(g,14);
+  assert.equal(shots(g,'rail').length,1);
+  assert.equal(new Set(g.bullets.active.map(shot=>shot.style)).size,4);
+});
+
+test('legacy weapon selections migrate to the combined arsenal while keeping equipment and credits',()=>{
+  const raw={loadout:'rail',aircraft:'petrel',skill:'missile',route:'ice',credits:250,upgrades:{cannon:2}};
+  const profile=loadProfile({getItem:()=>JSON.stringify(raw)});
+  assert.equal(profile.credits,250);
+  assert.equal(profile.aircraft,'petrel');
+  assert.equal(profile.skill,'missile');
+  assert.equal(profile.upgrades.cannon,2);
+  assert.equal(profile.route,'ice');
+  assert.equal(Object.hasOwn(profile,'loadout'),false);
+  const g=new Mission(profile);
+  moveFor(g,71);
+  assert.deepEqual(new Set(g.bullets.active.map(shot=>shot.style)),new Set(['focus','spread','pulse','rail']));
 });
 
 test('Thunder accelerates rail charging and Petrel clears only nearby hostile fire on shield break',()=>{
-  const thunder=create({loadout:'rail',aircraft:'thunder'}),normal=create({loadout:'rail'});
-  for(const g of [thunder,normal]) for(let i=0;i<25;i++) g.move({},dt);
-  assert.equal(thunder.bullets.active[0]?.style,'rail');
-  assert.equal(normal.bullets.active.length,0);
+  const thunder=create({aircraft:'thunder'}),normal=create({});
+  for(const g of [thunder,normal]) moveFor(g,56);
+  assert.equal(shots(thunder,'rail').length,1);
+  assert.equal(shots(normal,'rail').length,0);
+  assert.equal(shots(thunder,'focus').length,shots(normal,'focus').length);
 
   const petrel=create({aircraft:'petrel'}),p=petrel.player;
   petrel.fire(p.x,p.y+.43,Math.PI,10,'enemy');

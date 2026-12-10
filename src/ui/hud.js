@@ -164,7 +164,7 @@ export class FlightHud {
     drawShield(c,player,game.time,center,unit,reduced);
     if(player.counter) drawCounter(c,player.counter,center,unit,game.time,reduced);
     if(player.phase) drawPhase(c,player.phase,center,unit,reduced);
-    if(game.loadout.pierce) drawRailCharge(c,player,center,unit,game.loadout);
+    drawRailCharge(c,player,center,unit);
     drawVolley(c,player,game.time,center,unit,reduced);
     for(const effect of game.effects) {
       if(effect.kind==='blast') continue;

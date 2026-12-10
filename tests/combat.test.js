@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile,buyUpgrade,loadProfile,recordRun,writeProfile} from '../src/game/progress.js';
-import {LOADOUTS, OVERDRIVE} from '../src/game/rules.js';
+import {OVERDRIVE, WEAPONS} from '../src/game/rules.js';
 
 const fresh=()=>new Mission(blankProfile());
 const tick=1/60;
@@ -53,17 +53,17 @@ test('each missed projectile charges overdrive once, and upgraded volleys expire
   pass(.63);
   assert.equal(p.charge,0);
   g.move({},tick);
-  assert.ok(g.bullets.active.some(b=>b.style==='overdrive' && b.damage>g.loadout.damage));
+  assert.ok(g.bullets.active.some(b=>b.style==='overdrive' && b.damage>WEAPONS.focus.damage));
   p.overdrive=tick/2;
-  p.cooldown=0;
+  p.weapons.focus.cooldown=0;
   g.move({},tick);
-  assert.ok(g.bullets.active.some(b=>b.owner==='player' && b.style==='focus' && b.damage===g.loadout.damage));
+  assert.ok(g.bullets.active.some(b=>b.owner==='player' && b.style==='focus' && b.damage===WEAPONS.focus.damage));
 });
 
 test('hit feedback starts at the swept contact point',()=>{
   const g=fresh();
   const target=g.spawn('skimmer',0,0);
-  g.fire(0,-1.5,0,24,'player',g.loadout.damage);
+  g.fire(0,-1.5,0,24,'player',WEAPONS.focus.damage);
   g.updateBullets(.1);
   const effect=g.effects.find(e=>e.kind==='impact');
   assert.ok(effect);
@@ -125,8 +125,8 @@ test('the boss core is protected until both wings are lost and its marked beam d
 });
 
 test('actual fixed-step auto fire can finish the route with changing position, while holding still loses',()=>{
-  function simulate(active,loadout,route='storm') {
-    const g=new Mission({...blankProfile(),loadout,route});let target;
+  function simulate(active,route='storm') {
+    const g=new Mission({...blankProfile(),route});let target;
     for(let frame=0;frame<60*125 && g.status==='playing';frame++) {
       const p=g.player;
       if(active && frame%4===0) {
@@ -160,18 +160,15 @@ test('actual fixed-step auto fire can finish the route with changing position, w
     }
     return g;
   }
-  assert.equal(simulate(false,'focus').status,'defeat');
-  const focus=simulate(true,'focus');
-  assert.equal(focus.status,'victory');assert.ok(focus.time>80);assert.ok(focus.kills>40);
-  assert.equal(focus.marks.rescue,true);assert.equal(focus.marks.supply,true);
-  const spread=simulate(true,'spread');
-  assert.equal(spread.status,'victory');
+  assert.equal(simulate(false).status,'defeat');
   for(const route of ['storm','harbor','ice']) {
-    const loadouts=route==='storm'?['rail','pulse']:Object.keys(LOADOUTS);
-    for(const loadout of loadouts) {
-      const run=simulate(true,loadout,route);
-      assert.equal(run.status,'victory',`${route} ${loadout}`);
-      assert.equal(run.report().route,route);
+    const run=simulate(true,route);
+    assert.equal(run.status,'victory',route);
+    assert.ok(run.time>run.route.bossTime && run.kills>40,route);
+    assert.equal(run.report().route,route);
+    if(route==='storm') {
+      assert.equal(run.marks.rescue,true);
+      assert.equal(run.marks.supply,true);
     }
   }
 });
@@ -180,11 +177,11 @@ test('recoveries fund real upgrades, and scores and configuration survive an ind
   const profile=blankProfile();
   recordRun(profile,{victory:true,score:12340,salvage:340,time:91,markCount:2});
   assert.equal(buyUpgrade(profile,'shield'),true);assert.equal(profile.credits,180);
-  profile.loadout='spread';const data=new Map();
+  profile.skill='missile';const data=new Map();
   const storage={setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k)};
   writeProfile(profile,storage);
   const loaded=loadProfile(storage),g=new Mission(loaded);
   assert.equal(loaded.best,12340);assert.equal(loaded.history[0].markCount,2);
-  assert.equal(loaded.loadout,'spread');assert.equal(g.player.shield,2);
+  assert.equal(loaded.skill,'missile');assert.equal(g.player.shield,2);
   assert.equal(buyUpgrade(loaded,'shield'),false);
 });

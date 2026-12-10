@@ -1,7 +1,7 @@
 import {FIELD, OVERDRIVE} from './rules.js';
 import {approach, clamp} from './math.js';
 import {AIRCRAFT} from './equipment.js';
-import {updateWeapon} from './weapons.js';
+import {createWeaponState, updateWeapons} from './weapons.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
@@ -10,11 +10,11 @@ export function createPlayer(upgrades,aircraft) {
   return {
     aircraft,speed:frame.speed,hitbox:frame.hitbox,x:0,y:-8.5,vx:0,vy:0,hull:frame.hull,maxHull:frame.hull,
     shield:frame.shield+upgrades.shield,damage:frame.damage*(1+upgrades.cannon*.18),bank:0,
-    invuln:0,boost:0,cooldown:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
+    invuln:0,boost:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
     grazeGoal:frame.grazes ?? OVERDRIVE.grazes,pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
-    charge:0,overdrive:0,lastVolley:null,phase:null,counter:null,wingmen:null,
+    charge:0,overdrive:0,weapons:createWeaponState(),phase:null,counter:null,wingmen:null,
     pods:frame.pods,podCycle:0,skillOverdrive:frame.skillOverdrive,
-    railRate:frame.railRate ?? 1,shieldBurst:frame.shieldBurst,shieldPulse:false,burstLeft:0,burstIn:0
+    railRate:frame.railRate ?? 1,shieldBurst:frame.shieldBurst,shieldPulse:false
   };
 }
 
@@ -42,7 +42,7 @@ export function move(mission,input,dt) {
     if(p.counter.left<=0) p.counter=null;
   }
   mission.skill.cooldown=Math.max(0,mission.skill.cooldown-dt);
-  updateWeapon(mission,dt);
+  updateWeapons(mission,dt);
 }
 
 export function graze(mission,bullet,x,y) {
@@ -62,7 +62,7 @@ export function triggerOverdrive(mission,duration) {
   const p=mission.player;
   if(p.overdrive>=duration) return;
   p.overdrive=duration;
-  if(!mission.loadout.pierce) p.cooldown=Math.min(p.cooldown,.04);
+  p.weapons.focus.cooldown=Math.min(p.weapons.focus.cooldown,.04);
   mission.flash(p.x,p.y,'overdrive',1.45);
   mission.audio.push('overdrive');
 }

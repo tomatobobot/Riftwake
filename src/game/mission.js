@@ -1,4 +1,4 @@
-import {LOADOUTS, PROJECTILE_LIFE} from './rules.js';
+import {PROJECTILE_LIFE} from './rules.js';
 import * as player from './player.js';
 import * as enemies from './enemies.js';
 import * as boss from './boss.js';
@@ -22,15 +22,12 @@ export class Mission {
   nextId=0;
 
   constructor(profile) {
-    this.loadoutId=Object.hasOwn(LOADOUTS,profile.loadout)?profile.loadout:'focus';
-    this.loadout=LOADOUTS[this.loadoutId];
     this.routeId=Object.hasOwn(ROUTES,profile.route)?profile.route:'storm';
     this.route=ROUTES[this.routeId];
     const upgrades=profile.upgrades;
     const aircraft=Object.hasOwn(AIRCRAFT,profile.aircraft)?profile.aircraft:'player';
     const skill=Object.hasOwn(SKILLS,profile.skill)?profile.skill:'emp';
     this.player=player.createPlayer(upgrades,aircraft);
-    this.player.cooldown=this.loadout.startup ?? 0;
     this.skill=createSkill(skill,upgrades.emp);
     this.time=0;this.wave=0;this.score=0;this.salvage=0;this.kills=0;this.spawned=0;this.hits=0;
     this.boss=null;this.rescue=null;this.supply=null;this.marks={rescue:false,supply:false};

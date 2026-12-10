@@ -1,6 +1,5 @@
 import {Mission} from '../game/mission.js';
 import {AIRCRAFT, SKILLS} from '../game/equipment.js';
-import {LOADOUTS} from '../game/rules.js';
 import {ROUTES} from '../game/routes.js';
 import {buyUpgrade, loadProfile, recordRun, writeProfile} from '../game/progress.js';
 import {FlightAudio} from './audio.js';
@@ -72,14 +71,6 @@ export function startGame(root) {
     if(state.screen==='error') return;
     if(id.startsWith('nav-')) {
       go(id.slice(4));
-      return;
-    }
-    if(id.startsWith('loadout-') && state.screen==='ready') {
-      const loadout=id.slice(8);
-      if(!Object.hasOwn(LOADOUTS,loadout)) return;
-      profile.loadout=loadout;
-      writeProfile(profile);
-      display.refreshInterface();
       return;
     }
     if(id==='hangar-aircraft-page' && state.screen==='hangar' && state.hangarTab==='aircraft') {

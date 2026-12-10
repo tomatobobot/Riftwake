@@ -1,3 +1,5 @@
+import {WEAPONS} from '../game/rules.js';
+
 const SHIELD_HIT_TIME=.34, SHIELD_REFILL_TIME=.42;
 
 export function drawShield(c,player,time,center,unit,reduced) {
@@ -119,8 +121,13 @@ function sparks(c,p,phase,length,count,angle,spread,color) {
 }
 
 export function drawVolley(c,player,time,center,unit,reduced) {
-  const volley=player.lastVolley;
-  if(!volley || !player.hull) return;
+  if(!player.hull) return;
+  for(const [id,state] of Object.entries(player.weapons)) {
+    if(state.lastVolley) drawMuzzle(c,state.lastVolley,WEAPONS[id],time,center,unit,reduced);
+  }
+}
+
+function drawMuzzle(c,volley,weapon,time,center,unit,reduced) {
   if(reduced && volley.style!=='overdrive' && volley.style!=='rail') return;
   const age=time-volley.at;
   const lifespan=volley.style==='overdrive'?.115:.09;
@@ -128,34 +135,32 @@ export function drawVolley(c,player,time,center,unit,reduced) {
   const falloff=1-age/lifespan;
   const palette=VOLLEY[volley.style];
   const radius=Math.max(3,unit*(volley.style==='rail'?.81:volley.style==='overdrive'?.66:.47));
-  const y=center.y-unit*.8;
+  const y=center.y-unit*weapon.muzzleY;
+  const spacing=weapon.pierce?0:weapon.muzzleSpacing*(weapon.angles.length-1)*.5*unit;
+  const muzzles=weapon.pierce?[center.x]:[center.x-spacing,center.x+spacing];
   c.save();
   c.globalAlpha=falloff*.97;
   c.globalCompositeOperation='lighter';
-  if(volley.style==='rail') light(c,center.x,y,radius,palette);
-  else {
-    light(c,center.x-unit*.16,y,radius,palette);
-    light(c,center.x+unit*.16,y,radius,palette);
-  }
+  for(const x of muzzles) light(c,x,y,radius,palette);
   if(!reduced) {
     const beamWidth=unit*(.025+falloff*.045);
     const flare=unit*(.25+falloff*.42);
     c.fillStyle=palette[0][1];
     c.beginPath();
-    for(const side of [-1,1]) {
-      const x=center.x+side*unit*.16;
-      c.moveTo(x-side*beamWidth,y);
-      c.lineTo(x+side*unit*.06,y-flare);
-      c.lineTo(x+side*beamWidth,y+unit*.1);
+    for(const x of muzzles) {
+      c.moveTo(x-beamWidth,y);
+      c.lineTo(x,y-flare);
+      c.lineTo(x+beamWidth,y+unit*.1);
     }
     c.fill();
   }
   c.restore();
 }
 
-export function drawRailCharge(c,player,center,unit,weapon) {
-  const interval=player.lastVolley?weapon.interval:weapon.startup;
-  const charge=Math.max(0,Math.min(1,1-player.cooldown/interval));
+export function drawRailCharge(c,player,center,unit) {
+  const {cooldown,lastVolley}=player.weapons.rail;
+  const interval=lastVolley?WEAPONS.rail.interval:WEAPONS.rail.startup;
+  const charge=Math.max(0,Math.min(1,1-cooldown/interval));
   if(charge<=.04 || !player.hull) return;
   const radius=unit*(.31+charge*.36);
   c.save();

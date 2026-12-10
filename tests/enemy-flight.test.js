@@ -79,7 +79,7 @@ test('live shield links reduce a real cannon hit and end on emitter destruction'
 
 test('new player planes enable side cannons and skill-triggered overdrive',()=>{
   const g=create({aircraft:'manta'});
-  for(let i=0;i<28;i++) g.move({},dt);
+  for(let i=0;i<45;i++) g.move({},dt);
   const extra=g.bullets.active.filter(b=>b.style==='pods');
   assert.equal(extra.length,2);
   assert.ok(extra[0].x<-.7 && extra[0].vx<0 && extra[1].x>.7 && extra[1].vx>0);

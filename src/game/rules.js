@@ -3,11 +3,11 @@ export const BOSS_TIME = 80;
 export const MAX_PROJECTILES = 740;
 export const PROJECTILE_LIFE = { player: 1.8, hostile: 6 };
 export const OVERDRIVE = { grazes: 5, duration: 4, intervalScale: .56, damageScale: 1.52, shotSpeed: 30 };
-export const LOADOUTS = {
-  focus: { name: '聚焦主炮', short:'聚焦', description: '双束直射，适合击破装甲与首领部件', interval: .145, damage: 9, angles: [-.016, .016] },
-  spread: { name: '扫荡主炮', short:'扫荡', description: '五路散射，适合拦截横向编队', interval: .165, damage: 7.5, angles: [-.28, -.14, 0, .14, .28] },
-  rail: { name: '电磁轨炮', short:'轨炮', description: '蓄能后发射高速贯穿弹，最多命中三个目标', interval: .71, startup:.51, damage: 70, speed:43, pierce:3 },
-  pulse: { name: '脉冲炮', short:'脉冲', description: '每轮连续发射三组双联脉冲', interval: .49, damage:11, angles:[-.065,.065], speed:29, burst:3, spacing:.077 }
+export const WEAPONS = {
+  focus: { startup:0, interval:.24, damage:7.3, speed:24, muzzleY:.74, muzzleSpacing:.16, angles:[-.016,.016] },
+  spread: { startup:.49, interval:1.23, damage:6.8, speed:24, muzzleY:.47, muzzleSpacing:.29, angles:[-.28,-.14,0,.14,.28] },
+  pulse: { startup:.77, interval:1.62, damage:8.8, speed:29, muzzleY:.37, muzzleSpacing:.66, angles:[-.065,.065], burst:3, spacing:.077 },
+  rail: { startup:1.14, interval:2.05, damage:56, speed:43, muzzleY:.78, pierce:3 }
 };
 
 export const UPGRADES = {

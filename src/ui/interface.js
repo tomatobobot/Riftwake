@@ -1,7 +1,6 @@
 import {aircraftAtlasUrl, equipmentAtlasUrl, fleetAtlasUrl, missileIconUrl, oceanTextureUrls, SKILL_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
 import {SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
-import {LOADOUTS} from '../game/rules.js';
 import {drawHangar} from './hangar.js';
 import {drawRoutePicker} from './route-picker.js';
 import {CanvasControls} from './controls.js';
@@ -203,14 +202,6 @@ export class GameInterface {
     });
     const bw=Math.min(300,w-28),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
-    const loadouts=Object.entries(LOADOUTS),gap=6;
-    const weaponWidth=(bw-gap*(loadouts.length-1))/loadouts.length;
-    for(const [i,[id,weapon]] of loadouts.entries()) {
-      const selected=profile.loadout===id;
-      this.button(`loadout-${id}`,weapon.short,bx+i*(weaponWidth+gap),ctaY-54,weaponWidth,44,{
-        selected,pressed:selected,label:`${weapon.name}，${weapon.description}`
-      });
-    }
     this.button('start','开始出击',bx,ctaY,bw,startH,{kind:'primary',description:true});
     this.text(this.touch.matches?'拖动飞行 · 主炮自动开火':'WASD 移动 · 主炮自动开火',cx,ctaY+startH+15,{
       align:'center',size:12,color:'#c2d0ce',weight:500

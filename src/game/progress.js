@@ -1,4 +1,4 @@
-import { LOADOUTS, UPGRADES } from './rules.js';
+import { UPGRADES } from './rules.js';
 import { AIRCRAFT, SKILLS } from './equipment.js';
 import { ROUTES } from './routes.js';
 
@@ -6,13 +6,12 @@ const KEY='storm_channel_air_shooter_v1';
 const emptyUpgrades=()=>({cannon:0,shield:0,emp:0});
 const num=value=>Number.isFinite(value) ? Math.max(0,Math.floor(value)) : 0;
 export function blankProfile() {
-  return {credits:0,best:0,loadout:'focus',aircraft:'player',skill:'emp',route:'storm',muted:true,upgrades:emptyUpgrades(),history:[]};
+  return {credits:0,best:0,aircraft:'player',skill:'emp',route:'storm',muted:true,upgrades:emptyUpgrades(),history:[]};
 }
 export function loadProfile(storage) {
   try {
     const raw=JSON.parse((storage ?? globalThis.localStorage)?.getItem(KEY)) || {},profile=blankProfile();
     profile.credits=num(raw.credits);profile.best=num(raw.best);profile.muted=raw.muted!==false;
-    if(Object.hasOwn(LOADOUTS,raw.loadout)) profile.loadout=raw.loadout;
     if(Object.hasOwn(AIRCRAFT,raw.aircraft)) profile.aircraft=raw.aircraft;
     if(Object.hasOwn(SKILLS,raw.skill)) profile.skill=raw.skill;
     if(Object.hasOwn(ROUTES,raw.route)) profile.route=raw.route;

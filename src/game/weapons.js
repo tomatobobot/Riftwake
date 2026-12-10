@@ -1,54 +1,67 @@
 import {protectedBy} from './enemy-flight.js';
-import {OVERDRIVE, PROJECTILE_LIFE} from './rules.js';
+import {OVERDRIVE, PROJECTILE_LIFE, WEAPONS} from './rules.js';
 import {sweptHitTime} from './swept-hit.js';
 
-function fireRound(mission,first) {
-  const p=mission.player,weapon=mission.loadout,id=mission.loadoutId;
+const ARSENAL=Object.entries(WEAPONS);
+
+export function createWeaponState() {
+  return Object.fromEntries(ARSENAL.map(([id,weapon])=>[id,{
+    cooldown:weapon.startup,burstLeft:0,burstIn:0,lastVolley:null
+  }]));
+}
+
+function fireRound(mission,id,weapon,state) {
+  const p=mission.player;
   const overloaded=p.overdrive>0;
-  const style=weapon.pierce || weapon.burst?id:overloaded?'overdrive':id;
+  const style=overloaded && id==='focus'?'overdrive':id;
   const shotDamage=weapon.damage*p.damage*(overloaded?OVERDRIVE.damageScale:1);
-  const speed=Math.max(weapon.speed ?? 24,overloaded?OVERDRIVE.shotSpeed:0);
+  const speed=Math.max(weapon.speed,overloaded?OVERDRIVE.shotSpeed:0);
+  const y=p.y+weapon.muzzleY;
   if(weapon.pierce) {
     mission.bullets.add({
-      x:p.x,y:p.y+.74,vx:0,vy:speed,owner:'player',damage:shotDamage,style,life:PROJECTILE_LIFE.player,
+      x:p.x,y,vx:0,vy:speed,owner:'player',damage:shotDamage,style,life:PROJECTILE_LIFE.player,
       pierce:{left:weapon.pierce,hits:new Set()}
     });
   } else {
     const {angles}=weapon;
     for(let i=0;i<angles.length;i++) {
-      mission.fire(p.x+(i-(angles.length-1)*.5)*.16,p.y+.74,angles[i],speed,'player',shotDamage,style);
+      const x=p.x+(i-(angles.length-1)*.5)*weapon.muzzleSpacing;
+      mission.fire(x,y,angles[i],speed,'player',shotDamage,style);
     }
   }
-  if(first && p.pods && ++p.podCycle===4) {
+  if(id==='focus' && p.pods && ++p.podCycle===4) {
     p.podCycle=0;
-    const podDamage=weapon.pierce?12*p.damage:shotDamage*.88;
-    for(const side of [-1,1]) mission.fire(p.x+side*.84,p.y+.29,side*.29,23,'player',podDamage,'pods');
+    for(const side of [-1,1]) mission.fire(p.x+side*.84,p.y+.29,side*.29,23,'player',shotDamage*.88,'pods');
   }
-  p.lastVolley={at:mission.time,style};
+  state.lastVolley={at:mission.time,style};
   const sound=weapon.pierce?'railShot':weapon.burst?'pulseShot':
     overloaded?'overdriveShot':style==='spread'?'spreadShot':'shot';
   mission.audio.push(sound);
 }
 
-export function updateWeapon(mission,dt) {
-  const p=mission.player,weapon=mission.loadout;
+export function updateWeapons(mission,dt) {
+  const p=mission.player;
   const intervalScale=Math.min(p.boost>0?.7:1,p.overdrive>0?OVERDRIVE.intervalScale:1);
-  p.cooldown-=weapon.pierce?dt*p.railRate/intervalScale:dt;
-  if(p.burstLeft>0) {
-    p.burstIn-=dt;
-    if(p.burstIn<=0) {
-      fireRound(mission,false);
-      p.burstLeft--;
-      p.burstIn+=weapon.spacing;
+  const elapsed=dt/intervalScale;
+  for(const [id,weapon] of ARSENAL) {
+    const state=p.weapons[id];
+    state.cooldown-=elapsed*(weapon.pierce?p.railRate:1);
+    if(state.burstLeft>0) {
+      state.burstIn-=elapsed;
+      if(state.burstIn<=0) {
+        fireRound(mission,id,weapon,state);
+        state.burstLeft--;
+        state.burstIn+=weapon.spacing;
+      }
+      continue;
     }
-    return;
-  }
-  if(p.cooldown>0) return;
-  p.cooldown+=weapon.interval*(weapon.pierce?1:intervalScale);
-  fireRound(mission,true);
-  if(weapon.burst) {
-    p.burstLeft=weapon.burst-1;
-    p.burstIn=weapon.spacing;
+    if(state.cooldown>0) continue;
+    state.cooldown+=weapon.interval;
+    fireRound(mission,id,weapon,state);
+    if(weapon.burst) {
+      state.burstLeft=weapon.burst-1;
+      state.burstIn=weapon.spacing;
+    }
   }
 }
 
