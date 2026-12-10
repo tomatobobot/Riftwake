@@ -1,0 +1,161 @@
+import {Mission} from '../game/mission.js';
+import {buyUpgrade, loadProfile, recordRun, writeProfile} from '../game/progress.js';
+import {FlightAudio} from './audio.js';
+import {GameDisplay} from './display.js';
+import {FrameClock} from './frame-clock.js';
+import {FlightInput} from './input.js';
+
+const STEP=1/60;
+
+export function startGame(root) {
+  const profile=loadProfile();
+  const state={screen:'ready',profile,session:null,report:null,hangarMessage:''};
+  const clock=new FrameClock();
+  const audio=new FlightAudio(profile.muted);
+  const display=new GameDisplay(root,state,activate);
+  const mobile=matchMedia('(max-width: 640px) and (pointer: coarse)');
+  let input,elapsed=0,budget=0;
+
+  function setScreen(screen,focus) {
+    state.screen=screen;
+    input?.clear();
+    budget=0;
+    clock.reset(performance.now());
+    display.showScreen(focus);
+  }
+
+  function go(screen,focus) {
+    if(screen==='ready' && state.session?.status==='playing') {
+      setScreen('paused','resume');
+      return;
+    }
+    state.hangarMessage='';
+    setScreen(screen,focus);
+  }
+
+  function begin() {
+    audio.unlock();
+    state.session=new Mission(profile);
+    state.report=null;
+    display.resetBattle();
+    setScreen('playing','stage');
+    display.syncBattle();
+  }
+
+  function resume() {
+    if(state.session?.status!=='playing') return;
+    audio.unlock();
+    setScreen('playing','stage');
+  }
+
+  function finish() {
+    state.report=state.session.report();
+    recordRun(profile,state.report);
+    writeProfile(profile);
+    setScreen('results','retry');
+  }
+
+  function launchEmp() {
+    if(state.screen==='playing' && state.session.useEmp()) display.syncBattle();
+  }
+
+  function activate(id) {
+    if(state.screen==='error') return;
+    if(id.startsWith('nav-')) {
+      go(id.slice(4));
+      return;
+    }
+    if(id.startsWith('loadout-') && state.screen==='ready') {
+      profile.loadout=id.slice(8);
+      writeProfile(profile);
+      display.refreshInterface();
+      return;
+    }
+    if(id.startsWith('upgrade-') && state.session?.status!=='playing') {
+      if(buyUpgrade(profile,id.slice(8))) {
+        writeProfile(profile);
+        state.hangarMessage='升级完成';
+        display.refreshInterface();
+        display.announce(state.hangarMessage);
+      }
+      return;
+    }
+    switch(id) {
+      case 'start':
+      case 'restart':
+      case 'retry': begin();break;
+      case 'resume': resume();break;
+      case 'pause': setScreen('paused','resume');break;
+      case 'emp': launchEmp();break;
+      case 'brand':
+      case 'back': go('ready');break;
+      case 'result-hangar': go('hangar','nav-hangar');break;
+      case 'audio':
+        audio.muted=profile.muted=!profile.muted;
+        audio.unlock();
+        writeProfile(profile);
+        display.refreshInterface();
+        break;
+    }
+  }
+
+  function escape() {
+    if(state.screen==='playing') setScreen('paused','resume');
+    else if(state.screen==='paused') resume();
+    else if(state.screen!=='ready' && state.screen!=='error') go('ready');
+  }
+
+  function suspend() {
+    if(state.screen==='playing') setScreen('paused');
+    else input.clear();
+  }
+
+  function fail() {
+    state.screen='error';
+    input?.clear();
+    display.showError();
+  }
+
+  function advance(dt) {
+    const session=state.session;
+    budget+=dt;
+    const controls=input.read();
+    while(budget>=STEP && session.status==='playing') {
+      session.step(STEP,controls);
+      budget-=STEP;
+    }
+    for(const type of session.audio) audio.play(type);
+    session.audio.length=0;
+    if(session.status!=='playing') finish();
+    else display.syncBattle();
+  }
+
+  function frame(now) {
+    if(state.screen==='error') return;
+    requestAnimationFrame(frame);
+    const playing=state.screen==='playing';
+    const preview=state.screen==='ready' && !display.view.reduced;
+    const fps=playing?(mobile.matches?40:60):preview?(mobile.matches?16:24):0;
+    const dt=fps?clock.tick(now,fps):null;
+    if(dt!==null) {
+      if(playing) advance(dt);
+      elapsed+=dt;
+    }
+    display.draw(elapsed,dt!==null);
+  }
+
+  try {
+    display.initializeWorld(fail);
+    input=new FlightInput(display.stage,{
+      canFly:()=>state.screen==='playing',
+      flight:()=>({player:state.session.player,worldW:display.view.worldW,worldH:display.view.worldH}),
+      onEscape:escape,onEmp:launchEmp,onSuspend:suspend
+    });
+    setScreen('ready');
+    requestAnimationFrame(frame);
+  } catch(error) {
+    console.error(error);
+    fail();
+  }
+  display.observeLayout(()=>input?.cancelDrag());
+}

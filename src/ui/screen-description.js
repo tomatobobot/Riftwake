@@ -1,0 +1,18 @@
+const FLIGHT_HELP='方向键、WASD 或拖动飞行。主炮自动开火。空格释放 EMP，Esc 暂停。';
+
+export function describeScreen({screen,profile,session,report,hangarMessage}) {
+  if(screen==='records') {
+    return profile.history.map(run=>`${run.victory?'突破成功':'任务结束'}，${run.score} 分，完成 ${run.markCount} 项，${run.time} 秒。`).join('') || '暂无战绩';
+  }
+  if(screen==='hangar') {
+    const status=session?.status==='playing'?'任务结束后可升级。':hangarMessage;
+    return `机库，${profile.credits} 回收点。${status}`;
+  }
+  if(screen==='results') {
+    const objectives=[['平台',report.victory],['救援',report.rescue],['补给',report.supply]];
+    const progress=objectives.map(([name,done])=>`${name}${done?'已完成':'未完成'}`).join('，');
+    return `${report.victory?'突破成功':'任务结束'}，${report.score} 分，回收点加 ${report.salvage}，击落 ${report.kills}，受击 ${report.hits}。${progress}。`;
+  }
+  if(screen==='error') return '图形初始化失败。请用支持 WebGL2 的浏览器打开游戏。';
+  return FLIGHT_HELP;
+}

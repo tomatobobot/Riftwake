@@ -1,0 +1,155 @@
+import {BOSS_TIME} from '../game/rules.js';
+import {drawBeam, drawHitEffect, drawShield} from './battle-effects.js';
+
+const FONT='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+const MONO='"SF Mono",ui-monospace,monospace';
+const MINT='#c6f4e4', AMBER='#ffce97';
+const SHIELD='#9febff';
+
+export class FlightHud {
+  constructor(canvas,view) {
+    this.canvas=canvas;
+    this.view=view;
+    this.ctx=canvas.getContext('2d');
+  }
+
+  resize(w,h) {
+    this.w=w;
+    this.h=h;
+    this.dpr=this.view.pixelRatio;
+    this.canvas.width=Math.round(w*this.dpr);
+    this.canvas.height=Math.round(h*this.dpr);
+  }
+
+  world(x,y) {
+    return {x:this.w/2*(1+x/this.view.worldW),y:this.h/2*(1-y/this.view.worldH)};
+  }
+
+  text(value,x,y,{color='#edf4ef',size=12,align='left',mono=false}={}) {
+    const c=this.ctx;
+    c.fillStyle=color;
+    c.textAlign=align;
+    c.textBaseline='middle';
+    c.font=`600 ${size}px ${mono?MONO:FONT}`;
+    c.fillText(value,x,y);
+  }
+
+  plate(x,y,w,h) {
+    const c=this.ctx;
+    c.fillStyle='#0c2029e8';
+    c.strokeStyle='#a4c9c34d';
+    c.lineWidth=1;
+    c.beginPath();
+    c.roundRect(x,y,w,h,8);
+    c.fill();
+    c.stroke();
+  }
+
+  bar(x,y,w,h,part,color) {
+    const c=this.ctx;
+    c.fillStyle='#b1d4d238';
+    c.fillRect(x,y,w,h);
+    c.fillStyle=color;
+    c.fillRect(x,y,w*Math.min(1,Math.max(0,part)),h);
+  }
+
+  playerStatus(game) {
+    const c=this.ctx,p=game.player;
+    this.plate(14,14,151,49);
+    this.text(game.score.toLocaleString('en-US'),24,28,{size:14,mono:true});
+    for(let i=0;i<p.maxHull;i++) {
+      c.fillStyle=i<p.hull?'#e8edb9':'#b1d4d238';
+      c.fillRect(25+i*12,43,9,4);
+    }
+    const shieldColor=p.shield?SHIELD:'#99acb4';
+    c.strokeStyle=shieldColor;
+    c.lineWidth=1.2;
+    c.beginPath();
+    c.moveTo(116,23);
+    c.lineTo(122,25);
+    c.lineTo(121,31);
+    c.lineTo(116,35);
+    c.lineTo(111,31);
+    c.lineTo(110,25);
+    c.closePath();
+    c.stroke();
+    this.text(p.shield,154,29,{color:shieldColor,align:'right',mono:true});
+    for(let i=0;i<5;i++) {
+      c.fillStyle=i<p.shield?SHIELD:'#b1d4d238';
+      c.fillRect(110+i*9,43,6,4);
+    }
+    this.bar(25,54,129,2,game.time/BOSS_TIME,'#b1d5c4');
+  }
+
+  target(object,kind,color,progress=0) {
+    const c=this.ctx,p=this.world(object.x,object.y);
+    if(p.y<10 || p.y>this.h-10) return;
+    const r=Math.max(12,this.w/33),y=p.y-r-7;
+    const iconY=y<12?p.y+r+7:y;
+    c.fillStyle='#0d252ce6';
+    c.strokeStyle=color;
+    c.lineWidth=1.25;
+    c.beginPath();
+    c.arc(p.x,iconY,7.5,0,Math.PI*2);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    if(kind==='rescue') {
+      c.moveTo(p.x-3.5,iconY);c.lineTo(p.x+3.5,iconY);
+      c.moveTo(p.x,iconY-3.5);c.lineTo(p.x,iconY+3.5);
+    } else if(kind==='supply') {
+      c.rect(p.x-3.5,iconY-3,7,6);
+      c.moveTo(p.x-3.5,iconY-1);c.lineTo(p.x+3.5,iconY-1);
+    } else {
+      c.moveTo(p.x-4,iconY-1);c.lineTo(p.x,iconY+2.5);c.lineTo(p.x+4,iconY-1);
+    }
+    c.stroke();
+    if(progress>0) this.bar(p.x-17,p.y+r,34,3,progress,color);
+  }
+
+  draw(game,mode) {
+    const c=this.ctx,w=this.w,h=this.h;
+    c.setTransform(this.dpr,0,0,this.dpr,0,0);
+    c.clearRect(0,0,w,h);
+    if(!game || !['playing','paused'].includes(mode)) return;
+
+    const {boss,player}=game,beam=boss?.beam;
+    const unit=w/(this.view.worldW*2);
+    if(beam) {
+      const {x,from,width}=beam;
+      drawBeam(c,beam,this.world(x-width/2,from),this.world(x+width/2,from),h);
+    }
+    drawShield(c,player,game.time,this.world(player.x,player.y),unit,this.view.reduced);
+    for(const effect of game.effects) drawHitEffect(c,effect,this.world(effect.x,effect.y),unit);
+
+    const rescue=game.rescue,drop=game.supply;
+    if(rescue?.state==='waiting') this.target(rescue,'rescue',MINT,rescue.hold/.48);
+    if(rescue?.state==='flight') this.target(rescue,'rescue',MINT,rescue.hp/3);
+    if(drop?.state==='falling') {
+      this.target(drop,'supply',AMBER,drop.claim/2.6);
+      if(!drop.thief.dead) this.target(drop.thief,'enemy','#ffa182');
+    }
+
+    this.playerStatus(game);
+    if(boss) this.bossStatus(boss);
+    if(game.radioUntil>game.time) {
+      const width=game.radio.length*13+22,y=boss?111:80;
+      this.plate((w-width)/2,y-12,width,24);
+      this.text(game.radio,w/2,y,{align:'center'});
+    }
+  }
+
+  bossStatus(boss) {
+    const width=Math.min(this.w*.48,204),left=(this.w-width)/2;
+    this.plate(left,70,width,26);
+    this.text('潮汐平台',this.w/2,80,{color:AMBER,size:10,align:'center'});
+    const padding=8;
+    if(boss.phase===1) {
+      const segment=width/2-padding-3;
+      this.bar(left+padding,88,segment,3,boss.parts[0].hp/boss.parts[0].maxHp,AMBER);
+      this.bar(this.w/2+3,88,segment,3,boss.parts[1].hp/boss.parts[1].maxHp,AMBER);
+    } else {
+      this.bar(left+padding,88,width-padding*2,3,boss.parts[2].hp/boss.parts[2].maxHp,'#ffa383');
+    }
+  }
+}

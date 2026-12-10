@@ -1,0 +1,76 @@
+import {BOSS_TIME, LOADOUTS, WAVES} from './rules.js';
+import * as player from './player.js';
+import * as enemies from './enemies.js';
+import * as boss from './boss.js';
+import {updateObjectives} from './objectives.js';
+import {Projectiles, updateBullets} from './projectiles.js';
+
+export class Mission {
+  bullets=new Projectiles();
+  enemies=[];
+  effects=[];
+  audio=[];
+  nextId=0;
+
+  constructor(profile) {
+    this.loadout=LOADOUTS[profile.loadout] || LOADOUTS.focus;
+    const upgrades=profile.upgrades;
+    this.player=player.createPlayer(upgrades);
+    this.emp=player.createEmp(upgrades);
+    this.time=0;this.wave=0;this.score=0;this.salvage=0;this.kills=0;this.spawned=0;this.hits=0;
+    this.boss=null;this.rescue=null;this.supply=null;this.marks={rescue:false,supply:false};
+    this.status='playing';this.radio='';this.radioUntil=0;
+  }
+
+  setRadio(line,seconds=3.4) {this.radio=line;this.radioUntil=this.time+seconds;}
+  flash(x,y,kind='hit',size=1) {
+    if(this.effects.length>=48) this.effects.shift();
+    const r=kind==='blast'?.46:kind==='emp'?.62:.23;
+    this.effects.push({x,y,kind,size,age:r,life:r});
+  }
+  fire(x,y,angle,speed,owner,damage=1) {
+    this.bullets.add({x,y,vx:Math.sin(angle)*speed,vy:Math.cos(angle)*speed,owner,damage,life:owner==='player'?1.8:6});
+  }
+  fan(source,target,spread,count,speed,owner='enemy') {
+    const a=Math.atan2(target.x-source.x,target.y-source.y);
+    for(let i=0;i<count;i++) this.fire(source.x,source.y,a+(i-(count-1)*.5)*spread,speed,owner);
+  }
+
+  move(input,dt) {return player.move(this,input,dt);}
+  useEmp() {return player.useEmp(this);}
+  damagePlayer(source) {return player.damagePlayer(this,source);}
+  spawn(type,x,y,drift=0) {return enemies.spawn(this,type,x,y,drift);}
+  spawnWave(kind,side) {return enemies.spawnWave(this,kind,side);}
+  damageEnemy(enemy,amount) {return enemies.damageEnemy(this,enemy,amount);}
+  updateEnemies(dt) {return enemies.updateEnemies(this,dt);}
+  updateObjectives(dt) {return updateObjectives(this,dt);}
+  enterBoss() {return boss.enterBoss(this);}
+  damagePart(part,damage) {return boss.damagePart(this,part,damage);}
+  updateBoss(dt) {return boss.updateBoss(this,dt);}
+  updateBullets(dt) {return updateBullets(this,dt);}
+
+  step(dt,input={}) {
+    if(this.status!=='playing' || dt<=0) return;
+    this.time+=dt;this.move(input,dt);
+    while(this.wave<WAVES.length && this.time>=WAVES[this.wave][0]) {
+      const [,kind,side]=WAVES[this.wave++];this.spawnWave(kind,side);
+    }
+    this.updateObjectives(dt);
+    if(this.time>=BOSS_TIME && !this.boss) this.enterBoss();
+    this.updateEnemies(dt);
+    if(this.status!=='playing') return;
+    if(this.boss) this.updateBoss(dt);
+    if(this.status!=='playing') return;
+    this.updateBullets(dt);
+    for(let i=this.effects.length-1;i>=0;i--) {
+      this.effects[i].age-=dt;if(this.effects[i].age<=0) this.effects.splice(i,1);
+    }
+  }
+
+  report() {
+    const victory=this.status==='victory';
+    const markCount=Number(victory)+Number(this.marks.rescue)+Number(this.marks.supply);
+    return {victory,markCount,score:this.score,salvage:Math.floor(this.salvage*(victory?1:.6)),kills:this.kills,
+      hits:this.hits,time:this.time,rescue:this.marks.rescue,supply:this.marks.supply};
+  }
+}

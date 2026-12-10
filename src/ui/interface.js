@@ -1,4 +1,5 @@
-import {UPGRADES} from './mission.js';
+import {UPGRADES} from '../game/rules.js';
+import {CanvasControls} from './controls.js';
 
 const FONT='Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const PAGE='#0c171d', INK='#edf4f1', MUTED='#a6b9bb', ACCENT='#e4efc4', LINE='#9dbcb45c';
@@ -7,18 +8,9 @@ const money=value=>value.toLocaleString('en-US');
 export class GameInterface {
   constructor(canvas,controls,activate,invalidate) {
     this.canvas=canvas;
-    this.controls=controls;
     this.ctx=canvas.getContext('2d');
-    this.buttons=new Map();
+    this.controls=new CanvasControls(controls,activate,invalidate);
     this.touch=matchMedia('(pointer: coarse)');
-    this.hover=matchMedia('(hover: hover) and (pointer: fine)');
-    controls.addEventListener('click',event=>{
-      const button=event.target.closest('button');
-      if(button && !button.disabled) activate(button.id);
-    });
-    for(const type of ['pointerover','pointerout','pointerdown','pointerup','pointercancel','focusin','focusout']) {
-      controls.addEventListener(type,invalidate);
-    }
     this.touch.addEventListener('change',invalidate);
   }
 
@@ -32,7 +24,7 @@ export class GameInterface {
   }
 
   focus(id) {
-    this.buttons.get(id)?.focus({preventScroll:true});
+    this.controls.focus(id);
   }
 
   box(x,y,w,h,r,fill,stroke) {
@@ -96,11 +88,9 @@ export class GameInterface {
 
   button(id,text,x,y,w,h,options={}) {
     const {kind='quiet',icon,selected=false,disabled=false,pressed,label=text,current,title,description}=options;
-    const existing=this.buttons.get(id);
-    const hovering=this.hover.matches && existing?.matches(':hover') && !disabled;
-    const active=existing?.matches(':active') && !disabled;
-    const focused=existing?.matches(':focus-visible');
-    this.visible.set(id,{label,rect:[x,y,w,h],disabled,pressed,current,title,description});
+    const {hovering,active,focused}=this.controls.register(id,{
+      label,rect:[x,y,w,h],disabled,pressed,current,title,description
+    });
 
     const primary=kind==='primary', nav=kind==='nav', plain=kind==='brand'||nav&&!selected;
     const fill=primary?(active?'#c6d4a4':hovering?'#f2f9dc':ACCENT):
@@ -125,37 +115,6 @@ export class GameInterface {
       this.icon(icon,x+w/2,cy,color);
     } else {
       this.text(text,x+w/2,cy,{align:'center',color,width:w-10});
-    }
-  }
-
-  syncButtons() {
-    for(const [id,button] of this.buttons) {
-      if(!this.visible.has(id)) {button.remove();this.buttons.delete(id);}
-    }
-    let previous=null;
-    for(const [id,{label,rect,disabled,pressed,current,title,description}] of this.visible) {
-      let button=this.buttons.get(id);
-      if(!button) {
-        button=document.createElement('button');
-        button.type='button';
-        button.id=id;
-        button.className='game-control';
-        this.buttons.set(id,button);
-      }
-      const next=previous?previous.nextElementSibling:this.controls.firstElementChild;
-      if(button!==next) this.controls.insertBefore(button,next);
-      previous=button;
-      const [x,y,w,h]=rect;
-      Object.assign(button.style,{left:`${x}px`,top:`${y}px`,width:`${w}px`,height:`${h}px`});
-      button.disabled=disabled;
-      button.setAttribute('aria-label',label);
-      button.title=title || '';
-      if(pressed===undefined) button.removeAttribute('aria-pressed');
-      else button.setAttribute('aria-pressed',String(pressed));
-      if(current) button.setAttribute('aria-current','page');
-      else button.removeAttribute('aria-current');
-      if(description) button.setAttribute('aria-describedby','screen-details');
-      else button.removeAttribute('aria-describedby');
     }
   }
 
@@ -281,7 +240,7 @@ export class GameInterface {
     const c=this.ctx,{x,y,w,h,radius}=this.stage;
     c.setTransform(this.canvas.width/this.w,0,0,this.canvas.height/this.h,0,0);
     c.clearRect(0,0,this.w,this.h);
-    this.visible=new Map();
+    this.controls.begin();
     const backdrop=c.createRadialGradient(this.w/2,y+Math.min(250,h/2),0,this.w/2,y+Math.min(250,h/2),this.w/2);
     backdrop.addColorStop(0,'#25424a');
     backdrop.addColorStop(1,'#25424a00');
@@ -311,6 +270,6 @@ export class GameInterface {
     }
     c.restore();
     this.box(x+.5,y+.5,w-1,h-1,radius,null,'#8caaa760');
-    this.syncButtons();
+    this.controls.sync();
   }
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
+import {aircraftAtlasUrl} from '../assets.js';
 
 const ATLAS_SIZE=1024;
-const atlasUrl=new URL('../assets/aircraft-atlas.webp',import.meta.url).href;
 const FRAMES={
   player:{left:24,top:24,size:640,span:2.78,light:1.28},
   skimmer:{left:24,top:712,size:288,span:2.28,light:1.26},
@@ -33,7 +33,7 @@ export class AircraftArt {
     this.fallbacks=new Map();
     this.ready=false;
 
-    new THREE.TextureLoader().load(atlasUrl,texture=>{
+    new THREE.TextureLoader().load(aircraftAtlasUrl,texture=>{
       texture.colorSpace=THREE.SRGBColorSpace;
       texture.anisotropy=anisotropy;
       this.texture=texture;

@@ -25,12 +25,11 @@ npm run preview -- --port 8772
 - 潮汐平台最初由两侧炮舱防护。击毁炮舱后可攻击核心，首领会切换弹幕并使用可横移躲开的锁定光束。
 - 结算的回收点可升级主炮、护盾和 EMP。战绩及挂载保存在本机浏览器，使用独立的 `storm_channel_air_shooter_v1` 存档键。
 
-## 代码入口
+## 代码结构
 
-- `src/mission.js` 存放武器、敌机、机库和固定时间编队配置。
-- `src/combat.js` 以固定步长推进实际战斗、AI 和关卡目标，可在 Node 中独立测试。
-- `src/scene.js`、`src/models.js` 和 `src/hud.js` 管理 Three.js 场景、建模和 Canvas 战斗 HUD。`src/aircraft-art.js` 从 `assets/aircraft-atlas.webp` 加载写实战机纹理。
-- `src/interface.js` 用 Canvas 绘制导航、菜单和按钮，并提供对应的键盘焦点与读屏控件。
-- `src/main.js` 管理输入、暂停、画面与战斗调度。触屏按下时读取画布尺寸，持续拖动复用缓存。
+- `src/main.js` 是浏览器入口。页面启动后由 `src/app/game.js` 调度出击、暂停、结算和存档，`input.js` 处理键盘与拖动，`display.js` 管理画布尺寸与重绘。
+- `src/game/` 可以在 Node 中独立运行。规则常量放在 `rules.js`，`mission.js` 维护战斗状态和固定步长更新顺序，玩家、敌机、救援与补给、首领和弹道分别维护各自的逻辑。
+- `src/render/` 根据战斗状态绘制 WebGL 场景。海面、战机美术、模型和粒子效果分别维护。贴图路径在 `src/assets.js`。
+- `src/ui/` 用 Canvas 绘制菜单和战斗 HUD。按钮的触摸区域、键盘焦点和读屏信息由同尺寸的透明控件提供。
 
 自动测试覆盖两种挂载的完整通关、敌弹伤害、敌我争箱、救援被截击、首领破绽和存档升级。

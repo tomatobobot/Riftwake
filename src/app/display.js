@@ -1,0 +1,130 @@
+import {OceanScene} from '../render/scene.js';
+import {FlightHud} from '../ui/hud.js';
+import {GameInterface} from '../ui/interface.js';
+import {describeScreen} from '../ui/screen-description.js';
+
+function create(tag,id,className) {
+  const node=document.createElement(tag);
+  if(id) node.id=id;
+  if(className) node.className=className;
+  return node;
+}
+
+export class GameDisplay {
+  constructor(root,state,activate) {
+    this.state=state;
+    this.sceneDirty=true;
+    this.uiDirty=true;
+    this.lastRadio='';
+    this.lastEmp='';
+
+    this.shell=create('div','shell','game');
+    this.stage=create('main','stage','flight-stage');
+    this.world=create('canvas','world');
+    this.hudCanvas=create('canvas','hud');
+    const interfaceCanvas=create('canvas','interface','game-interface');
+    const controls=create('div','','game-controls');
+    this.details=create('p','screen-details','sr-only');
+    this.announcement=create('p','announcement','sr-only');
+
+    this.stage.tabIndex=-1;
+    this.stage.setAttribute('aria-label','风暴水道游戏视图');
+    this.stage.setAttribute('aria-describedby','screen-details');
+    this.announcement.setAttribute('role','status');
+    for(const canvas of [this.world,this.hudCanvas,interfaceCanvas]) canvas.setAttribute('aria-hidden','true');
+    this.stage.append(this.world,this.hudCanvas);
+    this.shell.append(this.stage,interfaceCanvas,controls,this.details,this.announcement);
+    root.append(this.shell);
+    this.menu=new GameInterface(interfaceCanvas,controls,activate,()=>{this.uiDirty=true;});
+  }
+
+  initializeWorld(onContextLost) {
+    this.view=new OceanScene(this.world,()=>{this.sceneDirty=true;});
+    this.hud=new FlightHud(this.hudCanvas,this.view);
+    this.world.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();
+      onContextLost();
+    });
+  }
+
+  observeLayout(onResize) {
+    this.resize();
+    const observer=new ResizeObserver(()=>{
+      onResize();
+      this.resize();
+    });
+    observer.observe(this.shell);
+    observer.observe(this.stage);
+  }
+
+  resize() {
+    const {clientWidth:w,clientHeight:h,offsetLeft:x,offsetTop:y}=this.stage;
+    if(!w || !h) return;
+    const radius=parseFloat(getComputedStyle(this.stage).borderTopLeftRadius);
+    this.menu.resize(this.shell.clientWidth,this.shell.clientHeight,{x,y,w,h,radius});
+    if(this.view && this.state.screen!=='error') {
+      this.view.resize(w,h);
+      this.hud.resize(w,h);
+      this.sceneDirty=true;
+    }
+    this.drawInterface();
+  }
+
+  showScreen(focus) {
+    this.shell.dataset.screen=this.state.screen;
+    this.sceneDirty=true;
+    this.details.textContent=describeScreen(this.state);
+    this.drawInterface();
+    if(focus==='stage') this.stage.focus({preventScroll:true});
+    else if(focus) this.menu.focus(focus);
+  }
+
+  showError() {
+    this.showScreen();
+    this.announce(this.details.textContent);
+  }
+
+  refreshInterface() {
+    this.details.textContent=describeScreen(this.state);
+    this.uiDirty=true;
+  }
+
+  announce(text) {
+    this.announcement.textContent=text;
+  }
+
+  resetBattle() {
+    this.lastRadio='';
+    this.lastEmp='';
+    this.announce('');
+  }
+
+  syncBattle() {
+    const {session}=this.state,{left,cooldown}=session.emp;
+    const emp=`${left}:${cooldown>0}`;
+    if(this.lastEmp!==emp) {
+      this.lastEmp=emp;
+      this.uiDirty=true;
+    }
+    if(this.lastRadio!==session.radio) {
+      this.lastRadio=session.radio;
+      this.announce(this.lastRadio);
+    }
+  }
+
+  drawInterface() {
+    if(!this.menu.stage) return;
+    this.menu.draw(this.state);
+    this.uiDirty=false;
+  }
+
+  draw(elapsed,ticked) {
+    const {session,screen}=this.state;
+    if(ticked || this.sceneDirty) {
+      this.view.draw(session,screen,elapsed);
+      this.hud.draw(session,screen);
+      this.sceneDirty=false;
+    }
+    if(this.uiDirty) this.drawInterface();
+  }
+}

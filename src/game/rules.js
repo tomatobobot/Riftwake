@@ -1,5 +1,6 @@
 export const FIELD = { halfWidth: 7.6, halfHeight: 12 };
 export const BOSS_TIME = 80;
+export const MAX_PROJECTILES = 740;
 export const LOADOUTS = {
   focus: { name: '聚焦主炮', description: '双束直射，适合击破装甲与首领部件', interval: .145, damage: 9, angles: [-.016, .016] },
   spread: { name: '扫荡主炮', description: '五路散射，适合拦截横向编队', interval: .165, damage: 7.5, angles: [-.28, -.14, 0, .14, .28] }

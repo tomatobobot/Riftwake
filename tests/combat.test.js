@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Mission} from '../src/combat.js';
-import {blankProfile,buyUpgrade,loadProfile,recordRun,writeProfile} from '../src/progress.js';
+import {Mission} from '../src/game/mission.js';
+import {blankProfile,buyUpgrade,loadProfile,recordRun,writeProfile} from '../src/game/progress.js';
 
 const fresh=()=>new Mission(blankProfile());
 const tick=1/60;

@@ -1,0 +1,174 @@
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {FIELD} from '../game/rules.js';
+import {AircraftArt} from './aircraft-art.js';
+import {jetExhaust, SceneEffects} from './effects.js';
+import {createModels} from './models.js';
+import {createOcean} from './ocean.js';
+
+const {halfWidth:W,halfHeight:H}=FIELD;
+
+function lightScene(scene,renderer) {
+  const environment=new RoomEnvironment();
+  const reflections=new THREE.PMREMGenerator(renderer);
+  scene.environment=reflections.fromScene(environment,.085,{size:64}).texture;
+  scene.environmentIntensity=.54;
+  environment.dispose();
+  reflections.dispose();
+
+  const sun=new THREE.DirectionalLight('#ffead3',2.5);
+  sun.position.set(-7,9,-6);
+  const rim=new THREE.DirectionalLight('#a8d5ee',1.25);
+  rim.position.set(5,5,7);
+  scene.add(new THREE.HemisphereLight('#d7e9ef','#33515a',1.24),sun,rim);
+}
+
+export class OceanScene {
+  constructor(canvas,invalidate) {
+    const r=this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+    r.outputColorSpace=THREE.SRGBColorSpace;
+    r.toneMapping=THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure=1.12;
+
+    this.scene=new THREE.Scene();
+    this.scene.background=new THREE.Color('#16343e');
+    this.camera=new THREE.OrthographicCamera(-W,W,H,-H,.1,70);
+    this.camera.position.set(0,31,0);
+    this.camera.up.set(0,0,-1);
+    this.camera.lookAt(0,0,0);
+    lightScene(this.scene,r);
+
+    const anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy());
+    this.ocean=createOcean(anisotropy,invalidate);
+    this.scene.add(this.ocean);
+    this.models=createModels();
+    this.templates=new Map();
+    this.live=new Map();
+    this.pool=new Map();
+
+    this.aircraft=new AircraftArt(this.models,anisotropy,invalidate);
+    this.player=this.aircraft.create('player');
+    this.boss=this.models.bossPlatform();
+    this.exhaust=jetExhaust();
+    this.player.add(this.exhaust.engine);
+    this.rescue=this.models.raft();
+    this.drone=this.models.aircraft('drone');
+    this.supply=this.models.container();
+    this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply);
+
+    this.effects=new SceneEffects(this.scene);
+    this.worldW=W;
+    this.reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  }
+
+  resize(w,h) {
+    const aspect=w/Math.max(1,h),halfH=Math.max(H,W/aspect);
+    this.worldH=halfH;
+    this.worldW=halfH*aspect;
+    this.previewScale=3.48*Math.min(1,h/500);
+    this.previewZ=-halfH*(h<450?.19:.08);
+    this.pixelRatio=Math.min(globalThis.devicePixelRatio || 1,2.5,Math.sqrt(1600000/Math.max(1,w*h)));
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(w,h,false);
+    Object.assign(this.camera,{left:-this.worldW,right:this.worldW,top:halfH,bottom:-halfH});
+    this.camera.updateProjectionMatrix();
+    this.ocean.scale.set(this.worldW*2.012,halfH*2.012,1);
+    this.ocean.material.uniforms.crop.value=Math.min(1,aspect*1.58+.06);
+  }
+
+  actor(type,id) {
+    const current=this.live.get(id);
+    if(current) return current.mesh;
+    let pool=this.pool.get(type);
+    if(!pool) {
+      pool=[];
+      this.pool.set(type,pool);
+    }
+    let model=this.templates.get(type);
+    if(!model) {
+      model=type==='turret'?this.models.turret():this.aircraft.create(type);
+      this.templates.set(type,model);
+    }
+    const mesh=pool.pop() || model.clone();
+    this.scene.add(mesh);
+    this.live.set(id,{mesh,pool});
+    return mesh;
+  }
+
+  drawPlayer(player,elapsed,time) {
+    this.player.visible=player?.hull!==0;
+    this.player.scale.setScalar(player ? .79 : this.previewScale);
+    this.player.position.set(player?player.x:0,player?1.23:2.6,player?-player.y:this.previewZ);
+    const sway=this.reduced?0:Math.sin(elapsed*.9);
+    this.player.rotation.set(player?0:.065+sway*.014,player?0:-.52+sway*.039,player?player.bank:.12+sway*.037,'YXZ');
+    if(player?.invuln>0 && player.lastDamage==='hull' && !this.reduced) {
+      this.player.visible &&= Math.floor(player.invuln*12)%2===0;
+    }
+    this.exhaust.engine.visible=Boolean(player) && this.aircraft.ready;
+    if(this.exhaust.engine.visible) {
+      this.exhaust.heat.value=.64+Math.abs(player.bank)*.19+(player.boost>0?.13:0)-(this.reduced?0:.07*Math.sin(time*26)**2);
+    }
+    if(this.player.visible) this.effects.addShadow(this.player,2.95,3.15);
+  }
+
+  drawEnemies(enemies) {
+    const current=new Set();
+    for(const enemy of enemies) {
+      if(enemy.dead) continue;
+      current.add(enemy.id);
+      const mesh=this.actor(enemy.type,enemy.id);
+      mesh.position.set(enemy.x,enemy.type==='turret'?.15:1.14,-enemy.y);
+      mesh.rotation.set(0,Math.PI+enemy.bank*.51,enemy.bank*.42,'YXZ');
+      mesh.scale.setScalar(enemy.type==='gunship'?1.08:.73);
+      this.effects.addShadow(mesh,enemy.type==='turret'?2.1:2.5,2.75);
+    }
+    for(const [id,{mesh,pool}] of this.live) {
+      if(current.has(id)) continue;
+      mesh.removeFromParent();
+      this.live.delete(id);
+      pool.push(mesh);
+    }
+  }
+
+  drawBoss(boss) {
+    this.boss.visible=Boolean(boss);
+    if(!boss) return;
+    this.boss.position.set(boss.x,.58,-boss.y);
+    this.boss.userData.parts.forEach((part,i)=>{part.visible=!boss.parts[i].dead;});
+    this.effects.addShadow(this.boss,8.6,3.6);
+  }
+
+  drawObjectives(rescue,drop,time) {
+    this.rescue.visible=rescue?.state==='waiting';
+    this.drone.visible=rescue?.state==='flight';
+    this.supply.visible=drop?.state==='falling';
+    if(this.rescue.visible) {
+      this.rescue.position.set(rescue.x,.18,-rescue.y);
+      this.rescue.rotation.y=time*.28;
+    }
+    if(this.drone.visible) {
+      this.drone.position.set(rescue.x,.78,-rescue.y);
+      this.drone.rotation.y=2.4;
+    }
+    if(this.supply.visible) {
+      this.supply.position.set(drop.x,.19+Math.max(0,.75-drop.age)*1.4,-drop.y);
+      this.supply.rotation.y=time*.71;
+    }
+  }
+
+  draw(session,mode,elapsed) {
+    const battle=mode!=='hangar' && mode!=='records' && mode!=='ready'?session:null;
+    const time=battle?battle.time:elapsed*.32;
+    const uniforms=this.ocean.material.uniforms;
+    uniforms.time.value=time;
+    uniforms.menu.value=battle?0:.73;
+    this.effects.begin();
+    this.drawPlayer(battle?.player,elapsed,time);
+    this.drawEnemies(battle?.enemies ?? []);
+    this.drawBoss(battle?.boss);
+    this.drawObjectives(battle?.rescue,battle?.supply,time);
+    if(battle) this.effects.addTracers(battle.bullets.active);
+    this.effects.commit();
+    this.renderer.render(this.scene,this.camera);
+  }
+}

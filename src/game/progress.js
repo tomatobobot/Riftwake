@@ -1,4 +1,4 @@
-import { LOADOUTS, UPGRADES } from './mission.js';
+import { LOADOUTS, UPGRADES } from './rules.js';
 
 const KEY='storm_channel_air_shooter_v1';
 const emptyUpgrades=()=>({cannon:0,shield:0,emp:0});
