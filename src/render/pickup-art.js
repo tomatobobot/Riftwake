@@ -67,7 +67,7 @@ export class PickupArt {
     }
   }
 
-  draw(pickups,textures,reduced) {
+  draw(pickups,atlases,reduced) {
     for(const batch of this.batches.values()) batch.count=0;
     const {pose,halo}=this;
     halo.count=0;
@@ -75,8 +75,12 @@ export class PickupArt {
       const skill=pickup.kind==='skill';
       const airframe=pickup.kind==='airframe';
       const kind=airframe?`airframe-${pickup.airframe}`:skill?`skill-${pickup.skillId}`:pickup.kind;
-      const texture=textures.get(FRAMES[kind].atlas);
-      if(!texture) continue;
+      const {atlas}=FRAMES[kind];
+      const texture=atlases.get(atlas);
+      if(!texture) {
+        atlases.request(atlas);
+        continue;
+      }
       const batch=this.batches.get(kind);
       if(batch.count>=MAX_PICKUPS) continue;
       if(!batch.material.map) {

@@ -1,4 +1,4 @@
-import {equipmentAtlasUrl, missileIconUrl, oceanTextureUrls, SKILL_IMAGES, tacticsAtlasUrl} from '../assets.js';
+import {ATLAS_SIZE, SKILL_IMAGES, terrainPreviewColumns, terrainPreviewUrl} from '../assets.js';
 import {AIRCRAFT, SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
 import {drawRoutePicker} from './route-picker.js';
@@ -9,23 +9,14 @@ const PAGE='#0c171d', INK='#edf4f1', MUTED='#a6b9bb', ACCENT='#e4efc4', LINE='#9
 const money=value=>value.toLocaleString('en-US');
 
 export class GameInterface {
-  constructor(canvas,controls,activate,invalidate) {
+  constructor(canvas,controls,activate,atlases,invalidate) {
     this.canvas=canvas;
     this.ctx=canvas.getContext('2d');
     this.controls=new CanvasControls(controls,activate,invalidate);
     this.touch=matchMedia('(pointer: coarse)');
     this.touch.addEventListener('change',invalidate);
-    this.art={};
-    this.terrainArt=new Map();
+    this.atlases=atlases;
     this.invalidate=invalidate;
-    for(const [name,url] of [['equipment',equipmentAtlasUrl],['tactics',tacticsAtlasUrl],['missile',missileIconUrl]]) {
-      const image=new Image();
-      image.addEventListener('load',()=>{
-        this.art[name]=image;
-        invalidate();
-      });
-      image.src=url;
-    }
   }
 
   resize(w,h,stage,dpr) {
@@ -58,27 +49,30 @@ export class GameInterface {
     else c.fillText(value,x,y);
   }
 
-  sprite({atlas,left,top,size},x,y,displaySize) {
-    const image=this.art[atlas];
-    if(!image) return false;
-    this.ctx.drawImage(image,left,top,size,size,x,y,displaySize,displaySize);
+  sprite({atlas,left,top,size,atlasSize=ATLAS_SIZE},x,y,displaySize) {
+    const image=this.atlases.get(atlas)?.image;
+    if(!image) {
+      this.atlases.request(atlas);
+      return false;
+    }
+    const scale=image.naturalWidth/atlasSize,region=size*scale;
+    this.ctx.drawImage(image,left*scale,top*scale,region,region,x,y,displaySize,displaySize);
     return true;
   }
 
   terrainPreview(index,x,y,w,h) {
-    if(!this.terrainArt.has(index)) {
-      const image=new Image();
-      image.addEventListener('load',this.invalidate);
-      image.src=oceanTextureUrls[index];
-      this.terrainArt.set(index,image);
+    if(!this.terrainArt) {
+      this.terrainArt=new Image();
+      this.terrainArt.addEventListener('load',this.invalidate,{once:true});
+      this.terrainArt.src=terrainPreviewUrl;
     }
-    const image=this.terrainArt.get(index);
-    if(!image.complete || !image.naturalWidth) return;
-    const ratio=Math.max(w/image.naturalWidth,h/image.naturalHeight),c=this.ctx;
-    const dw=image.naturalWidth*ratio,dh=image.naturalHeight*ratio;
+    const image=this.terrainArt,column=terrainPreviewColumns.indexOf(index);
+    if(!image.naturalWidth || column<0) return;
+    const tileW=image.naturalWidth/terrainPreviewColumns.length,tileH=image.naturalHeight;
+    const scale=Math.max(w/tileW,h/tileH),sourceW=w/scale,sourceH=h/scale,c=this.ctx;
     c.save();
     c.beginPath();c.roundRect(x,y,w,h,5);c.clip();
-    c.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+    c.drawImage(image,column*tileW+(tileW-sourceW)/2,(tileH-sourceH)/2,sourceW,sourceH,x,y,w,h);
     c.restore();
   }
 

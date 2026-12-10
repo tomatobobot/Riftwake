@@ -1,3 +1,4 @@
+import {AtlasTextures} from '../render/atlas-textures.js';
 import {OceanScene} from '../render/scene.js';
 import {FlightHud} from '../ui/hud.js';
 import {GameInterface} from '../ui/interface.js';
@@ -39,7 +40,12 @@ export class GameDisplay {
     this.stage.append(this.world,this.hudCanvas);
     this.shell.append(this.stage,interfaceCanvas,controls,this.details,this.announcement);
     root.append(this.shell);
-    this.menu=new GameInterface(interfaceCanvas,controls,activate,()=>{
+    this.atlases=new AtlasTextures(renderBudget.lowPower,()=>{
+      this.sceneDirty=true;
+      this.uiDirty=true;
+      this.requestFrame();
+    });
+    this.menu=new GameInterface(interfaceCanvas,controls,activate,this.atlases,()=>{
       this.uiDirty=true;
       this.requestFrame();
     });
@@ -49,7 +55,7 @@ export class GameDisplay {
     this.view=new OceanScene(this.world,()=>{
       this.sceneDirty=true;
       this.requestFrame();
-    },this.renderBudget);
+    },this.renderBudget,this.atlases);
     this.hud=new FlightHud(this.hudCanvas,this.view);
     this.world.addEventListener('webglcontextlost',event=>{
       event.preventDefault();

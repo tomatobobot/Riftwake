@@ -41,8 +41,9 @@ function lightScene(scene,renderer,lowPower) {
 }
 
 export class OceanScene {
-  constructor(canvas,invalidate,budget) {
+  constructor(canvas,invalidate,budget,atlases) {
     this.budget=budget;
+    this.atlases=atlases;
     const {lowPower}=budget;
     const r=this.renderer=new THREE.WebGLRenderer({
       canvas,antialias:!lowPower,alpha:false,powerPreference:lowPower?'low-power':'high-performance'
@@ -60,7 +61,7 @@ export class OceanScene {
     lightScene(this.scene,r,lowPower);
 
     const anisotropy=Math.min(lowPower?2:8,r.capabilities.getMaxAnisotropy());
-    this.ocean=createOcean(anisotropy,invalidate,lowPower);
+    this.ocean=createOcean(anisotropy,invalidate,lowPower,texture=>r.initTexture(texture));
     this.scene.add(this.ocean.mesh);
     this.models=createModels();
     this.templates=new Map();
@@ -68,10 +69,10 @@ export class OceanScene {
     this.pool=new Map();
     this.currentActors=new Set();
 
-    this.aircraft=new AircraftArt(this.models,anisotropy,invalidate);
+    this.aircraft=new AircraftArt(this.models,atlases);
     this.player=new THREE.Group();
     this.playerBodies=new Map();
-    this.wingmen=[this.aircraft.create('scout'),this.aircraft.create('scout')];
+    this.wingmen=[];
     this.boss=this.models.bossPlatform();
     this.exhaust=jetExhaust();
     this.propellers=propellerWash();
@@ -79,10 +80,10 @@ export class OceanScene {
     this.rescue=this.models.raft();
     this.drone=this.models.aircraft('drone');
     this.supply=this.models.container();
-    this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply,...this.wingmen);
+    this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply);
 
     this.effects=new SceneEffects(this.scene);
-    this.explosions=new ExplosionEffects(this.scene,this.aircraft,invalidate,lowPower);
+    this.explosions=new ExplosionEffects(this.scene,this.aircraft,atlases,lowPower);
     this.pickupArt=new PickupArt(this.scene);
     this.worldW=W;
     this.reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -216,6 +217,10 @@ export class OceanScene {
 
   drawWingmen(player) {
     const visible=Boolean(player?.wingmen && player.hull);
+    if(visible && !this.wingmen.length) {
+      this.wingmen=[this.aircraft.create('scout'),this.aircraft.create('scout')];
+      this.scene.add(...this.wingmen);
+    }
     const positions=visible?wingPositions(player):[];
     this.wingmen.forEach((mesh,i)=>{
       mesh.visible=visible;
@@ -229,6 +234,10 @@ export class OceanScene {
 
   draw(session,mode,elapsed,aftermath=0,previewRoute='storm') {
     const battle=['playing','paused','results'].includes(mode)?session:null;
+    if(battle && !this.battleTexturesRequested) {
+      this.battleTexturesRequested=true;
+      for(const name of ['equipment','squadron','explosion','tactics','fleet']) this.atlases.request(name);
+    }
     const time=battle?battle.time:elapsed*.32;
     this.ocean.draw(time,Boolean(battle),this.reduced,battle?.routeId ?? previewRoute);
     this.effects.begin();
@@ -237,7 +246,7 @@ export class OceanScene {
     this.drawEnemies(battle?.enemies ?? [],time);
     this.drawBoss(battle?.boss);
     this.drawObjectives(battle?.rescue,battle?.supply,time);
-    this.pickupArt.draw(battle?.pickups ?? [],this.aircraft.textures,this.reduced);
+    this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH);
     this.effects.commit();
     this.explosions.draw(battle,mode==='results'?aftermath:0,this.reduced);

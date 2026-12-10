@@ -6,14 +6,33 @@ export const oceanTextureUrls=[
   new URL('../assets/cargo-harbor.jpg',import.meta.url).href,
   new URL('../assets/ice-fjord.jpg',import.meta.url).href
 ];
+export const mobileOceanTextureUrls=[
+  new URL('../assets/tidal-reef-mobile.webp',import.meta.url).href,
+  new URL('../assets/jungle-river-mobile.webp',import.meta.url).href,
+  new URL('../assets/storm-coast-mobile.webp',import.meta.url).href,
+  new URL('../assets/storm-breakwater-mobile.webp',import.meta.url).href,
+  new URL('../assets/cargo-harbor-mobile.webp',import.meta.url).href,
+  new URL('../assets/ice-fjord-mobile.webp',import.meta.url).href
+];
 export const waterMaskUrl=new URL('../assets/route-water-masks.png',import.meta.url).href;
-export const aircraftAtlasUrl=new URL('../assets/aircraft-atlas.webp',import.meta.url).href;
-export const explosionAtlasUrl=new URL('../assets/explosion-atlas.webp',import.meta.url).href;
-export const equipmentAtlasUrl=new URL('../assets/flight-expansion.webp',import.meta.url).href;
-export const tacticsAtlasUrl=new URL('../assets/tactics-atlas.webp',import.meta.url).href;
-export const squadronAtlasUrl=new URL('../assets/squadron-atlas.webp',import.meta.url).href;
-export const missileIconUrl=new URL('../assets/missile-icon.webp',import.meta.url).href;
-export const fleetAtlasUrl=new URL('../assets/fleet-atlas.webp',import.meta.url).href;
+export const terrainPreviewUrl=new URL('../assets/route-thumbnails.webp',import.meta.url).href;
+export const terrainPreviewColumns=[0,4,5];
+export const atlasUrls={
+  aircraft:new URL('../assets/aircraft-atlas.webp',import.meta.url).href,
+  explosion:new URL('../assets/explosion-atlas.webp',import.meta.url).href,
+  equipment:new URL('../assets/flight-expansion.webp',import.meta.url).href,
+  tactics:new URL('../assets/tactics-atlas.webp',import.meta.url).href,
+  squadron:new URL('../assets/squadron-atlas.webp',import.meta.url).href,
+  missile:new URL('../assets/missile-icon.webp',import.meta.url).href,
+  fleet:new URL('../assets/fleet-atlas.webp',import.meta.url).href
+};
+export const mobileAtlasUrls={
+  explosion:new URL('../assets/explosion-atlas-mobile.webp',import.meta.url).href,
+  equipment:new URL('../assets/flight-expansion-mobile.webp',import.meta.url).href,
+  tactics:new URL('../assets/tactics-atlas-mobile.webp',import.meta.url).href,
+  squadron:new URL('../assets/squadron-atlas-mobile.webp',import.meta.url).href,
+  fleet:new URL('../assets/fleet-atlas-mobile.webp',import.meta.url).href
+};
 export const ATLAS_SIZE=1024;
 export const FLEET_IMAGES={
   thunder:{atlas:'fleet',left:16,top:16,size:320},

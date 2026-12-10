@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {AIRCRAFT_IMAGES, aircraftAtlasUrl, ATLAS_SIZE, equipmentAtlasUrl, FLEET_IMAGES, fleetAtlasUrl, missileIconUrl, SQUADRON_IMAGES, squadronAtlasUrl, tacticsAtlasUrl} from '../assets.js';
+import {AIRCRAFT_IMAGES, ATLAS_SIZE, FLEET_IMAGES, SQUADRON_IMAGES} from '../assets.js';
 
 const FRAMES={
   player:{...AIRCRAFT_IMAGES.player,span:2.78,light:1.28},
@@ -47,30 +47,11 @@ function airframeMesh({left,top,size,span,light,tint}) {
 }
 
 export class AircraftArt {
-  constructor(models,anisotropy,invalidate) {
+  constructor(models,atlases) {
     this.models=models;
+    this.atlases=atlases;
     this.meshes=new Map();
     this.fallbacks=new Map();
-    this.textures=new Map();
-    const loader=new THREE.TextureLoader();
-    for(const [name,url] of [['aircraft',aircraftAtlasUrl],['equipment',equipmentAtlasUrl],
-      ['tactics',tacticsAtlasUrl],['squadron',squadronAtlasUrl],['fleet',fleetAtlasUrl],['missile',missileIconUrl]]) {
-      loader.load(url,texture=>{
-        texture.colorSpace=THREE.SRGBColorSpace;
-        texture.anisotropy=anisotropy;
-        this.textures.set(name,texture);
-        for(const [kind,mesh] of this.meshes) {
-          if(FRAMES[kind].atlas!==name) continue;
-          this.showTexture(mesh,texture);
-          const fallback=this.fallbacks.get(kind);
-          if(fallback) {
-            fallback.traverse(node=>{if(node.isMesh) node.material.visible=false;});
-            this.fallbacks.delete(kind);
-          }
-        }
-        invalidate();
-      });
-    }
   }
 
   showTexture(mesh,texture) {
@@ -80,22 +61,29 @@ export class AircraftArt {
   }
 
   isReady(kind) {
-    return this.textures.has(FRAMES[kind]?.atlas);
+    return Boolean(this.atlases.get(FRAMES[kind]?.atlas));
   }
 
   wreckSource(kind) {
-    const frame=FRAMES[kind],texture=this.textures.get(frame?.atlas);
+    const frame=FRAMES[kind],texture=this.atlases.get(frame?.atlas);
     return texture?{frame,texture}:null;
   }
 
   create(kind) {
     const frame=FRAMES[kind];
     if(!frame) return this.models.aircraft(kind);
-    const texture=this.textures.get(frame.atlas);
+    const texture=this.atlases.get(frame.atlas);
     let mesh=this.meshes.get(kind);
     if(!mesh) {
       mesh=airframeMesh(frame);
       if(texture) this.showTexture(mesh,texture);
+      else this.atlases.request(frame.atlas).then(loaded=>{
+        if(!loaded) return;
+        this.showTexture(mesh,loaded);
+        const fallback=this.fallbacks.get(kind);
+        fallback.traverse(node=>{if(node.isMesh) node.material.visible=false;});
+        this.fallbacks.delete(kind);
+      });
       this.meshes.set(kind,mesh);
     }
     const group=new THREE.Group();

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {oceanTextureUrls, waterMaskUrl} from '../assets.js';
+import {mobileOceanTextureUrls, oceanTextureUrls, waterMaskUrl} from '../assets.js';
 import {ROUTES} from '../game/routes.js';
 import {waterFragment} from './water-shader.js';
 
@@ -18,8 +18,9 @@ function setMaskTile(uniform,index) {
   uniform.value.set(index%2*.5,(2-Math.floor(index/2))/3);
 }
 
-export function createOcean(anisotropy,invalidate,lowPower) {
-  const textures=[],requested=new Set();
+export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
+  const textures=new Map(),urls=lowPower?mobileOceanTextureUrls:oceanTextureUrls;
+  let visibleArt;
   const uniforms={
     coast:{value:null},nextCoast:{value:null},waterMasks:{value:null},maskReady:{value:false},
     coastMask:{value:new THREE.Vector2()},nextMask:{value:new THREE.Vector2()},
@@ -34,17 +35,23 @@ export function createOcean(anisotropy,invalidate,lowPower) {
   mesh.visible=false;
 
   const loader=new THREE.TextureLoader();
-  function requestTerrain(art) {
-    if(requested.has(art)) return;
-    requested.add(art);
-    loader.load(oceanTextureUrls[art],texture=>{
+  function requestTerrain(art,prefetch=false) {
+    if(textures.has(art)) return;
+    const entry={texture:null};
+    textures.set(art,entry);
+    loader.load(urls[art],texture=>{
+      if(textures.get(art)!==entry) {
+        texture.dispose();
+        return;
+      }
       texture.colorSpace=THREE.SRGBColorSpace;
       texture.anisotropy=anisotropy;
-      textures[art]=texture;
+      entry.texture=texture;
+      if(prefetch) prepareTexture(texture);
       invalidate();
     });
   }
-  requestTerrain(ROUTES.storm.terrain[0].art);
+  const getTexture=art=>textures.get(art)?.texture;
   loader.load(waterMaskUrl,texture=>{
     uniforms.waterMasks.value=texture;
     uniforms.maskReady.value=true;
@@ -61,21 +68,28 @@ export function createOcean(anisotropy,invalidate,lowPower) {
       const terrain=ROUTES[routeId].terrain;
       const sector=playing?terrain.findLastIndex(stage=>time>=stage.at):0;
       const target=terrain[sector],upcoming=terrain[sector+1];
+      const nextArt=playing && upcoming && upcoming.at-time<=8?upcoming.art:undefined;
+      const prior=sector>0 && time<target.at+5?terrain[sector-1].art:undefined;
       requestTerrain(target.art);
-      if(playing && upcoming && upcoming.at-time<=8) requestTerrain(upcoming.art);
-      const base=textures.findIndex(Boolean);
-      mesh.visible=base!==-1;
+      if(nextArt!==undefined) requestTerrain(nextArt,true);
+
+      const previousReady=Boolean(getTexture(prior));
+      const to=getTexture(target.art)?target.art:previousReady?prior:visibleArt;
+      const from=previousReady?prior:to;
+      for(const [art,entry] of textures) {
+        if(art===from || art===to || art===target.art || art===nextArt) continue;
+        entry.texture?.dispose();
+        textures.delete(art);
+      }
+      mesh.visible=to!==undefined;
       if(!mesh.visible) return;
-      const prior=terrain[Math.max(0,sector-1)].art;
-      let from=textures[prior]?prior:textures[terrain[0].art]?terrain[0].art:base;
-      const to=textures[target.art]?target.art:from;
-      let blend=from===to?0:THREE.MathUtils.smoothstep(time,target.at,target.at+5);
-      if(blend>=1) {from=to;blend=0;}
+      visibleArt=to;
+      const blend=from===to?0:THREE.MathUtils.smoothstep(time,target.at,target.at+5);
       const settingsFrom=SEA[from],settingsTo=SEA[to];
       const rain=THREE.MathUtils.lerp(settingsFrom.storm,settingsTo.storm,blend);
 
-      uniforms.coast.value=textures[from];
-      uniforms.nextCoast.value=textures[to];
+      uniforms.coast.value=getTexture(from);
+      uniforms.nextCoast.value=getTexture(to);
       setMaskTile(uniforms.coastMask,from);
       setMaskTile(uniforms.nextMask,to);
       uniforms.change.value=blend;

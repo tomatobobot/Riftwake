@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import {explosionAtlasUrl} from '../assets.js';
 import {AircraftDebris, MAX_WRECKS, wreckPosition} from './aircraft-debris.js';
 import {drift, random} from './particle-motion.js';
 import {uploadInstances} from './instance-upload.js';
@@ -89,12 +88,13 @@ function metalFragments() {
 }
 
 export class ExplosionEffects {
-  constructor(scene,aircraft,invalidate,lowPower) {
+  constructor(scene,aircraft,atlases,lowPower) {
     this.lowPower=lowPower;
+    this.atlases=atlases;
     this.pose=new THREE.Object3D();
     this.trailPoint=new THREE.Vector3();
     this.wreckage=new AircraftDebris(scene,aircraft);
-    const atlas={value:null};
+    const atlas=this.atlas={value:null};
     this.surfaceLight=particles(glowFragment,1,0,{},THREE.AdditiveBlending);
     this.smoke=particles(puffFragment,8,3,{atlas,slot:{value:.5},flame:{value:false}});
     this.missileSmoke=particles(puffFragment,7,2,{atlas,slot:{value:.5},flame:{value:false}});
@@ -110,13 +110,6 @@ export class ExplosionEffects {
     this.hotMetal=new THREE.Color('#ffb77b');
     this.fragmentColor=new THREE.Color();
     scene.add(...this.batches);
-
-    new THREE.TextureLoader().load(explosionAtlasUrl,texture=>{
-      texture.colorSpace=THREE.SRGBColorSpace;
-      atlas.value=texture;
-      this.ready=true;
-      invalidate();
-    });
   }
 
   particle(batch,x,y,z,rotation,w,h,alpha,heat,age=0,phase=0) {
@@ -259,6 +252,10 @@ export class ExplosionEffects {
   }
 
   draw(mission,afterward,reduced) {
+    if(mission && !this.ready) {
+      this.atlas.value=this.atlases.get('explosion') ?? null;
+      this.ready=Boolean(this.atlas.value);
+    }
     for(const batch of this.batches) batch.count=0;
     this.wreckage.begin();
     this.drawMissileSmoke(mission,afterward,reduced);
