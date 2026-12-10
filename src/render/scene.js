@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {FIELD} from '../game/rules.js';
 import {wingPositions} from '../game/air-support.js';
-import {AircraftArt} from './aircraft-art.js';
+import {AircraftArt, enemyFlightScale, PLAYER_FLIGHT_SCALE} from './aircraft-art.js';
 import {jetExhaust, propellerWash, SceneEffects} from './effects.js';
 import {ExplosionEffects} from './explosions.js';
 import {createModels} from './models.js';
@@ -75,7 +75,7 @@ export class OceanScene {
     this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply,...this.wingmen);
 
     this.effects=new SceneEffects(this.scene);
-    this.explosions=new ExplosionEffects(this.scene,invalidate);
+    this.explosions=new ExplosionEffects(this.scene,this.aircraft,invalidate);
     this.pickupArt=new PickupArt(this.scene);
     this.worldW=W;
     this.reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -133,7 +133,7 @@ export class OceanScene {
   drawPlayer(player,elapsed,time,previewAircraft) {
     this.selectPlayer(player?.aircraft ?? previewAircraft);
     this.player.visible=player?.hull!==0;
-    this.player.scale.setScalar(player ? .79 : this.previewScale);
+    this.player.scale.setScalar(player ? PLAYER_FLIGHT_SCALE : this.previewScale);
     this.player.position.set(player?player.x:0,player?1.23:2.6,player?-player.y:this.previewZ);
     const sway=this.reduced?0:Math.sin(elapsed*.9);
     this.player.rotation.set(player?0:.065+sway*.014,player?0:-.52+sway*.039,player?player.bank:.12+sway*.037,'YXZ');
@@ -163,8 +163,7 @@ export class OceanScene {
       const reaction=this.reduced?0:Math.max(0,1-(time-(enemy.hitAt ?? -Infinity))/.12)**2;
       const yaw=enemy.type==='turret'?Math.PI:-enemy.heading;
       mesh.rotation.set(reaction*.12,yaw,enemy.bank*.67+reaction*(enemy.hitSide ?? 1)*.17,'YXZ');
-      const heavy=enemy.type==='gunship' || enemy.type==='carrier' || enemy.type==='siege';
-      mesh.scale.setScalar(heavy?1.08:enemy.type==='diver'?.84:.73);
+      mesh.scale.setScalar(enemyFlightScale(enemy.type));
       this.effects.addShadow(mesh,enemy.type==='turret'?2.1:2.5,2.75);
     }
     for(const [id,{mesh,pool}] of this.live) {

@@ -82,7 +82,8 @@ export function damagePlayer(mission,source) {
   } else {
     p.hull--;
     p.lastDamage='hull';
-    mission.flash(p.x,p.y,p.hull?'hit':'blast',p.hull?1:2.3);
+    if(p.hull) mission.flash(p.x,p.y,'hit');
+    else mission.destroyAircraft(p,2.3);
     mission.audio.push(p.hull?'hurt':'blast');
     if(!p.hull) mission.status='defeat';
   }

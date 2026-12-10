@@ -88,7 +88,9 @@ export function damageEnemy(mission,enemy,amount) {
   if(enemy.hp>0 || enemy.dead) return;
   enemy.dead=true;mission.kills++;mission.score+=enemy.bounty*10;mission.salvage+=Math.round(enemy.bounty*.38);
   dropPickup(mission,enemy);
-  mission.flash(enemy.x,enemy.y,'blast',enemy.radius);mission.audio.push('blast');
+  if(enemy.type==='turret') mission.flash(enemy.x,enemy.y,'blast',enemy.radius);
+  else mission.destroyAircraft(enemy,enemy.radius);
+  mission.audio.push('blast');
 }
 
 export function updateEnemies(mission,dt) {

@@ -24,6 +24,12 @@ const FRAMES={
   siege:{...FLEET_IMAGES.siege,span:2.95,light:1.35,fallback:'gunship'}
 };
 
+export const PLAYER_FLIGHT_SCALE=.79;
+export function enemyFlightScale(kind) {
+  if(kind==='gunship' || kind==='carrier' || kind==='siege') return 1.08;
+  return kind==='diver'?.84:.73;
+}
+
 function airframeMesh({left,top,size,span,light,tint}) {
   const geometry=new THREE.PlaneGeometry(span,span);
   geometry.rotateX(-Math.PI/2);
@@ -75,6 +81,11 @@ export class AircraftArt {
 
   isReady(kind) {
     return this.textures.has(FRAMES[kind]?.atlas);
+  }
+
+  wreckSource(kind) {
+    const frame=FRAMES[kind],texture=this.textures.get(frame?.atlas);
+    return texture?{frame,texture}:null;
   }
 
   create(kind) {

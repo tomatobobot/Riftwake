@@ -38,7 +38,17 @@ export class Mission {
   flash(x,y,kind='hit',size=1,direction=0) {
     if(this.effects.length>=48) this.effects.shift();
     const life=kind==='blast'?1.33+Math.min(size,2.4)*.23:(EFFECT_DURATION[kind] ?? .23);
-    this.effects.push({x,y,kind,size,direction,age:life,life,startedAt:this.time});
+    const effect={x,y,kind,size,direction,age:life,life,startedAt:this.time};
+    this.effects.push(effect);
+    return effect;
+  }
+  destroyAircraft(actor,size) {
+    const effect=this.flash(actor.x,actor.y,'blast',size);
+    const player=Boolean(actor.aircraft);
+    effect.airframe={
+      kind:actor.aircraft ?? actor.type,player,heading:actor.heading ?? 0,bank:actor.bank,
+      vx:player?actor.vx:actor.flightVx ?? 0,vy:player?actor.vy:actor.flightVy ?? -actor.speed
+    };
   }
   fire(x,y,angle,speed,owner,damage=1,style='focus') {
     this.bullets.add({

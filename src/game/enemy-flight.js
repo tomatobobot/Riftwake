@@ -186,6 +186,9 @@ export function moveEnemy(mission,enemy,drone,dt) {
   }
   const dx=enemy.x-x,dy=enemy.y-y;
   if(enemy.type==='turret') return;
+  const step=Math.max(dt,.001);
+  enemy.flightVx=dx/step;
+  enemy.flightVy=dy/step;
   let heading=enemy.heading;
   if(enemy.lock) heading=Math.atan2(enemy.lock.x-enemy.x,enemy.lock.y-enemy.y);
   else if(Math.abs(dx)+Math.abs(dy)>.0001) heading=Math.atan2(dx,dy);
