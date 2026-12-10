@@ -1,26 +1,21 @@
+import {waterMaskSampling} from './water-mask.js';
+
 export const waterFragment=`
 uniform sampler2D coast;
 uniform sampler2D nextCoast;
-uniform sampler2D waterMasks;
-uniform vec2 coastMask;
-uniform vec2 nextMask;
-uniform bool maskReady;
-uniform float scrollTime;
 uniform float waveTime;
 uniform float menu;
-uniform float crop;
-uniform float change;
 uniform float swell;
 uniform float storm;
 uniform float rain;
 uniform float snow;
 varying vec2 vUV;
+${waterMaskSampling}
 
 vec3 illuminateWater(sampler2D surface, vec2 tile, vec2 uv, vec2 dx, vec2 dy,
                      vec2 displacement, float light, float highlights) {
   // The mask keeps the moving water surface off the banks, reefs and pier.
-  float liquid=0.;
-  if(maskReady) liquid=texture(waterMasks,tile+vec2(.003,.002)+uv*vec2(.494,.329333)).r;
+  float liquid=sampleLiquid(tile,uv);
   vec3 color=textureGrad(surface,uv+liquid*displacement,dx,dy).rgb;
   return color*(1.+light*liquid)+liquid*highlights*vec3(.48,.82,1.);
 }
@@ -36,8 +31,8 @@ vec3 waterAt(sampler2D surface, vec2 tile, vec2 uv, vec2 dx, vec2 dy,
 }
 
 void main() {
-  float x=.5+(vUV.x-.5)*crop;
-  float phase=vUV.y*.84+scrollTime*.044+.14;
+  vec2 coords=terrainCoordinates(vUV);
+  float x=coords.x,phase=coords.y;
   float y=fract(phase)*.89;
   vec2 unwrapped=vec2(x,phase*.89);
   vec2 dx=dFdx(unwrapped),dy=dFdy(unwrapped),uv=vec2(x,y);

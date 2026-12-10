@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import {AircraftDebris, MAX_WRECKS, wreckPosition} from './aircraft-debris.js';
+import {AircraftDebris, MAX_WRECKS} from './aircraft-debris.js';
+import {wreckPosition} from './floating-wreckage.js';
 import {drift, random} from './particle-motion.js';
 import {uploadInstances} from './instance-upload.js';
 
@@ -88,12 +89,12 @@ function metalFragments() {
 }
 
 export class ExplosionEffects {
-  constructor(scene,aircraft,atlases,lowPower) {
+  constructor(scene,aircraft,atlases,lowPower,surface) {
     this.lowPower=lowPower;
     this.atlases=atlases;
     this.pose=new THREE.Object3D();
     this.trailPoint=new THREE.Vector3();
-    this.wreckage=new AircraftDebris(scene,aircraft);
+    this.wreckage=new AircraftDebris(scene,aircraft,surface,lowPower);
     const atlas=this.atlas={value:null};
     this.surfaceLight=particles(glowFragment,1,0,{},THREE.AdditiveBlending);
     this.smoke=particles(puffFragment,8,3,{atlas,slot:{value:.5},flame:{value:false}});
@@ -271,10 +272,11 @@ export class ExplosionEffects {
       const {x,y}=event,z=-y;
       const size=event.size*(missile?.78:event.airframe?.89:1);
       const seed=x*2.173+z*3.711+(event.startedAt ?? 0)*5.431;
-      const wreck=event.airframe && wrecks<wreckLimit?this.wreckage.draw(event,time,reduced,mission.routeId):null;
+      const wreckTime=mission.time-event.startedAt+afterward;
+      const wreck=event.airframe && wrecks<wreckLimit?this.wreckage.draw(event,wreckTime,reduced,mission.routeId):null;
       if(wreck) {
         wrecks++;
-        if(this.ready && !reduced) this.drawWreckTrail(wreck,time);
+        if(this.ready && !reduced) this.drawWreckTrail(wreck,wreckTime);
       }
       this.drawFire(x,z,size,time,seed,reduced);
       this.drawSmoke(x,z,size,time,seed+3,reduced);
@@ -282,6 +284,7 @@ export class ExplosionEffects {
       this.drawEmbers(x,z,size,time,seed+21,reduced);
     }
 
+    this.wreckage.drawFloating(mission,(mission?.time ?? 0)+afterward,reduced);
     this.wreckage.finish();
     for(const batch of this.batches) if(batch.count) {
       uploadInstances(batch.instanceMatrix,batch.count);

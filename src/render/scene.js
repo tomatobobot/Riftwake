@@ -88,7 +88,7 @@ export class OceanScene {
     this.scene.add(this.player,this.rescue,this.drone,this.supply);
 
     this.effects=new SceneEffects(this.scene);
-    this.explosions=new ExplosionEffects(this.scene,this.aircraft,atlases,lowPower);
+    this.explosions=new ExplosionEffects(this.scene,this.aircraft,atlases,lowPower,this.ocean.surfaceUniforms);
     this.pickupArt=new PickupArt(this.scene);
     this.sweep=new SweepBeamVisual(this.scene);
     this.worldW=W;

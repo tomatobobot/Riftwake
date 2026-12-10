@@ -1,4 +1,4 @@
-import {PROJECTILE_LIFE} from './rules.js';
+import {MAX_AIRCRAFT_WRECKS, PROJECTILE_LIFE} from './rules.js';
 import * as player from './player.js';
 import * as enemies from './enemies.js';
 import * as boss from './boss.js';
@@ -21,6 +21,7 @@ export class Mission {
   enemies=[];
   structures=[];
   effects=[];
+  aircraftWrecks=[];
   audio=[];
   pickups=[];
   nextId=0;
@@ -57,6 +58,8 @@ export class Mission {
       kind:actor.aircraft ?? actor.type,player,heading:actor.heading ?? 0,bank:actor.bank,
       vx:player?actor.vx:actor.flightVx ?? 0,vy:player?actor.vy:actor.flightVy ?? -actor.speed
     };
+    if(this.aircraftWrecks.length>=MAX_AIRCRAFT_WRECKS) this.aircraftWrecks.shift();
+    this.aircraftWrecks.push(effect);
   }
   fire(x,y,angle,speed,owner,damage=1,style='focus') {
     this.bullets.add({

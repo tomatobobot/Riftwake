@@ -1,10 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Matrix4,Scene,Texture,Vector3} from 'three';
+import {Matrix4,Object3D,Scene,Texture,Vector2,Vector3} from 'three';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile} from '../src/game/progress.js';
 import {upgradeAirframe} from '../src/game/player.js';
-import {AircraftDebris,wreckPosition} from '../src/render/aircraft-debris.js';
+import {MAX_AIRCRAFT_WRECKS} from '../src/game/rules.js';
+import {AircraftDebris} from '../src/render/aircraft-debris.js';
+import {landingTime,poseFloatingPanel,wreckPosition} from '../src/render/floating-wreckage.js';
 
 test('aircraft destruction snapshots the airframe and its motion while surface targets use a normal blast',()=>{
   const game=new Mission(blankProfile());
@@ -38,16 +40,16 @@ test('aircraft destruction snapshots the airframe and its motion while surface t
 test('the sprite splits into identifiable panels that separate, tumble and retire',()=>{
   const scene=new Scene(),texture=new Texture();
   const frame={left:16,top:16,size:320,span:2.9,light:1.3};
-  const debris=new AircraftDebris(scene,{wreckSource:()=>({frame,texture})});
+  const debris=new AircraftDebris(scene,{wreckSource:()=>({frame,texture})},{});
   const game=new Mission(blankProfile());
   game.destroyAircraft(game.player,2.3);
   const event=game.effects.at(-1);
   const engine=debris.draw(event,0,false);
   debris.finish();
 
-  const panels=Object.fromEntries(scene.children.map(mesh=>[mesh.name,mesh]));
+  const panels=Object.fromEntries([...debris.active].map(mesh=>[mesh.name,mesh]));
   assert.deepEqual(Object.keys(panels),['port-wing','starboard-wing','nose','fuselage','tail']);
-  assert.ok(scene.children.every(mesh=>mesh.count===1 && mesh.material.map===texture));
+  assert.ok(Object.values(panels).every(mesh=>mesh.count===1 && mesh.material.map===texture));
   const getMatrix=name=>{
     const matrix=new Matrix4();
     panels[name].getMatrixAt(0,matrix);
@@ -69,4 +71,44 @@ test('the sprite splits into identifiable panels that separate, tumble and retir
   debris.draw(event,1.8,false);
   debris.finish();
   assert.ok(scene.children.every(mesh=>mesh.count===0));
+});
+
+test('wing panels start floating at the exact landing point, then drift and sink',()=>{
+  const path={start:new Vector3(.7,1.23,-2),panel:{floats:true},yaw:.4,bank:.1,
+    seed:3,vx:-3.8,vz:1.2,lift:1.9,spin:3.1};
+  for(const reduced of [false,true]) {
+    const impact=landingTime(path,reduced);
+    const contact=wreckPosition(path,impact,reduced,new Vector3());
+    const pose=new Object3D();
+    const life=4.6,current=.81;
+    poseFloatingPanel(pose,path,impact,0,life,current,reduced);
+    assert.ok(pose.position.distanceTo(contact)<1e-8);
+    poseFloatingPanel(pose,path,impact,2,life,current,reduced);
+    assert.ok(pose.position.z>contact.z+1);
+    assert.ok(pose.position.y>-.02);
+    poseFloatingPanel(pose,path,impact,life,life,current,reduced);
+    assert.ok(pose.position.y<-.12);
+  }
+});
+
+test('floating fragments outlive the blast and respect the mobile and session limits',()=>{
+  const mission=new Mission(blankProfile());
+  mission.wave=mission.route.waves.length;
+  for(let i=0;i<MAX_AIRCRAFT_WRECKS+3;i++) mission.destroyAircraft(mission.player,1);
+  assert.equal(mission.aircraftWrecks.length,MAX_AIRCRAFT_WRECKS);
+  for(let i=0;i<155;i++) mission.step(1/60);
+  assert.equal(mission.effects.length,0);
+
+  const frame={left:0,top:0,size:288,span:2.78,light:1.28};
+  const texture=new Texture();
+  const surface={maskReady:{value:true},surfaceSize:{value:new Vector2(15.2,25)}};
+  const wreckage=new AircraftDebris(new Scene(),{wreckSource:()=>({frame,texture})},surface,true);
+  wreckage.begin();
+  wreckage.drawFloating(mission,mission.time,false);
+  assert.equal(wreckage.ripples.mesh.count,8);
+  assert.deepEqual([...wreckage.active].map(mesh=>mesh.count),[4,4]);
+  wreckage.begin();
+  wreckage.drawFloating(mission,mission.time+8,false);
+  assert.equal(wreckage.ripples.mesh.count,0);
+  assert.equal(wreckage.active.size,0);
 });

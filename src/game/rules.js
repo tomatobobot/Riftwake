@@ -1,6 +1,7 @@
 export const FIELD = { halfWidth: 7.6, halfHeight: 12 };
 export const BOSS_TIME = 80;
 export const MAX_PROJECTILES = 740;
+export const MAX_AIRCRAFT_WRECKS = 12;
 export const PROJECTILE_LIFE = { player: 1.8, hostile: 6 };
 export const OVERDRIVE = { grazes: 5, duration: 4, intervalScale: .56, damageScale: 1.52, shotSpeed: 30 };
 export const WEAPONS = {

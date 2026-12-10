@@ -21,11 +21,14 @@ function setMaskTile(uniform,index) {
 export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
   const textures=new Map(),urls=lowPower?mobileOceanTextureUrls:oceanTextureUrls;
   let visibleArt;
-  const uniforms={
-    coast:{value:null},nextCoast:{value:null},waterMasks:{value:null},maskReady:{value:false},
+  const surfaceUniforms={
+    waterMasks:{value:null},maskReady:{value:false},surfaceSize:{value:new THREE.Vector2(1,1)},
     coastMask:{value:new THREE.Vector2()},nextMask:{value:new THREE.Vector2()},
-    scrollTime:{value:0},waveTime:{value:0},menu:{value:1},crop:{value:1},
-    change:{value:0},swell:{value:1},storm:{value:0},rain:{value:0},snow:{value:0}
+    scrollTime:{value:0},crop:{value:1},change:{value:0}
+  };
+  const uniforms={
+    ...surfaceUniforms,coast:{value:null},nextCoast:{value:null},
+    waveTime:{value:0},menu:{value:1},swell:{value:1},storm:{value:0},rain:{value:0},snow:{value:0}
   };
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
     uniforms,vertexShader:planeVertex,fragmentShader:waterFragment,defines:{LOW_POWER_WATER:lowPower?1:0}
@@ -59,9 +62,10 @@ export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
   });
 
   return {
-    mesh,
+    mesh,surfaceUniforms,
     resize(halfW,halfH) {
       mesh.scale.set(halfW*2.012,halfH*2.012,1);
+      uniforms.surfaceSize.value.set(mesh.scale.x,mesh.scale.y);
       uniforms.crop.value=Math.min(1,(halfW/halfH)*1.58+.06);
     },
     draw(time,playing,reduced,routeId) {
