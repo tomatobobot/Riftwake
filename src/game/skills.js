@@ -127,6 +127,13 @@ export function useSkill(mission,input) {
     player.hull=Math.min(player.maxHull,player.hull+2);
     mission.flash(player.x,player.y,'levelUp',1.2);
   } else if(skill.id==='aegis') refillShield(mission,2);
+  if(player.skillWings && mission.status==='playing') {
+    for(const side of [-1,1]) {
+      for(let lane=-1;lane<=1;lane++) {
+        mission.fire(player.x+side*.95,player.y+.42,lane*.136-side*.48,23,'player',17*player.damage,'prism');
+      }
+    }
+  }
   if(mission.player.skillOverdrive) triggerOverdrive(mission,mission.player.skillOverdrive);
   mission.audio.push(skill.id);
   return true;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {AIRCRAFT} from '../src/game/equipment.js';
 import {ROUTES} from '../src/game/routes.js';
+import {buildExpedition} from '../src/game/expedition.js';
 import {blankProfile,loadProfile} from '../src/game/progress.js';
 import {earnExperience} from '../src/game/flight-level.js';
 import {equipSkill} from '../src/game/skills.js';
@@ -79,7 +80,7 @@ test('a collected airframe improves raid progression without resetting health, f
   assert.ok(p.pickupRadius>1.06);
 });
 
-test('routes can drop every available refit without changing the starting aircraft',()=>{
+test('standalone routes keep their refit pools and the expedition can drop every aircraft',()=>{
   const found=new Set();
   for(const route of Object.keys(ROUTES)) {
     const g=create(route),names=[];
@@ -92,6 +93,13 @@ test('routes can drop every available refit without changing the starting aircra
     assert.deepEqual(names,ROUTES[route].airframes);
     for(const name of names) found.add(name);
     assert.equal(g.player.aircraft,'player');
+  }
+  for(const operation of buildExpedition(42)) {
+    const g=new Mission(blankProfile(),{operation,stage:operation.stage,stageCount:100});
+    for(let count=0;count<31;count++) destroy(g,1);
+    const drops=airframes(g);
+    assert.deepEqual(drops.map(item=>item.airframe),operation.airframes);
+    for(const item of drops) found.add(item.airframe);
   }
   assert.deepEqual(found,new Set(Object.keys(AIRCRAFT).filter(id=>id!=='player')));
 });

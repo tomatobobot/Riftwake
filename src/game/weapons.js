@@ -1,5 +1,6 @@
 import {protectedBy} from './enemy-flight.js';
 import {OVERDRIVE, PROJECTILE_LIFE, WEAPONS} from './rules.js';
+import {refillShield} from './player.js';
 import {sweptHitTime} from './swept-hit.js';
 
 const ARSENAL=Object.entries(WEAPONS);
@@ -14,7 +15,8 @@ export function createWeaponState() {
 function fireRound(mission,id,weapon,state) {
   const p=mission.player;
   const overloaded=p.overdrive>0;
-  const style=overloaded && id==='focus'?'overdrive':id;
+  const cross=id==='spread' && p.crossPods;
+  const style=cross?'prism':overloaded && id==='focus'?'overdrive':id;
   const shotDamage=weapon.damage*p.damage*(overloaded?OVERDRIVE.damageScale:1);
   const speed=Math.max(weapon.speed,overloaded?OVERDRIVE.shotSpeed:0);
   const y=p.y+weapon.muzzleY;
@@ -28,8 +30,9 @@ function fireRound(mission,id,weapon,state) {
     const angles=spread?PULSE_FAN:weapon.angles;
     const spacing=weapon.muzzleSpacing*(spread?.65:1);
     for(let i=0;i<angles.length;i++) {
-      const x=p.x+(i-(angles.length-1)*.5)*spacing;
-      mission.fire(x,y,angles[i],speed,'player',shotDamage*(spread?.76:1),style);
+      const lane=i-(angles.length-1)*.5;
+      const x=p.x+lane*spacing+(cross?Math.sign(lane)*.66:0);
+      mission.fire(x,y,cross?-angles[i]:angles[i],speed,'player',shotDamage*(spread?.76:1),style);
     }
   }
   if(id==='focus' && p.pods && ++p.podCycle===4) {
@@ -38,7 +41,7 @@ function fireRound(mission,id,weapon,state) {
   }
   state.lastVolley={at:mission.time,style};
   const sound=weapon.pierce?'railShot':weapon.burst?'pulseShot':
-    overloaded?'overdriveShot':style==='spread'?'spreadShot':'shot';
+    overloaded?'overdriveShot':id==='spread'?'spreadShot':'shot';
   mission.audio.push(sound);
 }
 
@@ -73,7 +76,7 @@ export function updateWeapons(mission,dt) {
 }
 
 export function hitWithRail(mission,bullet,endX,endY) {
-  const pierce=bullet.pierce,contacts=[];
+  const pierce=bullet.pierce,contacts=[],p=mission.player;
   for(const group of [mission.enemies,mission.structures]) {
     for(const target of group) {
       if(target.dead || pierce.hits.has(target)) continue;
@@ -93,6 +96,10 @@ export function hitWithRail(mission,bullet,endX,endY) {
       mission.flash(x,y,armored?'shield':'railHit',.8);
     }
     mission.audio.push(armored?'armor':'impact');
+    if(!armored && p.railRecharge && ++p.railContacts===4) {
+      p.railContacts=0;
+      if(refillShield(mission)) mission.audio.push('aegis');
+    }
     pierce.hits.add(target);
     pierce.left--;
     if(armored || !pierce.left || mission.status!=='playing') return true;

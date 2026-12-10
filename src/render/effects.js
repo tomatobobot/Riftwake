@@ -36,15 +36,15 @@ export function jetExhaust() {
   geometry.rotateX(-Math.PI/2);
   const material=new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,toneMapped:false,
-    uniforms:{heat:{value:.7},overloaded:{value:false}},
+    uniforms:{heat:{value:.7},overloaded:{value:false},tint:{value:new THREE.Color(.075,.43,.72)}},
     vertexShader:effectVertex,
-    fragmentShader:`uniform float heat;uniform bool overloaded;varying vec2 vUV;
+    fragmentShader:`uniform float heat;uniform bool overloaded;uniform vec3 tint;varying vec2 vUV;
       void main(){
         float thrust=clamp((vUV.y-.06)/.86,0.,1.);
         float x=abs(vUV.x-.5)*(2.6+3.8*(1.-thrust));
         float tail=smoothstep(.04,.8,thrust)*(1.-smoothstep(.87,1.,vUV.y));
         float alpha=exp(-x*x*4.)*tail*heat;
-        vec3 cool=mix(vec3(.075,.43,.72),vec3(.76,.91,1.),thrust);
+        vec3 cool=mix(tint,vec3(.76,.91,1.),thrust);
         vec3 hot=mix(vec3(.68,.25,.035),vec3(1.,.92,.57),thrust);
         gl_FragColor=vec4(overloaded?hot:cool,alpha);
         #include <colorspace_fragment>
@@ -55,7 +55,32 @@ export function jetExhaust() {
     plume.position.set(x,-.025,1.55);
     engine.add(plume);
   }
-  return {engine,heat:material.uniforms.heat,overloaded:material.uniforms.overloaded};
+  return {engine,...material.uniforms};
+}
+
+export function ringDrive() {
+  const geometry=new THREE.PlaneGeometry(2.94,2.94);
+  geometry.rotateX(-Math.PI/2);
+  const uniforms={clock:{value:0},power:{value:.4}};
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending,
+    uniforms,vertexShader:effectVertex,
+    fragmentShader:`uniform float clock,power;varying vec2 vUV;
+      void main(){
+        vec2 p=(vUV-.5)*2.;
+        float r=length(p),angle=atan(p.y,p.x);
+        float arc=.23+.77*pow(.5+.5*cos(angle*3.-clock*2.6),3.);
+        float rim=1.-smoothstep(.009,.093,abs(r-.69));
+        float corona=1.-smoothstep(.04,.2,abs(r-.72));
+        gl_FragColor=vec4(.055,.72,1.,(arc*rim*.58+corona*.15)*power);
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.position.set(0,.036,.045);
+  mesh.visible=false;
+  mesh.renderOrder=2;
+  return {mesh,...uniforms};
 }
 
 export function propellerWash() {
@@ -118,7 +143,7 @@ export class SceneEffects {
     }
     for(const batch of this.batches) batch.material.uniforms.clock.value=time;
     for(const bullet of bullets) {
-      const hostileStyle=bullet.style==='strike' || bullet.style==='enemyMissile';
+      const hostileStyle=bullet.style==='strike' || bullet.style==='enemyMissile' || bullet.style==='ionEnemy';
       const style=bullet.owner==='player'?(bullet.style ?? 'focus'):hostileStyle?bullet.style:'hostile';
       const {width,length,body}=TRACERS[style];
       if(Math.abs(bullet.x)>halfWidth+length || Math.abs(bullet.y)>halfHeight+length) continue;

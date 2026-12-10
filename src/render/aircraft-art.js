@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import {AIRCRAFT_IMAGES, ATLAS_SIZE, EXPEDITION_ENEMY_IMAGES, FLEET_IMAGES, PATROL_IMAGES, SQUADRON_IMAGES} from '../assets.js';
+import {AIRCRAFT_IMAGES, ATLAS_SIZE, EXPEDITION_ENEMY_IMAGES, FLEET_IMAGES, PATROL_IMAGES,
+  PROTOTYPE_ENEMY_IMAGES, SQUADRON_IMAGES} from '../assets.js';
 
 const FRAMES={
   player:{...AIRCRAFT_IMAGES.player,span:2.78,light:1.28},
@@ -14,6 +15,10 @@ const FRAMES={
   kite:{...AIRCRAFT_IMAGES.kite,span:2.81,light:1.28,fallback:'player'},
   shade:{...AIRCRAFT_IMAGES.shade,span:2.99,light:1.42,fallback:'player'},
   bulwark:{...AIRCRAFT_IMAGES.bulwark,span:3.16,light:1.35,fallback:'gunship'},
+  corona:{...AIRCRAFT_IMAGES.corona,span:3.22,light:1.39,fallback:'player'},
+  prism:{...AIRCRAFT_IMAGES.prism,span:3.27,light:1.44,fallback:'player'},
+  crescent:{...AIRCRAFT_IMAGES.crescent,span:3.31,light:1.49,fallback:'player'},
+  monolith:{...AIRCRAFT_IMAGES.monolith,span:3.31,light:1.32,fallback:'gunship'},
   coastalScout:{...PATROL_IMAGES.coastalScout,span:2.62,light:1.22,fallback:'player'},
   frostManta:{...PATROL_IMAGES.frostManta,span:3.15,light:1.24,fallback:'player'},
   skimmer:{left:24,top:712,size:288,span:2.28,light:1.26,atlas:'aircraft'},
@@ -31,12 +36,16 @@ const FRAMES={
   harborSiege:{...PATROL_IMAGES.harborSiege,span:2.95,light:1.35,fallback:'gunship'},
   needle:{...EXPEDITION_ENEMY_IMAGES.needle,span:2.66,light:1.34,fallback:'interceptor'},
   mirror:{...EXPEDITION_ENEMY_IMAGES.mirror,span:2.74,light:1.29,fallback:'drone'},
-  bastion:{...EXPEDITION_ENEMY_IMAGES.bastion,span:3.16,light:1.39,fallback:'gunship'}
+  bastion:{...EXPEDITION_ENEMY_IMAGES.bastion,span:3.16,light:1.39,fallback:'gunship'},
+  trident:{...PROTOTYPE_ENEMY_IMAGES.trident,span:3.07,light:1.64,fallback:'interceptor'},
+  fracture:{...PROTOTYPE_ENEMY_IMAGES.fracture,span:2.96,light:1.55,fallback:'interceptor'},
+  gate:{...PROTOTYPE_ENEMY_IMAGES.gate,span:3.21,light:1.52,fallback:'gunship'},
+  relay:{...PROTOTYPE_ENEMY_IMAGES.relay,span:3.25,light:1.56,fallback:'gunship'}
 };
 
 export const PLAYER_FLIGHT_SCALE=.79;
 export function enemyFlightScale(kind) {
-  if(kind==='gunship' || kind==='carrier' || kind==='siege' || kind==='bastion') return 1.08;
+  if(kind==='gunship' || kind==='carrier' || kind==='siege' || kind==='bastion' || kind==='gate' || kind==='relay') return 1.08;
   return kind==='diver'?.84:.73;
 }
 

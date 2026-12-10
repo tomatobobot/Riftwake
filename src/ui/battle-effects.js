@@ -96,7 +96,7 @@ const COLD=[[0,'#f1feff'],[.24,'#a2f8ff'],[.58,'#44d9ff89'],[1,'#38b7ff00']];
 const LIME=[[0,'#f5ffe0'],[.24,'#d9ffab'],[.58,'#8adb678c'],[1,'#8adb6700']];
 const VIOLET=[[0,'#fff1ff'],[.27,'#d3a1ff'],[.61,'#ad78ff84'],[1,'#a877ff00']];
 const WARNING=[[0,'#fff0cc'],[.32,'#ff5c7d'],[.62,'#e82d585e'],[1,'#e82d5800']];
-const VOLLEY={focus:COLD,spread:LIME,overdrive:HOT,rail:VIOLET,pulse:COLD};
+const VOLLEY={focus:COLD,spread:LIME,overdrive:HOT,rail:VIOLET,pulse:COLD,prism:VIOLET};
 
 function ring(c,p,r,color,width) {
   c.strokeStyle=color;
@@ -137,7 +137,8 @@ function drawMuzzle(c,volley,weapon,time,center,unit,reduced) {
   const palette=VOLLEY[volley.style];
   const radius=Math.max(3,unit*(volley.style==='rail'?.81:volley.style==='overdrive'?.66:.47));
   const y=center.y-unit*weapon.muzzleY;
-  const spacing=weapon.pierce?0:weapon.muzzleSpacing*(weapon.angles.length-1)*.5*unit;
+  const offset=volley.style==='prism'?.66:0;
+  const spacing=weapon.pierce?0:(weapon.muzzleSpacing*(weapon.angles.length-1)*.5+offset)*unit;
   const muzzles=weapon.pierce?[center.x]:[center.x-spacing,center.x+spacing];
   c.save();
   c.globalAlpha=falloff*.97;

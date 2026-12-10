@@ -4,7 +4,8 @@ import {Mission} from '../src/game/mission.js';
 import {AIRCRAFT} from '../src/game/equipment.js';
 import {ENEMIES} from '../src/game/rules.js';
 import {blankProfile,loadProfile} from '../src/game/progress.js';
-import {upgradeAirframe} from '../src/game/player.js';
+import {triggerOverdrive,upgradeAirframe} from '../src/game/player.js';
+import {equipSkill} from '../src/game/skills.js';
 
 const dt=1/60;
 const create=options=>new Mission({...blankProfile(),...options});
@@ -20,16 +21,56 @@ function keepRail(g) {
   }
 }
 
-test('twelve playable craft and fourteen enemy aircraft are available across the fleet',()=>{
+test('sixteen playable craft and eighteen enemy aircraft are available across the fleet',()=>{
   const players=Object.keys(AIRCRAFT);
   const enemies=Object.keys(ENEMIES).filter(type=>type!=='turret');
-  assert.equal(players.length,12);
-  assert.equal(enemies.length,14);
+  assert.equal(players.length,16);
+  assert.equal(enemies.length,18);
   const g=create({});
   g.spawnWave('weavers',1);
   g.spawnWave('siege',-1);
   assert.equal(g.enemies.filter(enemy=>enemy.type==='weaver').length,3);
   assert.equal(g.enemies.filter(enemy=>enemy.type==='siege').length,1);
+});
+
+test('the ring drive discharges once per overdrive and split pods cross their fire',()=>{
+  const corona=create({});
+  upgradeAirframe(corona,'corona');
+  triggerOverdrive(corona,2);
+  triggerOverdrive(corona,4);
+  const ring=shots(corona,'plasma');
+  assert.equal(ring.length,12);
+  assert.ok(ring.some(shot=>shot.vy<0) && ring.some(shot=>shot.vy>0));
+
+  const prism=create({});
+  upgradeAirframe(prism,'prism');
+  moveFor(prism,31);
+  const cross=shots(prism,'prism');
+  assert.equal(cross.length,5);
+  assert.equal(cross.filter(shot=>Math.abs(shot.x)>.6 && shot.vx*shot.x<0).length,4);
+  assert.ok(cross.some(shot=>shot.x===0 && shot.vx===0));
+});
+
+test('crescent wings follow skill casts and monolith recycles four landed rail hits',()=>{
+  const crescent=create({});
+  upgradeAirframe(crescent,'crescent');
+  equipSkill(crescent.skill,'aegis');
+  crescent.player.shield=0;
+  assert.ok(crescent.useSkill());
+  assert.equal(shots(crescent,'prism').length,6);
+
+  const monolith=create({}),p=monolith.player;
+  upgradeAirframe(monolith,'monolith');
+  p.shield=0;
+  for(const y of [-5,-2,1,4]) monolith.spawn('gunship',0,y);
+  for(let i=0;i<2;i++) {
+    p.weapons.rail.cooldown=0;
+    monolith.move({},dt);
+    keepRail(monolith);
+    monolith.updateBullets(.65);
+  }
+  assert.equal(p.shield,1);
+  assert.ok(p.railContacts>0 && p.railContacts<4);
 });
 
 test('rail charges before launch, pierces three targets and leaves later targets intact',()=>{

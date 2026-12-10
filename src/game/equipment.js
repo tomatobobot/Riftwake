@@ -10,7 +10,11 @@ export const AIRCRAFT={
   petrel:{name:'海燕',description:'破盾清除近处敌弹',hull:6,shield:1,speed:1.13,damage:.96,hitbox:.93,shieldBurst:true},
   kite:{name:'苍鸢',description:'轻机身与高速扫射',hull:6,shield:1,speed:1.29,damage:.96,hitbox:.82,spreadRate:1.32},
   shade:{name:'暮影',description:'低空掠过后快速充能',hull:6,shield:1,speed:1.14,damage:1.08,hitbox:.91,grazes:3,railRate:1.16},
-  bulwark:{name:'铁鲲',description:'厚护盾与双侧火力',hull:9,shield:3,speed:.83,damage:1.17,hitbox:1.19,pods:true,shieldBurst:true}
+  bulwark:{name:'铁鲲',description:'厚护盾与双侧火力',hull:9,shield:3,speed:.83,damage:1.17,hitbox:1.19,pods:true,shieldBurst:true},
+  corona:{name:'日冕',description:'过载启动时释放环形等离子弹',hull:7,shield:2,speed:1.06,damage:1.03,hitbox:1.06,plasmaRing:true},
+  prism:{name:'折光',description:'悬浮翼舱交叉扫射',hull:6,shield:1,speed:1.18,damage:1.03,hitbox:.94,crossPods:true},
+  crescent:{name:'幽弦',description:'释放技能时追加两侧弧光齐射',hull:6,shield:1,speed:1.15,damage:1.07,hitbox:.93,skillWings:true},
+  monolith:{name:'磁垒',description:'轨炮每命中四次回充一道护盾',hull:9,shield:2,speed:.9,damage:1.12,hitbox:1.14,railRecharge:true}
 };
 
 export const SKILLS={

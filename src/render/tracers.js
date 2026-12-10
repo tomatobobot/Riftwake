@@ -12,6 +12,9 @@ export const TRACERS={
   counter:{tint:'#c472ff',core:'#fff0ff',width:.7,length:1.65,beam:true,tile:5,body:.72},
   wingmen:{tint:'#b2efff',core:'#f0ffff',width:.45,length:1.12,beam:true,tile:2,body:.36},
   pods:{tint:'#7ef1d8',core:'#effffc',width:.61,length:1.25,beam:true,tile:1,body:.46},
+  prism:{tint:'#b680ff',core:'#f9f0ff',width:.76,length:1.62,beam:true,tile:3,body:.61},
+  plasma:{tint:'#39dfef',core:'#ebffff',width:.81,length:1.04,beam:false,tile:2,body:.53},
+  ionEnemy:{tint:'#f64b79',core:'#ffe4ca',width:.65,length:1.49,beam:true,tile:7,body:.77},
   missile:{tint:'#ff8136',core:'#fff1b8',width:1.02,length:2.27,beam:false,missile:true,tile:4,body:.89},
   enemyMissile:{tint:'#ff3269',core:'#ffd1bc',width:1.22,length:2.35,beam:false,missile:true,
     enemyMissile:true,tile:4,body:1.06}

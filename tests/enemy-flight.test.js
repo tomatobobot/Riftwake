@@ -79,6 +79,29 @@ test('live shield links reduce a real cannon hit and end on emitter destruction'
   assert.equal(escort.hp,before-12);
 });
 
+test('prototype formations send a locked trident across the field and a gate launches shielded drones',()=>{
+  const slash=create({});
+  slash.spawnWave('spectra',1);
+  const trident=slash.enemies.find(enemy=>enemy.type==='trident');
+  advance(slash,()=>trident.phase==='lock');
+  const lock=trident.lock;
+  advance(slash,()=>trident.phase==='slash');
+  const entryX=trident.x;
+  advance(slash,()=>trident.phase==='breakaway');
+  assert.ok(entryX-trident.x>5.5);
+  assert.equal(trident.mark,lock);
+  assert.equal(slash.bullets.active.filter(shot=>shot.style==='ionEnemy' && Math.hypot(shot.vx,shot.vy)>13).length,3);
+
+  const deploy=create({});
+  const gate=deploy.spawn('gate',3.2,7);
+  advance(deploy,()=>gate.deployed);
+  const drones=deploy.enemies.filter(enemy=>enemy.type==='fracture');
+  assert.equal(drones.length,2);
+  assert.ok(drones.every(drone=>protectedBy(drone)===gate));
+  deploy.damageEnemy(gate,gate.hp);
+  assert.ok(drones.every(drone=>!protectedBy(drone)));
+});
+
 test('new player planes enable side cannons and skill-triggered overdrive',()=>{
   const g=create({});
   upgradeAirframe(g,'manta');

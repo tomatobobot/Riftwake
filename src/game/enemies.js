@@ -112,6 +112,20 @@ export function spawnWave(mission,kind,side) {
     capital.guard=escort;
     mission.spawn('raider',-side*3.1,13.8,-side);
     mission.spawn('skimmer',-side*5.4,12.6,side);
+  } else if(kind==='spectra') {
+    mission.spawn('trident',side*4.7,12.5);
+    mission.spawn('fracture',-side*3.6,12.9,side);
+    mission.spawn('fracture',side*1.3,14.1,-side);
+    mission.spawn('skimmer',-side*1.6,13.4,side);
+  } else if(kind==='relays') {
+    mission.spawn('relay',side*3.55,13.1);
+    mission.spawn('fracture',-side*2.4,13.7,side);
+    mission.spawn('raider',-side*4.8,14.5,-side);
+    mission.spawn('skimmer',side*1.4,12.8,side);
+  } else if(kind==='gates') {
+    mission.spawn('gate',side*3.1,13.1);
+    mission.spawn('trident',-side*4.1,13.7);
+    mission.spawn('needle',side*5.4,14.3);
   } else {
     mission.spawn('gunship',side*3.5,13);
     [0,1,2].forEach(i=>mission.spawn('skimmer',side*(2.4-i*3.4),13.6+i*.73,-side));
@@ -146,14 +160,16 @@ export function updateEnemies(mission,dt) {
     }
     const fires=e.interval>0 && e.phase!=='sidestep';
     if(fires && e.y<=H-.8 && e.timer<=0 && (mission.player.y<e.y-.65 || drone)) {
-      const heavy=e.type==='gunship' || e.type==='turret' || e.type==='carrier' || e.type==='bastion';
+      const heavy=e.type==='gunship' || e.type==='turret' || e.type==='carrier' || e.type==='bastion' || e.type==='gate';
       const count=heavy?5:e.type==='raider'?3:e.type==='interceptor' || e.type==='mirror'?2:1;
       mission.fan(e,drone || mission.player,heavy?.2:.14,count,heavy?7.3:8.8,drone?'hunter':'enemy');
-      if((e.type==='carrier' || e.type==='bastion') && !e.deployed && e.y>3.5) {
+      if((e.type==='carrier' || e.type==='bastion' || e.type==='gate') && !e.deployed && e.y>3.5) {
         e.deployed=true;
-        const type=e.type==='bastion'?'mirror':'skimmer';
-        mission.spawn(type,e.x-1,e.y-.37,-1);
-        mission.spawn(type,e.x+1,e.y-.37,1);
+        const type=e.type==='gate'?'fracture':e.type==='bastion'?'mirror':'skimmer';
+        for(const side of [-1,1]) {
+          const craft=mission.spawn(type,e.x+side,e.y-.37,side);
+          if(e.type==='gate') craft.guard=e;
+        }
       }
       e.timer=e.interval;
     }

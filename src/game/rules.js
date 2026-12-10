@@ -27,7 +27,11 @@ export const ENEMIES = {
   siege: { hp: 86, radius: .97, speed: 3.2, first: 0, interval: 0, bounty: 68 },
   needle: { hp: 56, radius: .64, speed: 4.5, first: 0, interval: 0, bounty: 51 },
   mirror: { hp: 49, radius: .62, speed: 4.65, first: 1.05, interval: 1.85, bounty: 45 },
-  bastion: { hp: 156, radius: 1.07, speed: 1.55, first: 1.2, interval: 2.9, bounty: 92 }
+  bastion: { hp: 156, radius: 1.07, speed: 1.55, first: 1.2, interval: 2.9, bounty: 92 },
+  trident: { hp: 58, radius: .69, speed: 5.1, first: 0, interval: 0, bounty: 56 },
+  fracture: { hp: 44, radius: .67, speed: 4.55, first: 1.15, interval: 2.25, bounty: 46 },
+  gate: { hp: 148, radius: 1.06, speed: 1.73, first: 1.65, interval: 3.1, bounty: 90 },
+  relay: { hp: 98, radius: .95, speed: 3.4, first: 0, interval: 0, bounty: 72 }
 };
 
 // [time in seconds, formation, side]. The sign mirrors a formation across the channel.

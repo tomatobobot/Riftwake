@@ -11,7 +11,8 @@ export function airframeTraits(aircraft) {
     speed:frame.speed,hitbox:frame.hitbox,grazeGoal:frame.grazes ?? OVERDRIVE.grazes,
     pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
     pods:frame.pods,skillOverdrive:frame.skillOverdrive,railRate:frame.railRate ?? 1,
-    spreadRate:frame.spreadRate ?? 1,shieldBurst:frame.shieldBurst
+    spreadRate:frame.spreadRate ?? 1,shieldBurst:frame.shieldBurst,plasmaRing:frame.plasmaRing,
+    crossPods:frame.crossPods,skillWings:frame.skillWings,railRecharge:frame.railRecharge
   };
 }
 
@@ -23,7 +24,7 @@ export function createPlayer(upgrades) {
     frameHull:frame.hull,frameShield:frame.shield,frameDamage:frame.damage,refits:0,
     invuln:0,boost:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
     charge:0,overdrive:0,weapons:createWeaponState(),phase:null,counter:null,wingmen:null,
-    podCycle:0,shieldPulse:false,combatModule:null,counterModuleCooldown:0,pulseSpreadReady:false
+    podCycle:0,railContacts:0,shieldPulse:false,combatModule:null,counterModuleCooldown:0,pulseSpreadReady:false
   };
 }
 
@@ -51,7 +52,7 @@ export function upgradeAirframe(mission,aircraft) {
   const tuned=!mission.operation || p.refits<5;
   p.damage*=damageGain*(tuned?1.07:1);
   if(tuned) p.refits++;
-  Object.assign(p,airframeTraits(aircraft),{aircraft,podCycle:0});
+  Object.assign(p,airframeTraits(aircraft),{aircraft,podCycle:0,railContacts:0});
   if(p.charge>=p.grazeGoal) {
     p.charge=0;
     triggerOverdrive(mission,OVERDRIVE.duration);
@@ -104,10 +105,17 @@ export function graze(mission,bullet,x,y) {
 export function triggerOverdrive(mission,duration) {
   const p=mission.player;
   if(p.overdrive>=duration) return;
+  const ignited=p.overdrive<=0;
   p.overdrive=duration;
   p.weapons.focus.cooldown=Math.min(p.weapons.focus.cooldown,.04);
   mission.flash(p.x,p.y,'overdrive',1.45);
   mission.audio.push('overdrive');
+  if(ignited && p.plasmaRing) {
+    for(let i=0;i<12;i++) {
+      const angle=i*Math.PI/6;
+      mission.fire(p.x+Math.sin(angle)*.71,p.y+Math.cos(angle)*.71,angle,18,'player',14*p.damage,'plasma');
+    }
+  }
 }
 
 export function damagePlayer(mission,source) {

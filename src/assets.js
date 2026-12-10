@@ -33,6 +33,8 @@ export const atlasUrls={
   ordnance:new URL('../assets/ordnance-atlas.webp',import.meta.url).href,
   expeditionAircraft:new URL('../assets/expedition-aircraft.webp',import.meta.url).href,
   expeditionEquipment:new URL('../assets/expedition-equipment.webp',import.meta.url).href,
+  prototypeAllied:new URL('../assets/prototype-allied.webp',import.meta.url).href,
+  prototypeHostile:new URL('../assets/prototype-hostile.webp',import.meta.url).href,
   bossStorm:new URL('../assets/boss-storm-armor.webp',import.meta.url).href,
   bossHarbor:new URL('../assets/boss-harbor-armor.webp',import.meta.url).href,
   bossIce:new URL('../assets/boss-ice-armor.webp',import.meta.url).href
@@ -47,12 +49,19 @@ export const mobileAtlasUrls={
   salvage:new URL('../assets/salvage-items-atlas-mobile.webp',import.meta.url).href,
   expeditionAircraft:new URL('../assets/expedition-aircraft-mobile.webp',import.meta.url).href,
   expeditionEquipment:new URL('../assets/expedition-equipment-mobile.webp',import.meta.url).href,
+  prototypeAllied:new URL('../assets/prototype-allied-mobile.webp',import.meta.url).href,
+  prototypeHostile:new URL('../assets/prototype-hostile-mobile.webp',import.meta.url).href,
   bossStorm:new URL('../assets/boss-storm-armor-mobile.webp',import.meta.url).href,
   bossHarbor:new URL('../assets/boss-harbor-armor-mobile.webp',import.meta.url).href,
   bossIce:new URL('../assets/boss-ice-armor-mobile.webp',import.meta.url).href
 };
 export const ATLAS_SIZE=1024;
 const expeditionPlane=(column,row)=>({atlas:'expeditionAircraft',left:16+336*column,top:16+336*row,size:320});
+const prototypeTile=(atlas,column,row)=>({atlas,left:16+512*column,top:16+512*row,size:480});
+export const PROTOTYPE_ENEMY_IMAGES={
+  trident:prototypeTile('prototypeHostile',0,0),fracture:prototypeTile('prototypeHostile',1,0),
+  gate:prototypeTile('prototypeHostile',0,1),relay:prototypeTile('prototypeHostile',1,1)
+};
 export const EXPEDITION_ENEMY_IMAGES={
   needle:expeditionPlane(0,1),mirror:expeditionPlane(1,1),bastion:expeditionPlane(2,1)
 };
@@ -100,7 +109,9 @@ export const AIRCRAFT_IMAGES={
   petrel:FLEET_IMAGES.petrel,
   coastalScout:PATROL_IMAGES.coastalScout,
   frostManta:PATROL_IMAGES.frostManta,
-  kite:expeditionPlane(0,0),shade:expeditionPlane(1,0),bulwark:expeditionPlane(2,0)
+  kite:expeditionPlane(0,0),shade:expeditionPlane(1,0),bulwark:expeditionPlane(2,0),
+  corona:prototypeTile('prototypeAllied',0,0),prism:prototypeTile('prototypeAllied',1,0),
+  crescent:prototypeTile('prototypeAllied',0,1),monolith:prototypeTile('prototypeAllied',1,1)
 };
 const salvageTile=(column,row)=>({atlas:'salvage',left:32+column*336,top:32+row*336,size:288});
 const counterTile={atlas:'tactics',left:16,top:592,size:224};

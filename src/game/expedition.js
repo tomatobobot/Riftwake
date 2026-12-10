@@ -22,6 +22,13 @@ const TACTICS=[
   ['arc','aegis','lance','repairDrone'],['salvo','arc','aegis','repairDrone']
 ];
 
+const PROTOTYPES=[
+  {airframe:'corona',formation:'spectra'},
+  {airframe:'prism',formation:'relays'},
+  {airframe:'crescent',formation:'spectra'},
+  {airframe:'monolith',formation:'gates'}
+];
+
 function generator(seed) {
   let state=seed>>>0;
   return ()=>{
@@ -72,8 +79,15 @@ export function buildExpedition(seed) {
       const fortress=stage%10===0,apex=stage===EXPEDITION_LENGTH;
       const bossTime=(fortress?37:26)+chapterIndex*1.15+(step%4)*1.8+Math.floor(random()*4);
       const route=stageRoute(ROUTES[routeId],chapter,chapterIndex,step,bossTime,random);
-      const airframes=step%3===1?['kite',...route.airframes.slice(1)]:
+      let airframes=step%3===1?['kite',...route.airframes.slice(1)]:
         step%3===2?[route.airframes[0],'shade','bulwark']:route.airframes;
+      if(step%2===0) {
+        const prototype=PROTOTYPES[(chapterIndex+step/2)%PROTOTYPES.length];
+        const slot=2+step%3;
+        const [at,,side]=route.waves[slot];
+        route.waves[slot]=[at,prototype.formation,side];
+        airframes=[prototype.airframe,...airframes.slice(0,2)];
+      }
       const progress=(stage-1)/(EXPEDITION_LENGTH-1);
       stages.push({stage,routeId,route,chapter:chapterIndex+1,fortress,apex,
         enemyArmor:1+progress*.61+step*.014,cadence:1-progress*.23,

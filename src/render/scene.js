@@ -5,7 +5,7 @@ import {FIELD} from '../game/rules.js';
 import {wingPositions} from '../game/air-support.js';
 import {AircraftArt, enemyFlightScale, PLAYER_FLIGHT_SCALE} from './aircraft-art.js';
 import {createBossAppearance, disposeBossVisual} from './boss-surface.js';
-import {jetExhaust, propellerWash, SceneEffects} from './effects.js';
+import {jetExhaust, propellerWash, ringDrive, SceneEffects} from './effects.js';
 import {ExplosionEffects} from './explosions.js';
 import {createFinalBossVisual, poseFinalBoss} from './final-boss.js';
 import {createModels} from './models.js';
@@ -26,8 +26,10 @@ const EXHAUST={
   lark:[[-.16,1.21],[.16,1.21]],
   thunder:[[-.31,1.12],[.31,1.12]],
   petrel:[[-.41,.39],[.41,.39]],
-  kite:[[0,1.44]],shade:[[-.26,1.1],[.26,1.1]],bulwark:[[-.64,.95],[.64,.95]]
+  kite:[[0,1.44]],shade:[[-.26,1.1],[.26,1.1]],bulwark:[[-.64,.95],[.64,.95]],
+  corona:[],prism:[[-.69,.98],[.69,.98]],crescent:[[-.65,1.17],[.65,1.17]],monolith:[[0,1.35]]
 };
+const THRUST_TINT={prism:'#8e52ff',crescent:'#765bf3',monolith:'#ff9d3c'};
 const PROPELLERS={heavy:[.54,-.65],tender:[.95,-.15],frostManta:[.55,-.66]};
 
 function lightScene(scene,renderer,lowPower) {
@@ -81,8 +83,9 @@ export class OceanScene {
     this.playerBodies=new Map();
     this.wingmen=[];
     this.exhaust=jetExhaust();
+    this.ringDrive=ringDrive();
     this.propellers=propellerWash();
-    this.player.add(this.exhaust.engine,this.propellers.engine);
+    this.player.add(this.exhaust.engine,this.propellers.engine,this.ringDrive.mesh);
     this.rescue=this.models.raft();
     this.drone=this.models.aircraft('drone');
     this.supply=this.models.container();
@@ -146,6 +149,9 @@ export class OceanScene {
       plume.visible=Boolean(mount);
       if(mount) plume.position.set(mount[0],-.025,mount[1]);
     });
+    const tint=THRUST_TINT[kind];
+    if(tint) this.exhaust.tint.value.set(tint);
+    else this.exhaust.tint.value.setRGB(.075,.43,.72);
     const rotor=PROPELLERS[kind];
     if(rotor) this.propellers.engine.children.forEach((mesh,i)=>mesh.position.set((i?1:-1)*rotor[0],.04,rotor[1]));
     this.playerKind=kind;
@@ -165,7 +171,13 @@ export class OceanScene {
     const propellerPlane=Boolean(PROPELLERS[this.playerKind]);
     this.propellers.engine.visible=propellerPlane && ready && !this.reduced;
     this.propellers.clock.value=time;
-    this.exhaust.engine.visible=Boolean(player) && ready && !propellerPlane;
+    const ring=this.playerKind==='corona';
+    this.ringDrive.mesh.visible=Boolean(player) && ready && ring;
+    if(this.ringDrive.mesh.visible) {
+      this.ringDrive.clock.value=this.reduced?0:time;
+      this.ringDrive.power.value=player.overdrive>0?.95:.39+player.charge/player.grazeGoal*.34;
+    }
+    this.exhaust.engine.visible=Boolean(player) && ready && !propellerPlane && !ring;
     if(this.exhaust.engine.visible) {
       this.exhaust.overloaded.value=player.overdrive>0;
       this.exhaust.heat.value=(this.exhaust.overloaded.value || player.phase) ? .96 :
@@ -280,7 +292,7 @@ export class OceanScene {
     if(battle && !this.battleTexturesRequested) {
       this.battleTexturesRequested=true;
       for(const name of ['ordnance','patrol','salvage','equipment','squadron','explosion','tactics','fleet',
-        'expeditionAircraft','expeditionEquipment']) {
+        'expeditionAircraft','expeditionEquipment','prototypeAllied','prototypeHostile']) {
         this.atlases.request(name);
       }
     }
