@@ -1,0 +1,236 @@
+import * as THREE from 'three';
+import {explosionAtlasUrl} from '../assets.js';
+
+const MAX_BLASTS=18;
+const TAU=Math.PI*2;
+const {clamp,lerp}=THREE.MathUtils;
+
+const particleVertex=`
+attribute vec4 intensity;
+varying vec2 vUV;
+varying vec4 vIntensity;
+void main() {
+  vUV=uv;
+  vIntensity=intensity;
+  gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+}`;
+
+const puffFragment=`
+uniform sampler2D atlas;
+uniform float slot;
+uniform bool flame;
+varying vec2 vUV;
+varying vec4 vIntensity;
+void main() {
+  vec2 p=vUV-.5;
+  float age=vIntensity.z,phase=vIntensity.w;
+  float curl=sin(p.y*14.+phase+age*5.3)*sin(p.x*10.-phase*.73-age*4.1);
+  vec2 flow=vec2(
+    sin(p.y*21.+phase+age*8.)+.45*sin(p.x*32.-age*7.),
+    cos(p.x*19.-phase+age*6.)+.36*sin(p.y*35.+age*7.)
+  );
+  vec2 rolled=clamp(vUV+age*(vec2(-p.y,p.x)*curl*.065+flow*(flame?.026:.04)),0.,1.);
+  vec4 art=texture2D(atlas,vec2(slot+.012+rolled.x*.476,.022+rolled.y*.956));
+  float heat=vIntensity.y;
+  vec3 ash=mix(art.rgb*vec3(.83,.92,1.),art.rgb*1.18+vec3(.033,.013,.004),heat);
+  vec3 fire=art.rgb*mix(vec3(.88,.49,.20),vec3(1.22,1.08,.92),heat);
+  gl_FragColor=vec4(flame ? fire : ash,art.a*vIntensity.x);
+  #include <colorspace_fragment>
+}`;
+
+const glowFragment=`
+varying vec2 vUV;
+varying vec4 vIntensity;
+void main() {
+  vec2 p=(vUV-.5)*2.;
+  float d=dot(p,p);
+  float edge=1.-smoothstep(.58,1.,d);
+  float hot=exp(-d*9.)*vIntensity.y;
+  vec3 color=mix(vec3(.74,.127,.017),vec3(1.,.83,.48),hot);
+  gl_FragColor=vec4(color,exp(-d*3.4)*edge*vIntensity.x);
+  #include <colorspace_fragment>
+}`;
+
+function particles(fragmentShader,maxPerBlast,order,uniforms={},blending=THREE.NormalBlending) {
+  const limit=maxPerBlast*MAX_BLASTS;
+  const geometry=new THREE.PlaneGeometry(1,1);
+  geometry.rotateX(-Math.PI/2);
+  geometry.setAttribute('intensity',new THREE.InstancedBufferAttribute(new Float32Array(limit*4),4)
+    .setUsage(THREE.DynamicDrawUsage));
+  const material=new THREE.ShaderMaterial({
+    vertexShader:particleVertex,fragmentShader,uniforms,blending,
+    transparent:true,depthWrite:false,toneMapped:false
+  });
+  const mesh=new THREE.InstancedMesh(geometry,material,limit);
+  mesh.renderOrder=order;
+  mesh.frustumCulled=false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.count=0;
+  return mesh;
+}
+
+function metalFragments() {
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute([
+    -.52,0,-.29,.37,.13,-.40,.55,-.1,.19,
+    -.52,0,-.29,.55,-.1,.19,-.19,.06,.42
+  ],3));
+  geometry.computeVertexNormals();
+  const material=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.57,metalness:.34,side:THREE.DoubleSide});
+  const mesh=new THREE.InstancedMesh(geometry,material,MAX_BLASTS*9);
+  mesh.frustumCulled=false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.count=0;
+  return mesh;
+}
+
+function random(seed) {
+  const n=Math.sin(seed*12.9898+7.233)*43758.5453;
+  return n-Math.floor(n);
+}
+
+function drift(time,drag) {
+  return (1-Math.exp(-time*drag))/drag;
+}
+
+export class ExplosionEffects {
+  constructor(scene,invalidate) {
+    this.pose=new THREE.Object3D();
+    const atlas={value:null};
+    this.surfaceLight=particles(glowFragment,1,0,{},THREE.AdditiveBlending);
+    this.smoke=particles(puffFragment,8,3,{atlas,slot:{value:.5},flame:{value:false}});
+    this.flames=particles(puffFragment,5,4,{atlas,slot:{value:0},flame:{value:true}});
+    this.embers=particles(glowFragment,14,5,{},THREE.AdditiveBlending);
+    this.debris=metalFragments();
+    this.batches=[this.surfaceLight,this.smoke,this.flames,this.embers,this.debris];
+    this.coldMetal=new THREE.Color('#64727b');
+    this.hotMetal=new THREE.Color('#ffb77b');
+    this.fragmentColor=new THREE.Color();
+    scene.add(...this.batches);
+
+    new THREE.TextureLoader().load(explosionAtlasUrl,texture=>{
+      texture.colorSpace=THREE.SRGBColorSpace;
+      atlas.value=texture;
+      this.ready=true;
+      invalidate();
+    });
+  }
+
+  particle(batch,x,y,z,rotation,w,h,alpha,heat,age=0,phase=0) {
+    if(alpha<=0) return;
+    const pose=this.pose;
+    pose.position.set(x,y,z);
+    pose.rotation.set(0,rotation,0);
+    pose.scale.set(w,1,h);
+    pose.updateMatrix();
+    const index=batch.count++;
+    batch.setMatrixAt(index,pose.matrix);
+    batch.geometry.getAttribute('intensity').setXYZW(index,alpha,heat,age,phase);
+  }
+
+  drawFire(x,z,size,time,seed,reduced) {
+    const flameLife=.31+size*.062;
+    const flash=Math.max(0,1-time/.19);
+    const spill=size*(1.5+time*3.2);
+    this.particle(this.surfaceLight,x,.015,z,0,spill,spill*.87,flash**2*.48,1);
+    if(!this.ready) {
+      this.particle(this.embers,x,1.7,z,0,size*1.35,size*1.38,flash*.94,1);
+      return;
+    }
+    for(let i=0;i<(reduced?3:5);i++) {
+      const s=seed+i*17.73,age=time-i*.027;
+      if(age<0 || age>=flameLife) continue;
+      const t=age/flameLife,phase=1-(1-t)**2;
+      const start=.18+random(s+2)*.23;
+      const speed=2.1+random(s+3)*1.45;
+      const spread=i===0?.09:start+(reduced?.1:drift(age,5)*speed);
+      const direction=(i===0?0:i*2.4)+random(s+4)*.95;
+      const scale=size*(i===0?1:.62+random(s+5)*.28)*(.81+phase*.83);
+      const fade=(1-t)**1.33;
+      this.particle(this.flames,x+Math.cos(direction)*spread*size,1.75+i*.035,
+        z+Math.sin(direction)*spread*size,random(s)*TAU+age*.9,scale,scale*.92,fade*.94,1-phase*.46,
+        reduced?0:t,random(s+8)*TAU);
+    }
+  }
+
+  drawSmoke(x,z,size,time,seed,reduced) {
+    if(!this.ready) return;
+    for(let i=0;i<(reduced?4:8);i++) {
+      const s=seed+i*13.29,age=time-.055-i*.053;
+      if(age<=0) continue;
+      const lifetime=.79+random(s+2)*.37+size*.13;
+      if(age>=lifetime) continue;
+      const t=age/lifetime,angle=random(s)*TAU;
+      const rise=drift(age,3.2),wind=reduced?.23:1;
+      const outward=(.48+random(s+1)*1.94)*rise*size;
+      const radius=size*(.56+random(s+3)*.51)*(.63+Math.sqrt(t)*1.37);
+      const opacity=Math.min(1,age/.15)*(1-t)**1.38;
+      const px=x+Math.cos(angle)*outward*wind+age*.89*wind;
+      const pz=z+Math.sin(angle)*outward*wind+age*.53*wind;
+      this.particle(this.smoke,px,1.4+age*.35,pz,angle+age*.63*wind,
+        radius,radius*(.86+random(s+4)*.3),opacity*.72,Math.max(0,1-age/.42),
+        reduced?0:t,random(s+8)*TAU);
+    }
+  }
+
+  drawDebris(x,z,size,time,seed) {
+    const pose=this.pose;
+    for(let i=0;i<9;i++) {
+      const s=seed+i*9.79,angle=random(s)*TAU;
+      const throwSpeed=(2.3+random(s+2)*4.2)*Math.sqrt(size);
+      const y=1.05+(1.8+random(s+3)*2.4)*time-4.2*time*time;
+      if(y<.05) continue;
+      const spread=.08+drift(time,1.9)*throwSpeed;
+      const w=size*(.10+random(s+4)*.17);
+      const zReach=size*(.08+random(s+5)*.26);
+      pose.position.set(x+Math.cos(angle)*spread,y,z+Math.sin(angle)*spread);
+      pose.rotation.set(s+time*(7+random(s+6)*10),angle+time*4.6,s*.41+time*(4+random(s+7)*9));
+      pose.scale.set(w,w,zReach);
+      pose.updateMatrix();
+      const index=this.debris.count++;
+      this.debris.setMatrixAt(index,pose.matrix);
+      this.fragmentColor.copy(this.coldMetal).lerp(this.hotMetal,Math.max(0,1-time/.26)*.65);
+      this.debris.setColorAt(index,this.fragmentColor);
+    }
+  }
+
+  drawEmbers(x,z,size,time,seed,reduced) {
+    const count=reduced?6:13;
+    for(let i=0;i<count;i++) {
+      const s=seed+i*7.67;
+      const burn=.29+random(s+1)*.52;
+      if(time>=burn) continue;
+      const fade=1-time/burn,angle=random(s)*TAU;
+      const speed=(2.3+random(s+2)*6.4)*Math.sqrt(size)*(reduced?.54:1);
+      const spread=.06+drift(time,2.6)*speed;
+      const stretch=size*(.18+random(s+3)*.23)*fade;
+      const glow=size*(.08+random(s+4)*.1);
+      this.particle(this.embers,x+Math.cos(angle)*spread,2.2,z+Math.sin(angle)*spread,
+        Math.PI*.5-angle,glow,glow+stretch,fade*.94,fade);
+    }
+  }
+
+  draw(effects,afterward,reduced) {
+    for(const batch of this.batches) batch.count=0;
+    let visible=0;
+    for(let i=effects.length-1;i>=0 && visible<MAX_BLASTS;i--) {
+      const event=effects[i];
+      if(event.kind!=='blast' || event.age<=afterward) continue;
+      visible++;
+      const time=clamp(event.life-event.age+afterward,0,event.life);
+      const {x,y,size}=event,z=-y;
+      const seed=x*2.173+z*3.711+(event.startedAt ?? 0)*5.431;
+      this.drawFire(x,z,size,time,seed,reduced);
+      this.drawSmoke(x,z,size,time,seed+3,reduced);
+      if(!reduced) this.drawDebris(x,z,size,time,seed+11);
+      this.drawEmbers(x,z,size,time,seed+21,reduced);
+    }
+
+    for(const batch of this.batches) if(batch.count) {
+      batch.instanceMatrix.needsUpdate=true;
+      const intensity=batch.geometry.getAttribute('intensity');
+      if(intensity) intensity.needsUpdate=true;
+      if(batch.instanceColor) batch.instanceColor.needsUpdate=true;
+    }
+  }
+}

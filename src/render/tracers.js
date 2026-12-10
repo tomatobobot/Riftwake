@@ -75,6 +75,7 @@ export function createTracerBatch({tint,core,beam}) {
     fragmentShader:tracerFragment
   });
   const mesh=new THREE.InstancedMesh(shape,material,MAX_PROJECTILES);
+  mesh.renderOrder=6;
   mesh.count=0;
   mesh.frustumCulled=false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

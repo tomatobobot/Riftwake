@@ -14,7 +14,7 @@ export function startGame(root) {
   const audio=new FlightAudio(profile.muted);
   const display=new GameDisplay(root,state,activate);
   const mobile=matchMedia('(max-width: 640px) and (pointer: coarse)');
-  let input,elapsed=0,budget=0;
+  let input,elapsed=0,budget=0,aftermath=0,aftermathDuration=0;
 
   function setScreen(screen,focus) {
     state.screen=screen;
@@ -37,6 +37,8 @@ export function startGame(root) {
     audio.unlock();
     state.session=new Mission(profile);
     state.report=null;
+    aftermath=0;
+    aftermathDuration=0;
     display.resetBattle();
     setScreen('playing','stage');
     display.syncBattle();
@@ -50,6 +52,9 @@ export function startGame(root) {
 
   function finish() {
     state.report=state.session.report();
+    aftermathDuration=state.session.effects.reduce(
+      (remaining,effect)=>effect.kind==='blast'?Math.max(remaining,effect.age):remaining,0
+    );
     recordRun(profile,state.report);
     writeProfile(profile);
     setScreen('results','retry');
@@ -134,14 +139,16 @@ export function startGame(root) {
     if(state.screen==='error') return;
     requestAnimationFrame(frame);
     const playing=state.screen==='playing';
+    const settling=state.screen==='results' && aftermath<aftermathDuration;
     const preview=state.screen==='ready' && !display.view.reduced;
-    const fps=playing?(mobile.matches?40:60):preview?(mobile.matches?16:24):0;
+    const fps=playing || settling?(mobile.matches?40:60):preview?(mobile.matches?16:24):0;
     const dt=fps?clock.tick(now,fps):null;
     if(dt!==null) {
       if(playing) advance(dt);
+      if(settling) aftermath=Math.min(aftermathDuration,aftermath+dt);
       elapsed+=dt;
     }
-    display.draw(elapsed,dt!==null);
+    display.draw(elapsed,dt!==null,aftermath);
   }
 
   try {

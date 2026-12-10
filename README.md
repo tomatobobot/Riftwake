@@ -30,7 +30,7 @@ npm run preview -- --port 8772
 
 - `src/main.js` 是浏览器入口。页面启动后由 `src/app/game.js` 调度出击、暂停、结算和存档，`input.js` 处理键盘与拖动，`display.js` 管理画布尺寸与重绘。
 - `src/game/` 可以在 Node 中独立运行。规则常量放在 `rules.js`，`mission.js` 维护战斗状态和固定步长更新顺序，玩家、敌机、救援与补给、首领和弹道分别维护各自的逻辑。
-- `src/render/` 根据战斗状态绘制 WebGL 场景。海面、战机美术、模型和粒子效果分别维护。贴图路径在 `src/assets.js`。
+- `src/render/` 根据战斗状态绘制 WebGL 场景。海面、战机美术、模型和粒子效果分别维护。战机爆炸由 `explosions.js` 分层绘制，火焰和烟团使用 `assets/explosion-atlas.webp`。
 - `src/ui/` 用 Canvas 绘制菜单和战斗 HUD。按钮的触摸区域、键盘焦点和读屏信息由同尺寸的透明控件提供。
 
 自动测试覆盖两种挂载的完整通关、敌弹伤害、敌我争箱、救援被截击、首领破绽和存档升级。

@@ -87,7 +87,7 @@ export function damagePlayer(mission,source) {
     p.hull--;
     p.lastDamage='hull';
     mission.flash(p.x,p.y,p.hull?'hit':'blast',p.hull?1:2.3);
-    mission.audio.push('hurt');
+    mission.audio.push(p.hull?'hurt':'blast');
     if(!p.hull) mission.status='defeat';
   }
   return true;

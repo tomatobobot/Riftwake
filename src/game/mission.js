@@ -5,7 +5,7 @@ import * as boss from './boss.js';
 import {updateObjectives} from './objectives.js';
 import {Projectiles, updateBullets} from './projectiles.js';
 
-const EFFECT_DURATION={blast:.54,emp:.62,impact:.19,graze:.22,overdrive:.4};
+const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4};
 
 export class Mission {
   bullets=new Projectiles();
@@ -28,8 +28,8 @@ export class Mission {
   setRadio(line,seconds=3.4) {this.radio=line;this.radioUntil=this.time+seconds;}
   flash(x,y,kind='hit',size=1,direction=0) {
     if(this.effects.length>=48) this.effects.shift();
-    const life=EFFECT_DURATION[kind] ?? .23;
-    this.effects.push({x,y,kind,size,direction,age:life,life});
+    const life=kind==='blast'?1.33+Math.min(size,2.4)*.23:(EFFECT_DURATION[kind] ?? .23);
+    this.effects.push({x,y,kind,size,direction,age:life,life,startedAt:this.time});
   }
   fire(x,y,angle,speed,owner,damage=1,style='focus') {
     this.bullets.add({

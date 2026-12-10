@@ -92,7 +92,6 @@ function light(c,x,y,r,colors) {
 const HOT=[[0,'#fffde6'],[.24,'#ffc779'],[.59,'#ff7b3a88'],[1,'#ec693200']];
 const COLD=[[0,'#f1feff'],[.24,'#a2f8ff'],[.58,'#44d9ff89'],[1,'#38b7ff00']];
 const LIME=[[0,'#f5ffe0'],[.24,'#d9ffab'],[.58,'#8adb678c'],[1,'#8adb6700']];
-const SMOKE=[[0,'#0a1117ac'],[.52,'#38241d75'],[1,'#211b1900']];
 const VOLLEY={focus:COLD,spread:LIME,overdrive:HOT};
 
 function ring(c,p,r,color,width) {
@@ -159,17 +158,6 @@ export function drawHitEffect(c,e,p,scale,reduced) {
   c.globalAlpha=fade;
 
   switch(e.kind) {
-    case 'blast': {
-      const radius=size*(.53+movement*1.42);
-      if(!reduced) {
-        light(c,p.x+progress*size*.35,p.y+progress*size*.64,radius*1.32,SMOKE);
-        ring(c,p,size*(.47+movement*1.85),'#ffc089b0',size>27?2:1.4);
-        sparks(c,p,progress,radius*1.32,12,e.x,Math.PI*2,'#ffd48c');
-      }
-      c.globalAlpha=fade**1.55;
-      light(c,p.x,p.y,radius,HOT);
-      break;
-    }
     case 'impact':
     case 'graze': {
       const isGraze=e.kind==='graze';

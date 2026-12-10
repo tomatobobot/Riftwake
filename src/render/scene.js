@@ -3,6 +3,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {FIELD} from '../game/rules.js';
 import {AircraftArt} from './aircraft-art.js';
 import {jetExhaust, SceneEffects} from './effects.js';
+import {ExplosionEffects} from './explosions.js';
 import {createModels} from './models.js';
 import {createOcean} from './ocean.js';
 
@@ -57,6 +58,7 @@ export class OceanScene {
     this.scene.add(this.player,this.boss,this.rescue,this.drone,this.supply);
 
     this.effects=new SceneEffects(this.scene);
+    this.explosions=new ExplosionEffects(this.scene,invalidate);
     this.worldW=W;
     this.reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   }
@@ -158,7 +160,7 @@ export class OceanScene {
     }
   }
 
-  draw(session,mode,elapsed) {
+  draw(session,mode,elapsed,aftermath=0) {
     const battle=mode!=='hangar' && mode!=='records' && mode!=='ready'?session:null;
     const time=battle?battle.time:elapsed*.32;
     this.ocean.draw(time,Boolean(battle),this.reduced);
@@ -169,6 +171,7 @@ export class OceanScene {
     this.drawObjectives(battle?.rescue,battle?.supply,time);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time);
     this.effects.commit();
+    this.explosions.draw(battle?.effects ?? [],mode==='results'?aftermath:0,this.reduced);
     this.renderer.render(this.scene,this.camera);
   }
 }

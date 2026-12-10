@@ -140,7 +140,9 @@ export class FlightHud {
     const center=this.world(player.x,player.y),reduced=this.view.reduced;
     drawShield(c,player,game.time,center,unit,reduced);
     drawVolley(c,player,game.time,center,unit,reduced);
-    for(const effect of game.effects) drawHitEffect(c,effect,this.world(effect.x,effect.y),unit,reduced);
+    for(const effect of game.effects) {
+      if(effect.kind!=='blast') drawHitEffect(c,effect,this.world(effect.x,effect.y),unit,reduced);
+    }
 
     const rescue=game.rescue,drop=game.supply;
     if(rescue?.state==='waiting') this.target(rescue,'rescue',MINT,rescue.hold/.48);

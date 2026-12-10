@@ -118,10 +118,10 @@ export class GameDisplay {
     this.uiDirty=false;
   }
 
-  draw(elapsed,ticked) {
+  draw(elapsed,ticked,aftermath) {
     const {session,screen}=this.state;
     if(ticked || this.sceneDirty) {
-      this.view.draw(session,screen,elapsed);
+      this.view.draw(session,screen,elapsed,aftermath);
       this.hud.draw(session,screen);
       this.sceneDirty=false;
     }

@@ -6,3 +6,4 @@ export const oceanTextureUrls=[
 ];
 export const waterMaskUrl=new URL('../assets/water-masks.png',import.meta.url).href;
 export const aircraftAtlasUrl=new URL('../assets/aircraft-atlas.webp',import.meta.url).href;
+export const explosionAtlasUrl=new URL('../assets/explosion-atlas.webp',import.meta.url).href;

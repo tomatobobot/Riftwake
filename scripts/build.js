@@ -22,7 +22,8 @@ try {
     .replace('./src/main.js',`./assets/${entry}`).replace('./style.css',`./${style}`).replace(/>\s+</g,'><').trim();
   await Promise.all([
     writeFile(join(temp,'index.html'),html),writeFile(join(temp,style),css),
-    ...['storm-coast.jpg','tidal-reef.jpg','jungle-river.jpg','storm-breakwater.jpg','water-masks.png','aircraft-atlas.webp'].map(
+    ...['storm-coast.jpg','tidal-reef.jpg','jungle-river.jpg','storm-breakwater.jpg','water-masks.png',
+      'aircraft-atlas.webp','explosion-atlas.webp'].map(
       asset=>copyFile(join(root,'assets',asset),join(temp,'assets',asset))
     ),
     copyFile(join(root,'node_modules','three','LICENSE'),join(temp,'assets','THREE-LICENSE.txt'))
