@@ -9,6 +9,7 @@ uniform float swell;
 uniform float storm;
 uniform float rain;
 uniform float snow;
+uniform float dust;
 varying vec2 vUV;
 ${waterMaskSampling}
 
@@ -37,16 +38,19 @@ void main() {
   vec2 unwrapped=vec2(x,phase*.89);
   vec2 dx=dFdx(unwrapped),dy=dFdy(unwrapped),uv=vec2(x,y);
 
-  // Interfering swells have their own clock and light normals, separate from the scrolling photograph.
   vec2 p=vec2(x,vUV.y);
+  float light=0.,highlights=0.;
+  vec2 displace=vec2(0.);
+  // Dry terrain bypasses the swelling and highlights used for the sea.
+  if(swell>0.) {
 #if LOW_POWER_WATER == 1
   float primary=dot(p,vec2(37.,-53.))+waveTime*3.6;
   float secondary=dot(p,vec2(-47.,-83.))+waveTime*4.8;
   float swellA=sin(primary),swellB=cos(secondary);
   float crest=smoothstep(.46,.94,swellA*.63+swellB*.37);
-  float light=swell*(.15*swellA+.084*swellB);
-  float highlights=swell*crest*.012;
-  vec2 displace=swell*vec2(swellB*.0042,(swellA+swellB)*-.0032);
+  light=swell*(.15*swellA+.084*swellB);
+  highlights=swell*crest*.012;
+  displace=swell*vec2(swellB*.0042,(swellA+swellB)*-.0032);
 #else
   float warp=1.35*sin(p.x*10.+p.y*6.+waveTime*.27);
   float primary=dot(p,vec2(37.,-53.))+waveTime*3.6+warp;
@@ -58,10 +62,11 @@ void main() {
   float diffuse=dot(normal,vec3(-.32,.41,.854));
   float crest=smoothstep(.47,.93,sin(primary)*.63+sin(secondary)*.37);
   float reflection=pow(max(dot(normal,vec3(-.16,.22,.962)),0.),14.);
-  float light=swell*((diffuse-.854)*.8+sin(primary)*.11+sin(secondary)*.064);
-  float highlights=swell*(reflection*.006+crest*.012*(.67+.33*sin(capillary)));
-  vec2 displace=swell*(slope*.0059+vec2(cos(secondary),sin(primary))*.0015);
+  light=swell*((diffuse-.854)*.8+sin(primary)*.11+sin(secondary)*.064);
+  highlights=swell*(reflection*.006+crest*.012*(.67+.33*sin(capillary)));
+  displace=swell*(slope*.0059+vec2(cos(secondary),sin(primary))*.0015);
 #endif
+  }
 
   vec3 sea=waterAt(coast,coastMask,uv,dx,dy,displace,light,highlights);
   if(change>0.) {
@@ -88,6 +93,14 @@ void main() {
     vec2 offset=vec2(.26+.39*seed,.23+.54*fract(seed*29.1));
     float flake=(1.-smoothstep(.035,.13,length(fract(grains)-offset)))*step(.78,seed);
     shaded+=vec3(.038,.061,.075)*snow*flake;
+  }
+  if(dust>0.) {
+    vec2 wind=vec2(vUV.x+waveTime*.055,vUV.y-waveTime*.019);
+    float ribbon=sin(wind.y*29.+wind.x*5.+2.4*sin(wind.x*6.5+wind.y*9.));
+    float coverage=.46+.54*sin(wind.x*18.+wind.y*12.);
+    float haze=smoothstep(.08,.93,ribbon)*(.30+.70*coverage);
+    float grain=.78+.22*sin(wind.x*73.+wind.y*112.);
+    shaded=mix(shaded,vec3(.62,.26,.105),dust*(.035+.27*haze*grain));
   }
   gl_FragColor=vec4(shaded,1.);
   #include <colorspace_fragment>

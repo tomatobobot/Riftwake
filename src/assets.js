@@ -6,7 +6,10 @@ export const oceanTextureUrls=[
   new URL('../assets/cargo-harbor.jpg',import.meta.url).href,
   new URL('../assets/ice-fjord.jpg',import.meta.url).href,
   new URL('../assets/canyon-channel.webp',import.meta.url).href,
-  new URL('../assets/basalt-channel.webp',import.meta.url).href
+  new URL('../assets/basalt-channel.webp',import.meta.url).href,
+  new URL('../assets/mars-canyon.webp',import.meta.url).href,
+  new URL('../assets/mars-craters.webp',import.meta.url).href,
+  new URL('../assets/mars-outpost.webp',import.meta.url).href
 ];
 export const mobileOceanTextureUrls=[
   new URL('../assets/tidal-reef-mobile.webp',import.meta.url).href,
@@ -16,7 +19,10 @@ export const mobileOceanTextureUrls=[
   new URL('../assets/cargo-harbor-mobile.webp',import.meta.url).href,
   new URL('../assets/ice-fjord-mobile.webp',import.meta.url).href,
   new URL('../assets/canyon-channel-mobile.webp',import.meta.url).href,
-  new URL('../assets/basalt-channel-mobile.webp',import.meta.url).href
+  new URL('../assets/basalt-channel-mobile.webp',import.meta.url).href,
+  new URL('../assets/mars-canyon-mobile.webp',import.meta.url).href,
+  new URL('../assets/mars-craters-mobile.webp',import.meta.url).href,
+  new URL('../assets/mars-outpost-mobile.webp',import.meta.url).href
 ];
 export const waterMaskUrl=new URL('../assets/expedition-water-masks.png',import.meta.url).href;
 export const bossAtlasNames={storm:'bossStorm',harbor:'bossHarbor',ice:'bossIce'};

@@ -4,7 +4,8 @@ import {material} from './models.js';
 const PALETTE={
   storm:{steel:'#53615f',armor:'#253235',metal:'#88948d',accent:'#c69549',dark:'#17262a'},
   harbor:{steel:'#8e4b3b',armor:'#453536',metal:'#9e9990',accent:'#e0a154',dark:'#262528'},
-  ice:{steel:'#879fb0',armor:'#354e68',metal:'#c8d9dd',accent:'#68bfd5',dark:'#192b46'}
+  ice:{steel:'#879fb0',armor:'#354e68',metal:'#c8d9dd',accent:'#68bfd5',dark:'#192b46'},
+  mars:{steel:'#a89982',armor:'#463c42',metal:'#c1b7a0',accent:'#e8ae69',dark:'#302b36'}
 };
 
 function patternedSteel(color,art,{tile,span,origin=[0,0],mirror=false}) {

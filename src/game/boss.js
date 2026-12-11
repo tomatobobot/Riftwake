@@ -13,7 +13,8 @@ export function enterBoss(mission) {
   const coreHp=final?Math.round(1140*(mission.operation?armor:1)):Math.round(510*armor);
   const cut=mission.marks.jammer;
   const offset=final?3.08:2.1;
-  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,apex:mission.operation?.apex,shutterOpen:0,parts:[
+  const mars=mission.route.surface==='mars';
+  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,mars,apex:mission.operation?.apex,shutterOpen:0,parts:[
     {id:'port',offset:-offset,x:-offset,y:15,radius:1.0,hp:cut?0:turretHp,maxHp:turretHp,dead:cut},
     {id:'starboard',offset,x:offset,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
     {id:'core',offset:0,x:0,y:15,radius:1.24,hp:coreHp,maxHp:coreHp,locked:true}
@@ -42,7 +43,7 @@ export function damagePart(mission,part,damage) {
   if(mission.boss.parts.slice(0,2).every(p=>p.dead)) {
     boss.phase=2;boss.timer=1.1;boss.pattern=0;
     const reinforces=!boss.cut && (mission.stage>=2 || mission.route.dock);
-    if(reinforces) mission.spawnWave('guard',mission.player.x<0?1:-1);
+    if(reinforces) mission.spawnWave(boss.mars?'marsConvoy':'guard',mission.player.x<0?1:-1);
     if(boss.final) {
       startFinalCore(mission,2);
     } else {
@@ -91,7 +92,14 @@ export function updateBoss(mission,dt) {
   if(b.timer>0 || b.y>10.4) return;
   b.pattern++;
   const ice=mission.routeId==='ice',harbor=mission.routeId==='harbor';
-  if(b.phase===1) {
+  if(b.phase===1 && b.mars) {
+    for(const part of b.parts.slice(0,2)) {
+      if(part.dead) continue;
+      const shift=Math.sign(part.offset)*(b.pattern%2===0?1.55:-1.55);
+      mission.fan(part,{x:clamp(p.x+shift,-W,W),y:p.y},.13,4,10.5,'enemy','ionEnemy');
+    }
+    b.timer=2.1;
+  } else if(b.phase===1) {
     const count=harbor?7:ice?3:5,speed=ice?12:8.5;
     for(const part of b.parts.slice(0,2)) if(!part.dead) mission.fan(part,p,ice?.13:.17,count,speed);
     b.timer=ice?1.61:2.05;

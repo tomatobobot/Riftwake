@@ -41,7 +41,7 @@ function cannons(mission) {
     if(b.age<fireAt && !part.dead) return;
     if(!part.dead) {
       part.firedAt=b.age;
-      mission.fan(part,aim,.145,b.apex?9:7,b.apex?12:10.9,'enemy','strike');
+      mission.fan(part,aim,b.mars?.19:.145,b.apex?9:7,b.apex?12:10.9,'enemy',b.mars?'ionEnemy':'strike');
       mission.audio.push('bossCannon');
     }
     b.volley=null;

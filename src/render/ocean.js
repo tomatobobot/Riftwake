@@ -3,7 +3,7 @@ import {mobileOceanTextureUrls, oceanTextureUrls, waterMaskUrl} from '../assets.
 import {ROUTES} from '../game/routes.js';
 import {waterFragment} from './water-shader.js';
 
-const SEA=[
+const SURFACES=[
   {swell:1.04,storm:0,snow:0},
   {swell:.78,storm:0,snow:0},
   {swell:1.02,storm:0,snow:0},
@@ -11,12 +11,19 @@ const SEA=[
   {swell:.66,storm:.12,snow:0},
   {swell:.85,storm:.15,snow:1},
   {swell:.81,storm:.06,snow:0},
-  {swell:1.24,storm:.38,snow:0}
+  {swell:1.24,storm:.38,snow:0},
+  {swell:0,storm:0,snow:0,dry:true,dust:.58},
+  {swell:0,storm:0,snow:0,dry:true,dust:.88},
+  {swell:0,storm:0,snow:0,dry:true,dust:.38}
 ];
 
 const planeVertex=`varying vec2 vUV; void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 
 function setMaskTile(uniform,index) {
+  if(SURFACES[index].dry) {
+    uniform.value.set(-1,0);
+    return;
+  }
   uniform.value.set(index%2*.5,(3-Math.floor(index/2))/4);
 }
 
@@ -30,7 +37,7 @@ export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
   };
   const uniforms={
     ...surfaceUniforms,coast:{value:null},nextCoast:{value:null},
-    waveTime:{value:0},menu:{value:1},swell:{value:1},storm:{value:0},rain:{value:0},snow:{value:0}
+    waveTime:{value:0},menu:{value:1},swell:{value:1},storm:{value:0},rain:{value:0},snow:{value:0},dust:{value:0}
   };
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
     uniforms,vertexShader:planeVertex,fragmentShader:waterFragment,defines:{LOW_POWER_WATER:lowPower?1:0}
@@ -90,7 +97,7 @@ export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
       if(!mesh.visible) return;
       visibleArt=to;
       const blend=from===to?0:THREE.MathUtils.smoothstep(time,target.at,target.at+5);
-      const settingsFrom=SEA[from],settingsTo=SEA[to];
+      const settingsFrom=SURFACES[from],settingsTo=SURFACES[to];
       const rain=THREE.MathUtils.lerp(settingsFrom.storm,settingsTo.storm,blend);
 
       uniforms.coast.value=getTexture(from);
@@ -105,6 +112,7 @@ export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
       uniforms.storm.value=rain;
       uniforms.rain.value=reduced?0:rain;
       uniforms.snow.value=reduced?0:THREE.MathUtils.lerp(settingsFrom.snow,settingsTo.snow,blend);
+      uniforms.dust.value=(reduced?.53:1)*THREE.MathUtils.lerp(settingsFrom.dust ?? 0,settingsTo.dust ?? 0,blend);
     }
   };
 }

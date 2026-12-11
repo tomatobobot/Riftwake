@@ -47,5 +47,14 @@ export const ROUTES={
     waves:[[1.2,'zipper',1],[6,'guard',1],[11,'mirrors',-1],[16,'weavers',1],[22,'needles',-1],
       [28,'bastions',1],[34,'flank',-1],[40,'siege',1],[46,'guard',-1],[52,'dive',1],[58,'bastions',-1]],
     bossTime:62,terrain:[{at:0,art:7},{at:26,art:3},{at:42,art:7}]
+  },
+  mars:{
+    name:'穿越火星',surface:'mars',bossName:'赤砂守卫',fortressName:'赤砂堡垒',bossTime:72,skillStart:2,
+    rescueAt:21,rescueX:-4.3,supplyAt:45,supplyX:4.15,
+    airframes:['corona','prism','monolith'],
+    waves:[[1.2,'spectra',1],[6,'dustRaid',-1],[11,'relays',1],[17,'gates',1],[22,'escort',-1],
+      [28,'marsConvoy',1],[34,'pincer',-1],[39,'dustRaid',1],[45,'relays',-1],[51,'gates',1],
+      [57,'spectra',-1],[63,'marsConvoy',-1],[68,'dustRaid',1]],
+    terrain:[{at:0,art:8},{at:22,art:9},{at:46,art:10}]
   }
 };

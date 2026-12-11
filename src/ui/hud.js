@@ -236,7 +236,7 @@ export class FlightHud {
 
     this.playerStatus(game);
     this.weaponStatus(game);
-    if(boss) this.bossStatus(boss,game.route.bossName);
+    if(boss) this.bossStatus(boss,game.route.bossName,game.route.fortressName);
     if(game.radioUntil>game.time) {
       const width=game.radio.length*13+22,y=boss?111:80;
       this.plate((w-width)/2,y-12,width,24);
@@ -244,11 +244,11 @@ export class FlightHud {
     }
   }
 
-  bossStatus(boss,name) {
+  bossStatus(boss,name,fortressName) {
     const width=Math.min(this.w*.48,204),left=(this.w-width)/2;
     this.plate(left,70,width,26);
     const core=boss.parts[2],exposed=boss.final && boss.phase>1 && !core.locked;
-    const fortress=boss.apex?'终极堡垒':'深海堡垒';
+    const fortress=boss.apex?'终极堡垒':fortressName ?? '深海堡垒';
     const label=boss.final?(exposed?`${fortress} · 核心开放`:boss.phase===1?fortress:`${fortress} · 装甲闭合`):name;
     this.text(label,this.w/2,80,{color:exposed?SHIELD:AMBER,size:10,align:'center'});
     const padding=8;

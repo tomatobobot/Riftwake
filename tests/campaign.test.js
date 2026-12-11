@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Campaign} from '../src/game/campaign.js';
+import {Mission} from '../src/game/mission.js';
 import {earnExperience} from '../src/game/flight-level.js';
 import {upgradeAirframe} from '../src/game/player.js';
 import {blankProfile, loadProfile, recordRun, writeProfile} from '../src/game/progress.js';
@@ -78,6 +79,31 @@ test('the mission continues through the reinforcement waves before spawning the 
   assert.equal(session.boss,null);
   session.step(dt);
   assert.ok(session.boss);
+});
+
+test('seeded Mars visits traverse every surface sector and introduce the Mars guard',()=>{
+  const profile=blankProfile(),campaign=new Campaign(profile,()=>.42);
+  const visits=campaign.stages.filter(entry=>entry.routeId==='mars');
+  assert.equal(visits.length,5);
+  assert.ok([4,5].includes(visits[0].stage));
+  for(const {route} of visits) {
+    assert.deepEqual(route.terrain.map(({art})=>art),[8,9,10]);
+    assert.ok(route.terrain[2].at<route.bossTime);
+    assert.ok(route.waves.some(([,kind])=>kind==='marsConvoy'));
+    assert.ok(route.waves.some(([,kind])=>kind==='dustRaid'));
+  }
+  const operation=visits[0];
+  const mission=new Mission(profile,{operation,stage:operation.stage,stageCount:100});
+  mission.time=mission.route.rescueAt;
+  mission.updateObjectives(0);
+  assert.equal(mission.rescue.state,'waiting');
+  assert.match(mission.radio,/火星求救舱/);
+  mission.enterBoss();
+  mission.updateBoss(3);
+  assert.ok(mission.boss.mars && !mission.boss.final);
+  assert.equal(mission.bullets.active.filter(shot=>shot.style==='ionEnemy').length,8);
+  for(const turret of mission.boss.parts.slice(0,2)) mission.damagePart(turret,turret.hp);
+  assert.ok(mission.enemies.some(enemy=>enemy.type==='gate'));
 });
 
 test('the next stage carries earned upgrades and objective rewards, and retries restore its entry state',()=>{

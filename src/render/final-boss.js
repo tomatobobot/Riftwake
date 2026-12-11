@@ -20,24 +20,28 @@ function torus(radius,thickness,mat,y) {
   return mesh;
 }
 
-function makeWake() {
+function makeWake(dry) {
   const geometry=new THREE.PlaneGeometry(12.4,10);
   geometry.rotateX(-Math.PI/2);
   const shader=new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,toneMapped:false,uniforms:{clock:{value:0}},
+    transparent:true,depthWrite:false,toneMapped:false,
+    uniforms:{clock:{value:0},dry:{value:dry},tint:{value:dry?new THREE.Color('#cb794c'):new THREE.Color(.26,.49,.55)}},
     vertexShader:`varying vec2 vUV; void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`
       varying vec2 vUV;
       uniform float clock;
+      uniform bool dry;
+      uniform vec3 tint;
       void main(){
         float aft=1.-vUV.y;
         float crosswise=abs(vUV.x-.5)*2.;
         float wash=crosswise-(.46+aft*.26+.035*sin(aft*28.-clock*4.));
-        float bank=exp(-wash*wash*115.);
+        float bank=exp(-wash*wash*(dry?28.:115.));
         float foam=.48+.52*sin(aft*72.-clock*6.+crosswise*7.);
         float turbulence=.58+.42*sin(crosswise*47.+aft*31.-clock*7.4);
         float edge=smoothstep(.08,.36,aft)*(1.-smoothstep(.64,.99,aft))*(1.-smoothstep(.83,1.,crosswise));
-        gl_FragColor=vec4(.26,.49,.55,bank*edge*(.15+.47*foam*turbulence));
+        float opacity=dry?.19+.19*foam*turbulence:.15+.47*foam*turbulence;
+        gl_FragColor=vec4(tint,bank*edge*opacity);
         #include <colorspace_fragment>
       }`
   });
@@ -52,7 +56,9 @@ const FINAL_OUTLINES={
   harbor:[[-1.12,-3.1],[1.12,-3.1],[1.92,-2.46],[2.14,-1.45],[2.17,1.91],[1.72,2.67],[.84,3.04],
     [-.84,3.04],[-1.72,2.67],[-2.17,1.91],[-2.14,-1.45],[-1.92,-2.46]],
   ice:[[0,-3.57],[.79,-2.95],[1.32,-1.99],[2.02,-.67],[2.06,1.03],[1.36,2.65],[.64,2.98],
-    [-.64,2.98],[-1.36,2.65],[-2.06,1.03],[-2.02,-.67],[-1.32,-1.99],[-.79,-2.95]]
+    [-.64,2.98],[-1.36,2.65],[-2.06,1.03],[-2.02,-.67],[-1.32,-1.99],[-.79,-2.95]],
+  mars:[[-.76,-3.25],[.76,-3.25],[1.75,-2.56],[1.62,-1.32],[2.24,-.54],[2.22,1.8],[1.44,2.82],
+    [.6,3.11],[-.6,3.11],[-1.44,2.82],[-2.22,1.8],[-2.24,-.54],[-1.62,-1.32],[-1.75,-2.56]]
 };
 
 function makeHull({route,deck:steel,flank,armor,metal,accent:copper,dark}) {
@@ -145,7 +151,7 @@ function makeSweepEmitter({armor,metal,accent,dark}) {
 }
 
 export function createFinalBossVisual(appearance) {
-  const root=new THREE.Group(),body=new THREE.Group(),wake=makeWake();
+  const root=new THREE.Group(),body=new THREE.Group(),wake=makeWake(appearance.route==='mars');
   const {armor,hood,metal,accent,dark,shutter}=appearance;
   const guns=[makeGun(armor,hood,accent,dark),makeGun(armor,hood,accent,dark)];
   const reactor=makeReactor(shutter,armor,metal,accent);

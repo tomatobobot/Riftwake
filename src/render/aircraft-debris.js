@@ -202,7 +202,7 @@ export class AircraftDebris {
 
   drawFloating(mission,time,reduced) {
     const {surface,pose,patina}=this;
-    if(!mission || !surface.maskReady.value) return;
+    if(!mission || mission.route.surface==='mars' || !surface.maskReady.value) return;
     const {aircraftWrecks,routeId}=mission;
     const current=surface.surfaceSize.value.y*(reduced?.013:.039);
     for(let i=aircraftWrecks.length-1;i>=0 && this.ripples.mesh.count<this.floatLimit;i--) {

@@ -126,6 +126,16 @@ export function spawnWave(mission,kind,side) {
     mission.spawn('gate',side*3.1,13.1);
     mission.spawn('trident',-side*4.1,13.7);
     mission.spawn('needle',side*5.4,14.3);
+  } else if(kind==='dustRaid') {
+    mission.spawn('trident',side*4.9,12.5);
+    mission.spawn('trident',-side*4.25,14.6);
+    mission.spawn('fracture',side*1.1,13.2,-side);
+    mission.spawn('fracture',-side*1.7,15.6,side);
+  } else if(kind==='marsConvoy') {
+    mission.spawn('gate',side*2.8,13.8,side);
+    mission.spawn('relay',-side*3.7,14.6);
+    mission.spawn('fracture',side*4.2,12.7,-side);
+    mission.spawn('skimmer',-side*1.8,12.7,side);
   } else {
     mission.spawn('gunship',side*3.5,13);
     [0,1,2].forEach(i=>mission.spawn('skimmer',side*(2.4-i*3.4),13.6+i*.73,-side));

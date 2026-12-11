@@ -70,7 +70,13 @@ function stageRoute(route,chapter,index,step,openingTime,random,reinforcementRan
     wavesLast=kind;
   }
   const rescueX=(route.dock?1:sign)*Math.abs(route.rescueX);
-  const terrain=route.terrain.filter((_,i)=>i!==1 || step%4!==1)
+  if(route.surface==='mars') {
+    for(let i=1;i<waves.length;i+=3) {
+      const [at,,side]=waves[i];
+      waves[i]=[at,i%2===0?'marsConvoy':'dustRaid',side];
+    }
+  }
+  const terrain=route.terrain.filter((_,i)=>route.surface==='mars' || i!==1 || step%4!==1)
     .map(({at,art},i)=>({at:i===0?0:Number((at/route.bossTime*bossTime).toFixed(2)),art}));
   return {...route,bossTime,waves,terrain,rescueX,supplyX:-Math.sign(rescueX)*Math.abs(route.supplyX),
     rescueAt:Math.round(bossTime*(step%3===1?.29:.34)),supplyAt:Math.round(bossTime*(step%3===2?.53:.63))};
@@ -79,13 +85,15 @@ function stageRoute(route,chapter,index,step,openingTime,random,reinforcementRan
 export function buildExpedition(seed) {
   const random=generator(seed),stages=[];
   const reinforcementRandom=generator(seed^0x81A3F72D);
+  const marsRandom=generator(seed^0x38DA2261);
+  const marsStages=new Set([pick([4,5],marsRandom),20,pick([34,36,38],marsRandom),60,pick([84,86,88],marsRandom)]);
   let last;
   for(const [chapterIndex,chapter] of CHAPTERS.entries()) {
     const bag=[];
     for(let step=0;step<10;step++) {
       const stage=stages.length+1;
-      const routeId=routeFor(chapter,bag,last,random);
-      last=routeId;
+      last=routeFor(chapter,bag,last,random);
+      const routeId=marsStages.has(stage)?'mars':last;
       const fortress=stage%10===0,apex=stage===EXPEDITION_LENGTH;
       const openingTime=(fortress?37:26)+chapterIndex*1.15+(step%4)*1.8+Math.floor(random()*4);
       const route=stageRoute(ROUTES[routeId],chapter,chapterIndex,step,openingTime,random,reinforcementRandom);

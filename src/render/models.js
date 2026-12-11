@@ -171,7 +171,9 @@ const BOSS_OUTLINES={
     [3.4,1.12],[1.44,1.12],[1.15,1.44],[-1.15,1.44],[-1.44,1.12],[-3.4,1.12],[-3.77,.66],
     [-3.77,-.79],[-3.58,-1.05],[-1.48,-1.05]],
   ice:[[0,-1.89],[1.11,-1.04],[2.75,-1.1],[3.56,-.61],[3.5,.39],[2.88,1.15],[1.12,1.22],
-    [.6,1.52],[-.6,1.52],[-1.12,1.22],[-2.88,1.15],[-3.5,.39],[-3.56,-.61],[-2.75,-1.1],[-1.11,-1.04]]
+    [.6,1.52],[-.6,1.52],[-1.12,1.22],[-2.88,1.15],[-3.5,.39],[-3.56,-.61],[-2.75,-1.1],[-1.11,-1.04]],
+  mars:[[-.66,-1.97],[.66,-1.97],[1.61,-.98],[3.43,-1.29],[3.92,-.46],[3.72,.86],
+    [2.28,1.46],[.91,1.12],[0,1.64],[-.91,1.12],[-2.28,1.46],[-3.72,.86],[-3.92,-.46],[-3.43,-1.29],[-1.61,-.98]]
 };
 
 function bossPlatform({route,deck:hull,flank,hood,shutter,armor,dark:deck,accent}) {
@@ -187,6 +189,10 @@ function bossPlatform({route,deck:hull,flank,hood,shutter,armor,dark:deck,accent
     structure.add(sideDeck);
     structure.add(box(2.04,.057,.2,deck,side*2.08,.32,-.63),box(.27,.08,1,deck,side*3.13,.31,-.05));
     for(let i=0;i<6;i++) structure.add(box(.068,.028,.12,accent,side*(1.35+i*.29),.364,-.64));
+    if(route==='mars') {
+      structure.add(box(.33,.32,1.63,armor,side*3.48,.28,-.01));
+      for(const z of [-.53,0,.53]) structure.add(box(.31,.051,.15,accent,side*3.48,.46,z));
+    }
   }
   root.add(batch(structure));
   const parts=[];
@@ -206,7 +212,7 @@ function bossPlatform({route,deck:hull,flank,hood,shutter,armor,dark:deck,accent
   const core=new THREE.Group();
   const ring=new THREE.Mesh(new THREE.CylinderGeometry(.66,.78,.34,24),shutter);
   ring.position.y=.52;
-  const cell=new THREE.Mesh(new THREE.CylinderGeometry(.43,.5,.15,24),lit('#f5bc70'));
+  const cell=new THREE.Mesh(new THREE.CylinderGeometry(.43,.5,.15,24),lit(route==='mars'?'#95f5ee':'#f5bc70'));
   cell.position.y=.725;
   const guard=new THREE.Mesh(new THREE.TorusGeometry(.51,.07,8,28),deck);
   guard.rotation.x=-Math.PI/2;
@@ -245,6 +251,16 @@ function raft() {
   return batch(group);
 }
 
+function rescueCapsule() {
+  const capsule=new THREE.Group(),ceramic=material('#d2ae85'),brace=material('#3e4146'),lamp=lit('#a9e9e3');
+  capsule.add(plate([[0,-.72],[.38,-.44],[.48,.29],[.25,.61],[-.25,.61],[-.48,.29],[-.38,-.44]],.32,.07,ceramic));
+  capsule.add(oval(brace,0,.37,-.12,.28,.11,.35),box(.28,.075,.36,lamp,0,.467,-.14));
+  for(const side of [-1,1]) {
+    capsule.add(box(.15,.17,.66,brace,side*.53,.14,.11),box(.21,.12,.21,ceramic,side*.55,.14,.49));
+  }
+  return batch(capsule);
+}
+
 function jammerTower() {
   const root=new THREE.Group(),base=new THREE.Group(),head=new THREE.Group();
   const steel=material('#4d5b60'),brass=material('#b48a66'),lamp=lit('#88c8db');
@@ -260,7 +276,7 @@ function jammerTower() {
 }
 
 export function createModels() {
-  return {aircraft,turret,bossPlatform,container,raft,jammerTower};
+  return {aircraft,turret,bossPlatform,container,raft,rescueCapsule,jammerTower};
 }
 
 export {batch,box,lit,material,plate,stripe,tube};

@@ -42,10 +42,10 @@ export function damageJammer(mission,jammer,damage) {
 
 export function updateObjectives(mission,dt) {
   const p=mission.player;
-  const {rescueAt,rescueX,supplyAt,supplyX,dock}=mission.route;
+  const {rescueAt,rescueX,supplyAt,supplyX,dock,surface}=mission.route;
   if(mission.time>=rescueAt && !mission.rescue) {
     mission.rescue={x:rescueX,y:dock?8.35:10.5,hold:0,hp:3,state:'waiting',age:0,escort:0};
-    if(!dock) mission.setRadio('靠近信标救援',4);
+    if(!dock) mission.setRadio(surface==='mars'?'靠近火星求救舱':'靠近信标救援',4);
   }
   if(dock) updateJammer(mission,dock,dt);
   const rescue=mission.rescue;
@@ -68,7 +68,7 @@ export function updateObjectives(mission,dt) {
   if(mission.time>=supplyAt && !mission.supply) {
     const thief=mission.spawn('thief',-Math.sign(supplyX)*5.6,13.5);
     mission.supply={x:supplyX,y:10.1,thief,state:'falling',age:0,claim:0};
-    mission.setRadio('靠近补给箱回收',4);
+    mission.setRadio(surface==='mars'?'回收火星空投':'靠近补给箱回收',4);
   }
   const drop=mission.supply;
   if(drop?.state!=='falling') return;

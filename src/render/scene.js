@@ -238,13 +238,20 @@ export class OceanScene {
     this.effects.addShadow(model,8.6,3.6);
   }
 
-  drawObjectives(rescue,drop,jammer,time) {
-    this.rescue.visible=rescue?.state==='waiting';
+  drawObjectives(rescue,drop,jammer,time,mars) {
+    const waiting=rescue?.state==='waiting';
+    if(mars && waiting && !this.rescueCapsule) {
+      this.rescueCapsule=this.models.rescueCapsule();
+      this.scene.add(this.rescueCapsule);
+    }
+    this.rescue.visible=waiting && !mars;
+    if(this.rescueCapsule) this.rescueCapsule.visible=waiting && mars;
     this.drone.visible=rescue?.state==='flight';
     this.supply.visible=drop?.state==='falling';
-    if(this.rescue.visible) {
-      this.rescue.position.set(rescue.x,.18,-rescue.y);
-      this.rescue.rotation.y=time*.28;
+    if(waiting) {
+      const beacon=mars?this.rescueCapsule:this.rescue;
+      beacon.position.set(rescue.x,mars?.05:.18,-rescue.y);
+      beacon.rotation.y=mars?.32:time*.28;
     }
     if(this.drone.visible) {
       this.drone.position.set(rescue.x,.78,-rescue.y);
@@ -298,7 +305,7 @@ export class OceanScene {
     }
     if(battle && (battle.boss || battle.time>=battle.route.bossTime-8)) {
       const atlasName=bossAtlasNames[battle.route.bossFamily ?? battle.routeId];
-      if(!this.atlases.get(atlasName)) this.atlases.request(atlasName);
+      if(atlasName && !this.atlases.get(atlasName)) this.atlases.request(atlasName);
     }
     const time=battle?battle.time:elapsed*.32;
     this.ocean.draw(time,Boolean(battle),this.reduced,battle?.route.terrain);
@@ -308,7 +315,7 @@ export class OceanScene {
     this.drawEnemies(battle?.enemies ?? [],time,battle?.routeId);
     this.drawBoss(battle?.boss,battle?.route.bossFamily ?? battle?.routeId,aftermath);
     this.sweep.draw(mode==='results'?null:battle?.boss,this.worldW,this.worldH,this.reduced);
-    this.drawObjectives(battle?.rescue,battle?.supply,battle?.jammer,time);
+    this.drawObjectives(battle?.rescue,battle?.supply,battle?.jammer,time,battle?.route.surface==='mars');
     this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced,battle?.routeId);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH,this.atlases.get('ordnance'));
     this.effects.commit();
