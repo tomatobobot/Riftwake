@@ -9,7 +9,9 @@ export const oceanTextureUrls=[
   new URL('../assets/basalt-channel.webp',import.meta.url).href,
   new URL('../assets/mars-canyon.webp',import.meta.url).href,
   new URL('../assets/mars-craters.webp',import.meta.url).href,
-  new URL('../assets/mars-outpost.webp',import.meta.url).href
+  new URL('../assets/mars-outpost.webp',import.meta.url).href,
+  new URL('../assets/glacier-lab.webp',import.meta.url).href,
+  new URL('../assets/orbital-shipyard.webp',import.meta.url).href
 ];
 export const mobileOceanTextureUrls=[
   new URL('../assets/tidal-reef-mobile.webp',import.meta.url).href,
@@ -22,7 +24,9 @@ export const mobileOceanTextureUrls=[
   new URL('../assets/basalt-channel-mobile.webp',import.meta.url).href,
   new URL('../assets/mars-canyon-mobile.webp',import.meta.url).href,
   new URL('../assets/mars-craters-mobile.webp',import.meta.url).href,
-  new URL('../assets/mars-outpost-mobile.webp',import.meta.url).href
+  new URL('../assets/mars-outpost-mobile.webp',import.meta.url).href,
+  new URL('../assets/glacier-lab-mobile.webp',import.meta.url).href,
+  new URL('../assets/orbital-shipyard-mobile.webp',import.meta.url).href
 ];
 export const waterMaskUrl=new URL('../assets/expedition-water-masks.png',import.meta.url).href;
 export const bossAtlasNames={storm:'bossStorm',harbor:'bossHarbor',ice:'bossIce'};
@@ -41,6 +45,8 @@ export const atlasUrls={
   expeditionEquipment:new URL('../assets/expedition-equipment.webp',import.meta.url).href,
   prototypeAllied:new URL('../assets/prototype-allied.webp',import.meta.url).href,
   prototypeHostile:new URL('../assets/prototype-hostile.webp',import.meta.url).href,
+  frontierAircraft:new URL('../assets/frontier-aircraft.webp',import.meta.url).href,
+  frontierSupplies:new URL('../assets/frontier-supplies.webp',import.meta.url).href,
   bossStorm:new URL('../assets/boss-storm-armor.webp',import.meta.url).href,
   bossHarbor:new URL('../assets/boss-harbor-armor.webp',import.meta.url).href,
   bossIce:new URL('../assets/boss-ice-armor.webp',import.meta.url).href
@@ -57,6 +63,8 @@ export const mobileAtlasUrls={
   expeditionEquipment:new URL('../assets/expedition-equipment-mobile.webp',import.meta.url).href,
   prototypeAllied:new URL('../assets/prototype-allied-mobile.webp',import.meta.url).href,
   prototypeHostile:new URL('../assets/prototype-hostile-mobile.webp',import.meta.url).href,
+  frontierAircraft:new URL('../assets/frontier-aircraft-mobile.webp',import.meta.url).href,
+  frontierSupplies:new URL('../assets/frontier-supplies-mobile.webp',import.meta.url).href,
   bossStorm:new URL('../assets/boss-storm-armor-mobile.webp',import.meta.url).href,
   bossHarbor:new URL('../assets/boss-harbor-armor-mobile.webp',import.meta.url).href,
   bossIce:new URL('../assets/boss-ice-armor-mobile.webp',import.meta.url).href
@@ -66,7 +74,8 @@ const expeditionPlane=(column,row)=>({atlas:'expeditionAircraft',left:16+336*col
 const prototypeTile=(atlas,column,row)=>({atlas,left:16+512*column,top:16+512*row,size:480});
 export const PROTOTYPE_ENEMY_IMAGES={
   trident:prototypeTile('prototypeHostile',0,0),fracture:prototypeTile('prototypeHostile',1,0),
-  gate:prototypeTile('prototypeHostile',0,1),relay:prototypeTile('prototypeHostile',1,1)
+  gate:prototypeTile('prototypeHostile',0,1),relay:prototypeTile('prototypeHostile',1,1),
+  spider:prototypeTile('frontierAircraft',0,1),magnetar:prototypeTile('frontierAircraft',1,1)
 };
 export const EXPEDITION_ENEMY_IMAGES={
   needle:expeditionPlane(0,1),mirror:expeditionPlane(1,1),bastion:expeditionPlane(2,1)
@@ -117,11 +126,13 @@ export const AIRCRAFT_IMAGES={
   frostManta:PATROL_IMAGES.frostManta,
   kite:expeditionPlane(0,0),shade:expeditionPlane(1,0),bulwark:expeditionPlane(2,0),
   corona:prototypeTile('prototypeAllied',0,0),prism:prototypeTile('prototypeAllied',1,0),
-  crescent:prototypeTile('prototypeAllied',0,1),monolith:prototypeTile('prototypeAllied',1,1)
+  crescent:prototypeTile('prototypeAllied',0,1),monolith:prototypeTile('prototypeAllied',1,1),
+  comet:prototypeTile('frontierAircraft',0,0),harpoon:prototypeTile('frontierAircraft',1,0)
 };
 const salvageTile=(column,row)=>({atlas:'salvage',left:32+column*336,top:32+row*336,size:288});
 const counterTile={atlas:'tactics',left:16,top:592,size:224};
 const expeditionSkill=(column,row)=>({atlas:'expeditionEquipment',left:8+256*column,top:8+256*row,size:240,atlasSize:512});
+const frontierSupply=(column,row)=>({atlas:'frontierSupplies',left:8+256*column,top:8+256*row,size:240,atlasSize:512});
 export const PICKUP_IMAGES={
   shield:salvageTile(0,0),
   rapid:salvageTile(1,0),
@@ -130,7 +141,9 @@ export const PICKUP_IMAGES={
   cannon:salvageTile(2,1),
   support:salvageTile(1,1),
   railGraze:salvageTile(1,1),
-  counterPulse:counterTile
+  counterPulse:counterTile,
+  capacitor:frontierSupply(0,0),shieldCell:frontierSupply(1,0),
+  splitCell:frontierSupply(0,1),decoy:frontierSupply(1,1)
 };
 export const SKILL_IMAGES={
   emp:salvageTile(0,2),

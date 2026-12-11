@@ -11,7 +11,7 @@ vec2 terrainCoordinates(vec2 screenUV) {
 
 float sampleLiquid(vec2 tile, vec2 uv) {
   if(!maskReady || tile.x<0.) return 0.;
-  return texture2D(waterMasks,tile+vec2(.003,.0015)+uv*vec2(.494,.247)).r;
+  return texture2D(waterMasks,tile+vec2(.003,.0012)+uv*vec2(.494,.1976)).r;
 }
 
 float tiledLiquid(vec2 tile, vec2 uv) {

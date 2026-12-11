@@ -14,13 +14,14 @@ export function enterBoss(mission) {
   const cut=mission.marks.jammer;
   const offset=final?3.08:2.1;
   const mars=mission.route.surface==='mars';
-  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,mars,
+  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,mars,orbit:mission.route.surface==='orbit',
     apex:mission.operation?.apex,finale:mission.operation?.finale,shutterOpen:0,parts:[
     {id:'port',offset:-offset,x:-offset,y:15,radius:1.0,hp:cut?0:turretHp,maxHp:turretHp,dead:cut},
     {id:'starboard',offset,x:offset,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
     {id:'core',offset:0,x:0,y:15,radius:1.24,hp:coreHp,maxHp:coreHp,locked:true}
   ]};
   if(mission.jammer) mission.jammer.dead=true;
+  if(mission.cache) mission.cache.dead=true;
   mission.structures=mission.boss.parts;
   mission.setRadio(cut?'左炮停机 · 攻击右炮舱':final?'破坏两侧炮台':'先击毁两侧炮舱',4);mission.audio.push('warning');
 }
@@ -59,7 +60,7 @@ export function damagePart(mission,part,damage) {
 }
 
 function startBeam(mission) {
-  const {boss,player,routeId}=mission;
+  const {boss,player}=mission,routeId=mission.route.bossPattern ?? mission.routeId;
   const ice=routeId==='ice',harbor=routeId==='harbor';
   const width=harbor?3.25:ice?1.86:2.45;
   const margin=harbor || ice?width/2:1.25;
@@ -95,7 +96,8 @@ export function updateBoss(mission,dt) {
   }
   if(b.timer>0 || b.y>10.4) return;
   b.pattern++;
-  const ice=mission.routeId==='ice',harbor=mission.routeId==='harbor';
+  const routeId=mission.route.bossPattern ?? mission.routeId;
+  const ice=routeId==='ice',harbor=routeId==='harbor';
   if(b.phase===1 && b.mars) {
     for(const part of b.parts.slice(0,2)) {
       if(part.dead) continue;

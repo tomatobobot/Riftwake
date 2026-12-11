@@ -21,11 +21,11 @@ function keepRail(g) {
   }
 }
 
-test('sixteen playable craft and eighteen enemy aircraft are available across the fleet',()=>{
+test('eighteen playable craft and twenty enemy aircraft are available across the fleet',()=>{
   const players=Object.keys(AIRCRAFT);
   const enemies=Object.keys(ENEMIES).filter(type=>type!=='turret');
-  assert.equal(players.length,16);
-  assert.equal(enemies.length,18);
+  assert.equal(players.length,18);
+  assert.equal(enemies.length,20);
   const g=create({});
   g.spawnWave('weavers',1);
   g.spawnWave('siege',-1);
@@ -179,4 +179,26 @@ test('weavers evade an aligned player and siege aircraft warn before three volle
   assert.equal(siege.phase,'breakaway');
   assert.equal(siege.bursts,3);
   assert.equal(g.bullets.active.filter(b=>b.style==='strike').length,9);
+});
+
+test('Comet fires pulses faster and Harpoon pierces a fourth target',()=>{
+  const comet=create({}),base=create({}),harpoon=create({});
+  upgradeAirframe(comet,'comet');
+  upgradeAirframe(harpoon,'harpoon');
+  for(const g of [comet,base,harpoon]) moveFor(g,125);
+  assert.ok(shots(comet,'pulse').length>shots(base,'pulse').length);
+  assert.equal(shots(harpoon,'rail')[0].pierce.left,4);
+});
+
+test('Spider evades and counterfires while Magnetar moves across its firing lane',()=>{
+  const g=create({}),spider=g.spawn('spider',0,8.3,1),magnetar=g.spawn('magnetar',4,8.25);
+  g.updateEnemies(dt);
+  assert.equal(spider.phase,'sidestep');
+  assert.equal(magnetar.phase,'lock');
+  for(let i=0;i<30;i++) g.updateEnemies(dt);
+  assert.equal(spider.phase,'recover');
+  assert.equal(g.bullets.active.filter(shot=>shot.style==='ionEnemy').length,3);
+  for(let i=0;i<110;i++) g.updateEnemies(dt);
+  assert.equal(magnetar.bursts,3);
+  assert.ok(magnetar.x<0);
 });

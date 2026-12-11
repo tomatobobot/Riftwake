@@ -19,6 +19,8 @@ const FRAMES={
   prism:{...AIRCRAFT_IMAGES.prism,span:3.27,light:1.44,fallback:'player'},
   crescent:{...AIRCRAFT_IMAGES.crescent,span:3.31,light:1.49,fallback:'player'},
   monolith:{...AIRCRAFT_IMAGES.monolith,span:3.31,light:1.32,fallback:'gunship'},
+  comet:{...AIRCRAFT_IMAGES.comet,span:2.92,light:1.37,fallback:'player'},
+  harpoon:{...AIRCRAFT_IMAGES.harpoon,span:3.16,light:1.54,fallback:'gunship'},
   coastalScout:{...PATROL_IMAGES.coastalScout,span:2.62,light:1.22,fallback:'player'},
   frostManta:{...PATROL_IMAGES.frostManta,span:3.15,light:1.24,fallback:'player'},
   skimmer:{left:24,top:712,size:288,span:2.28,light:1.26,atlas:'aircraft'},
@@ -40,12 +42,15 @@ const FRAMES={
   trident:{...PROTOTYPE_ENEMY_IMAGES.trident,span:3.07,light:1.64,fallback:'interceptor'},
   fracture:{...PROTOTYPE_ENEMY_IMAGES.fracture,span:2.96,light:1.55,fallback:'interceptor'},
   gate:{...PROTOTYPE_ENEMY_IMAGES.gate,span:3.21,light:1.52,fallback:'gunship'},
-  relay:{...PROTOTYPE_ENEMY_IMAGES.relay,span:3.25,light:1.56,fallback:'gunship'}
+  relay:{...PROTOTYPE_ENEMY_IMAGES.relay,span:3.25,light:1.56,fallback:'gunship'},
+  spider:{...PROTOTYPE_ENEMY_IMAGES.spider,span:3.03,light:1.72,fallback:'interceptor'},
+  magnetar:{...PROTOTYPE_ENEMY_IMAGES.magnetar,span:3.21,light:1.48,fallback:'gunship'}
 };
 
 export const PLAYER_FLIGHT_SCALE=.79;
 export function enemyFlightScale(kind) {
-  if(kind==='gunship' || kind==='carrier' || kind==='siege' || kind==='bastion' || kind==='gate' || kind==='relay') return 1.08;
+  if(kind==='gunship' || kind==='carrier' || kind==='siege' || kind==='bastion' || kind==='gate' || kind==='relay' ||
+    kind==='magnetar') return 1.08;
   return kind==='diver'?.84:.73;
 }
 

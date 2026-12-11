@@ -136,6 +136,16 @@ export function spawnWave(mission,kind,side) {
     mission.spawn('relay',-side*3.7,14.6);
     mission.spawn('fracture',side*4.2,12.7,-side);
     mission.spawn('skimmer',-side*1.8,12.7,side);
+  } else if(kind==='icePatrol') {
+    mission.spawn('spider',side*2.6,12.6,-side);
+    mission.spawn('spider',-side*3.45,14.45,side);
+    mission.spawn('skimmer',-side*1.05,13,side);
+    mission.spawn('interceptor',side*5.18,15.15,-side);
+  } else if(kind==='dockGuard') {
+    mission.spawn('magnetar',side*3.85,12.9);
+    mission.spawn('spider',-side*2.5,13.7,side);
+    mission.spawn('interceptor',side*1.4,13.25,-side);
+    mission.spawn('skimmer',-side*5.3,14.8,side);
   } else {
     mission.spawn('gunship',side*3.5,13);
     [0,1,2].forEach(i=>mission.spawn('skimmer',side*(2.4-i*3.4),13.6+i*.73,-side));

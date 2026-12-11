@@ -113,6 +113,25 @@ test('seeded Mars visits traverse every surface sector and introduce the Mars gu
   assert.ok(mission.enemies.some(enemy=>enemy.type==='gate'));
 });
 
+test('both new regions enter the seeded expedition early and return in the second half',()=>{
+  for(const seed of [.07,.42,.91]) {
+    const campaign=new Campaign(blankProfile(),()=>seed);
+    for(const [id,firstStages,airframe,formation,art] of [
+      ['glacier',[2,3],'comet','icePatrol',11],
+      ['orbit',[8,9],'harpoon','dockGuard',12]
+    ]) {
+      const visits=campaign.stages.filter(entry=>entry.routeId===id);
+      assert.ok(firstStages.includes(visits[0].stage));
+      assert.ok(visits.some(entry=>entry.stage>100 && entry.fortress));
+      for(const {route,airframes} of visits) {
+        assert.equal(route.terrain[0].art,art);
+        assert.equal(airframes[0],airframe);
+        assert.equal(route.waves[0][1],formation);
+      }
+    }
+  }
+});
+
 test('the next stage carries earned upgrades and objective rewards, and retries restore its entry state',()=>{
   const campaign=new Campaign(blankProfile()),first=campaign.session,p=first.player;
   upgradeAirframe(first,'heavy');

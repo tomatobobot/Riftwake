@@ -27,9 +27,10 @@ const EXHAUST={
   thunder:[[-.31,1.12],[.31,1.12]],
   petrel:[[-.41,.39],[.41,.39]],
   kite:[[0,1.44]],shade:[[-.26,1.1],[.26,1.1]],bulwark:[[-.64,.95],[.64,.95]],
-  corona:[],prism:[[-.69,.98],[.69,.98]],crescent:[[-.65,1.17],[.65,1.17]],monolith:[[0,1.35]]
+  corona:[],prism:[[-.69,.98],[.69,.98]],crescent:[[-.65,1.17],[.65,1.17]],monolith:[[0,1.35]],
+  comet:[[-.11,1.17],[.11,1.17]],harpoon:[[-.5,.93],[.5,.93]]
 };
-const THRUST_TINT={prism:'#8e52ff',crescent:'#765bf3',monolith:'#ff9d3c'};
+const THRUST_TINT={prism:'#8e52ff',crescent:'#765bf3',monolith:'#ff9d3c',comet:'#9165ff',harpoon:'#ffb653'};
 const PROPELLERS={heavy:[.54,-.65],tender:[.95,-.15],frostManta:[.55,-.66]};
 
 function lightScene(scene,renderer,lowPower) {
@@ -238,20 +239,21 @@ export class OceanScene {
     this.effects.addShadow(model,8.6,3.6);
   }
 
-  drawObjectives(rescue,drop,jammer,time,mars) {
+  drawObjectives({rescue,supply:drop,jammer,cache,route}={},time) {
+    const capsule=route?.surface==='mars' || route?.surface==='orbit';
     const waiting=rescue?.state==='waiting';
-    if(mars && waiting && !this.rescueCapsule) {
+    if(capsule && waiting && !this.rescueCapsule) {
       this.rescueCapsule=this.models.rescueCapsule();
       this.scene.add(this.rescueCapsule);
     }
-    this.rescue.visible=waiting && !mars;
-    if(this.rescueCapsule) this.rescueCapsule.visible=waiting && mars;
+    this.rescue.visible=waiting && !capsule;
+    if(this.rescueCapsule) this.rescueCapsule.visible=waiting && capsule;
     this.drone.visible=rescue?.state==='flight';
     this.supply.visible=drop?.state==='falling';
     if(waiting) {
-      const beacon=mars?this.rescueCapsule:this.rescue;
-      beacon.position.set(rescue.x,mars?.05:.18,-rescue.y);
-      beacon.rotation.y=mars?.32:time*.28;
+      const beacon=capsule?this.rescueCapsule:this.rescue;
+      beacon.position.set(rescue.x,capsule?.05:.18,-rescue.y);
+      beacon.rotation.y=capsule?.32:time*.28;
     }
     if(this.drone.visible) {
       this.drone.position.set(rescue.x,.78,-rescue.y);
@@ -274,6 +276,17 @@ export class OceanScene {
         this.jammerTower.userData.lamp.color.set(jammer.locked?'#88c8db':'#ffb879');
       }
       this.effects.addShadow(this.jammerTower,2.1,2.2);
+    }
+    if(cache && !cache.dead && !this.cacheModel) {
+      this.cacheModel=this.models.container(true);
+      this.cacheModel.scale.setScalar(1.65);
+      this.cacheModel.rotation.y=.16;
+      this.scene.add(this.cacheModel);
+    }
+    if(this.cacheModel) this.cacheModel.visible=Boolean(cache && !cache.dead);
+    if(this.cacheModel?.visible) {
+      this.cacheModel.position.set(cache.x,.07,-cache.y);
+      this.effects.addShadow(this.cacheModel,1.95,1.5);
     }
   }
 
@@ -307,6 +320,11 @@ export class OceanScene {
       const atlasName=bossAtlasNames[battle.route.bossFamily ?? battle.routeId];
       if(atlasName && !this.atlases.get(atlasName)) this.atlases.request(atlasName);
     }
+    if(battle?.route.cache && !this.frontierTexturesRequested) {
+      this.frontierTexturesRequested=true;
+      this.atlases.request('frontierAircraft');
+      this.atlases.request('frontierSupplies');
+    }
     const time=battle?battle.time:elapsed*.32;
     this.ocean.draw(time,Boolean(battle),this.reduced,battle?.route.terrain);
     this.effects.begin();
@@ -315,7 +333,7 @@ export class OceanScene {
     this.drawEnemies(battle?.enemies ?? [],time,battle?.routeId);
     this.drawBoss(battle?.boss,battle?.route.bossFamily ?? battle?.routeId,aftermath);
     this.sweep.draw(mode==='results'?null:battle?.boss,this.worldW,this.worldH,this.reduced);
-    this.drawObjectives(battle?.rescue,battle?.supply,battle?.jammer,time,battle?.route.surface==='mars');
+    this.drawObjectives(battle ?? undefined,time);
     this.pickupArt.draw(battle?.pickups ?? [],this.atlases,this.reduced,battle?.routeId);
     if(battle) this.effects.addTracers(battle.bullets.active,this.reduced?0:time,this.worldW,this.worldH,this.atlases.get('ordnance'));
     this.effects.commit();

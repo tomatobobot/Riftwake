@@ -2,7 +2,7 @@ import {MAX_AIRCRAFT_WRECKS, PROJECTILE_LIFE} from './rules.js';
 import * as player from './player.js';
 import * as enemies from './enemies.js';
 import * as boss from './boss.js';
-import {damageJammer, updateObjectives} from './objectives.js';
+import {damageCache, damageJammer, updateObjectives} from './objectives.js';
 import {Projectiles, updateBullets} from './projectiles.js';
 import {createSkill, useSkill} from './skills.js';
 import {createFlightLevel} from './flight-level.js';
@@ -25,6 +25,7 @@ export class Mission {
   audio=[];
   pickups=[];
   nextId=0;
+  cache=null;
   enemyMissileLock=null;
   nextEnemyMissileAt=8;
 
@@ -84,6 +85,7 @@ export class Mission {
   enterBoss() {return boss.enterBoss(this);}
   damagePart(part,damage) {
     if(part===this.jammer) damageJammer(this,part,damage);
+    else if(part===this.cache) damageCache(this,part,damage);
     else boss.damagePart(this,part,damage);
   }
   updateBoss(dt) {return boss.updateBoss(this,dt);}

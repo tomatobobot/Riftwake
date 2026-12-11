@@ -12,7 +12,8 @@ export function airframeTraits(aircraft) {
     pickupRadius:frame.pickupRadius ?? 1.06,chargeGain:frame.chargeGain ?? 1,
     pods:frame.pods,skillOverdrive:frame.skillOverdrive,railRate:frame.railRate ?? 1,
     spreadRate:frame.spreadRate ?? 1,shieldBurst:frame.shieldBurst,plasmaRing:frame.plasmaRing,
-    crossPods:frame.crossPods,skillWings:frame.skillWings,railRecharge:frame.railRecharge
+    crossPods:frame.crossPods,skillWings:frame.skillWings,railRecharge:frame.railRecharge,
+    pulseRate:frame.pulseRate ?? 1,railPierce:frame.railPierce ?? 0
   };
 }
 
@@ -22,7 +23,7 @@ export function createPlayer(upgrades) {
     ...airframeTraits('player'),aircraft:'player',x:0,y:-8.5,vx:0,vy:0,hull:frame.hull,maxHull:frame.hull,
     shield:frame.shield+upgrades.shield,damage:frame.damage*(1+upgrades.cannon*.18),bank:0,
     frameHull:frame.hull,frameShield:frame.shield,frameDamage:frame.damage,refits:0,
-    invuln:0,boost:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
+    invuln:0,boost:0,railBoost:0,decoy:0,splitBursts:0,shieldImpact:null,shieldRefillAt:null,lastDamage:null,
     charge:0,overdrive:0,weapons:createWeaponState(),phase:null,counter:null,wingmen:null,
     podCycle:0,railContacts:0,shieldPulse:false,combatModule:null,counterModuleCooldown:0,pulseSpreadReady:false
   };
@@ -78,6 +79,7 @@ export function move(mission,input,dt) {
   p.vx=(p.x-x)/Math.max(dt,.001);p.vy=(p.y-y)/Math.max(dt,.001);
   p.bank=approach(p.bank,clamp(p.vx*.052,-.58,.58),dt*4.4);
   p.invuln=Math.max(0,p.invuln-dt);p.boost=Math.max(0,p.boost-dt);
+  p.railBoost=Math.max(0,p.railBoost-dt);p.decoy=Math.max(0,p.decoy-dt);
   p.overdrive=Math.max(0,p.overdrive-dt);
   p.counterModuleCooldown=Math.max(0,p.counterModuleCooldown-dt);
   if(p.counter) {

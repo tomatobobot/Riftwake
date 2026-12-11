@@ -14,7 +14,9 @@ export const AIRCRAFT={
   corona:{name:'日冕',description:'过载启动时释放环形等离子弹',hull:7,shield:2,speed:1.06,damage:1.03,hitbox:1.06,plasmaRing:true},
   prism:{name:'折光',description:'悬浮翼舱交叉扫射',hull:6,shield:1,speed:1.18,damage:1.03,hitbox:.94,crossPods:true},
   crescent:{name:'幽弦',description:'释放技能时追加两侧弧光齐射',hull:6,shield:1,speed:1.15,damage:1.07,hitbox:.93,skillWings:true},
-  monolith:{name:'磁垒',description:'轨炮每命中四次回充一道护盾',hull:9,shield:2,speed:.9,damage:1.12,hitbox:1.14,railRecharge:true}
+  monolith:{name:'磁垒',description:'轨炮每命中四次回充一道护盾',hull:9,shield:2,speed:.9,damage:1.12,hitbox:1.14,railRecharge:true},
+  comet:{name:'冰彗',description:'轻机体与高频脉冲',hull:6,shield:1,speed:1.23,damage:1.02,hitbox:.88,pulseRate:1.42},
+  harpoon:{name:'星矛',description:'轨炮多贯穿一个目标',hull:8,shield:2,speed:.97,damage:1.13,hitbox:1.09,railPierce:1}
 };
 
 export const SKILLS={
@@ -34,7 +36,11 @@ export const PICKUPS={
   rapid:{name:'速射电池',short:'速射',reward:'加速射击',color:'#ffc67b'},
   shield:{name:'护盾芯片',short:'护盾',reward:'护盾 +1',color:'#94eaff'},
   charge:{name:'技能电池',short:'充能',reward:'技能 +1',color:'#d9b0ff'},
-  repair:{name:'维修包',short:'维修',reward:'机体 +1',color:'#a7efbe'}
+  repair:{name:'维修包',short:'维修',reward:'机体 +1',color:'#a7efbe'},
+  capacitor:{name:'轨炮电容',reward:'立即充能 · 短时加速',color:'#ffb363'},
+  shieldCell:{name:'双层护盾',reward:'护盾 +2',color:'#82eaff'},
+  splitCell:{name:'散射晶片',reward:'接下来三组脉冲散射',color:'#ddb0ff'},
+  decoy:{name:'诱饵信标',reward:'解除导弹追踪',color:'#84f4ff'}
 };
 
 export const MODULES={

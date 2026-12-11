@@ -23,7 +23,7 @@ function fireRound(mission,id,weapon,state) {
   if(weapon.pierce) {
     mission.bullets.add({
       x:p.x,y,vx:0,vy:speed,owner:'player',damage:shotDamage,style,life:PROJECTILE_LIFE.player,
-      pierce:{left:weapon.pierce,hits:new Set()}
+      pierce:{left:weapon.pierce+p.railPierce,hits:new Set()}
     });
   } else {
     const spread=id==='pulse' && state.spread;
@@ -51,7 +51,8 @@ export function updateWeapons(mission,dt) {
   const elapsed=dt/intervalScale;
   for(const [id,weapon] of ARSENAL) {
     const state=p.weapons[id];
-    state.cooldown-=elapsed*(weapon.pierce?p.railRate:id==='spread'?p.spreadRate:1);
+    const rate=weapon.pierce?p.railRate*(p.railBoost>0?1.65:1):id==='spread'?p.spreadRate:id==='pulse'?p.pulseRate:1;
+    state.cooldown-=elapsed*rate;
     if(state.burstLeft>0) {
       state.burstIn-=elapsed;
       if(state.burstIn<=0) {
@@ -64,7 +65,8 @@ export function updateWeapons(mission,dt) {
     if(state.cooldown>0) continue;
     state.cooldown+=weapon.interval;
     if(id==='pulse') {
-      state.spread=p.pulseSpreadReady;
+      state.spread=p.pulseSpreadReady || p.splitBursts>0;
+      if(p.splitBursts>0) p.splitBursts--;
       p.pulseSpreadReady=false;
     }
     fireRound(mission,id,weapon,state);

@@ -14,7 +14,9 @@ const SURFACES=[
   {swell:1.24,storm:.38,snow:0},
   {swell:0,storm:0,snow:0,dry:true,dust:.58},
   {swell:0,storm:0,snow:0,dry:true,dust:.88},
-  {swell:0,storm:0,snow:0,dry:true,dust:.38}
+  {swell:0,storm:0,snow:0,dry:true,dust:.38},
+  {swell:1.03,storm:.12,snow:.62,mask:8},
+  {swell:0,storm:0,snow:0,dry:true}
 ];
 
 const planeVertex=`varying vec2 vUV; void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -24,7 +26,8 @@ function setMaskTile(uniform,index) {
     uniform.value.set(-1,0);
     return;
   }
-  uniform.value.set(index%2*.5,(3-Math.floor(index/2))/4);
+  const tile=SURFACES[index].mask ?? index;
+  uniform.value.set(tile%2*.5,(4-Math.floor(tile/2))/5);
 }
 
 export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {

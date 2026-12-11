@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
 import {blankProfile} from '../src/game/progress.js';
 import {MAX_SHIELD, MAX_SKILL_CHARGES, PICKUP_SPRITE_SIZE} from '../src/game/equipment.js';
+import {guideEnemyMissile} from '../src/game/enemy-missiles.js';
 
 const start=()=>new Mission(blankProfile());
 const consumable=item=>!item.pair && item.kind!=='skill' && item.kind!=='airframe';
@@ -94,4 +95,43 @@ test('drops from enemies outside the flight area can be collected at the edge',(
   g.step(1/60);
   assert.equal(g.pickups.length,0);
   assert.equal(p.boost,6.5);
+});
+
+test('an armored cache releases one shield cell on destruction within the existing supply cap',()=>{
+  const g=new Mission({...blankProfile(),route:'glacier'}),p=g.player;
+  g.time=g.route.bossTime*g.route.cache.at;
+  g.updateObjectives(0);
+  assert.ok(g.structures.includes(g.cache));
+  g.pickups.push({kind:'rapid',x:0,y:0,age:0},{kind:'repair',x:0,y:0,age:0});
+  const {cache}=g;
+  cache.y=2;
+  g.fire(cache.x,0,0,20,'player',cache.hp);
+  g.updateBullets(.15);
+  assert.ok(cache.dead);
+  g.damagePart(cache,cache.maxHp);
+  assert.deepEqual(g.pickups.map(item=>item.kind),['repair','shieldCell']);
+  p.x=cache.x;
+  p.y=cache.y;
+  p.shield=1;
+  g.step(1/60);
+  assert.equal(p.shield,3);
+});
+
+test('orbit consumables charge rail, prime three pulse bursts and break missile guidance on contact',()=>{
+  const g=new Mission({...blankProfile(),route:'orbit'}),p=g.player;
+  const source=g.spawn('magnetar',0,5);
+  g.enemyMissileLock={source,left:.5};
+  const missile={x:0,y:3,guidance:{age:0,tracking:true,heading:Math.PI,speed:8}};
+  for(const kind of ['capacitor','splitCell','decoy']) {
+    g.pickups.push({kind,x:p.x,y:p.y,age:0});
+  }
+  g.step(1/60);
+  assert.deepEqual([p.weapons.rail.cooldown,p.railBoost,p.splitBursts,p.decoy],[0,6,3,8]);
+  assert.equal(g.enemyMissileLock,null);
+  guideEnemyMissile(g,missile,1/60);
+  assert.equal(missile.guidance.tracking,false);
+  g.move({},1/60);
+  assert.equal(p.splitBursts,2);
+  assert.equal(g.bullets.active.filter(b=>b.style==='pulse').length,4);
+  assert.equal(g.bullets.active.filter(b=>b.style==='rail').length,1);
 });

@@ -228,8 +228,9 @@ function bossPlatform({route,deck:hull,flank,hood,shutter,armor,dark:deck,accent
   return root;
 }
 
-function container() {
-  const crate=new THREE.Group(),paint=material('#bd975f'),brace=material('#455552'),lid=material('#dfbd80');
+function container(armored=false) {
+  const crate=new THREE.Group(),paint=material(armored?'#4c606c':'#bd975f'),brace=material('#455552');
+  const lid=material(armored?'#b6c6c5':'#dfbd80');
   crate.add(plate([[-.48,-.35],[-.44,-.39],[.44,-.39],[.48,-.35],[.48,.35],[.44,.39],[-.44,.39],[-.48,.35]],.49,.029,paint));
   crate.add(box(.93,.045,.76,lid,0,.531));
   for(const x of [-.3,.3]) {
@@ -237,6 +238,11 @@ function container() {
     for(const z of [-.39,.39]) crate.add(box(.07,.5,.035,brace,x,.269,z));
   }
   for(const z of [-.21,0,.21]) crate.add(box(.41,.021,.043,brace,0,.567,z));
+  if(armored) {
+    const lamp=lit('#75e7ff'),latch=material('#b8813f');
+    for(const x of [-.38,.38]) crate.add(box(.064,.038,.53,lamp,x,.57));
+    for(const z of [-.28,.28]) crate.add(box(.25,.044,.105,latch,0,.57,z));
+  }
   return batch(crate);
 }
 

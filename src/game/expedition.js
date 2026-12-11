@@ -94,6 +94,13 @@ function stageRoute(route,chapter,pacing,step,openingTime,random,reinforcementRa
       waves[i]=[at,i%2===0?'marsConvoy':'dustRaid',side];
     }
   }
+  if(route.cache) {
+    const opening=route.waves[0][1],counter=route.waves[3][1];
+    for(let i=0;i<waves.length;i+=4) {
+      const [at,,side]=waves[i];
+      waves[i]=[at,i%8===0?opening:counter,side];
+    }
+  }
   const terrain=route.terrain.filter((_,i)=>route.surface==='mars' || i!==1 || step%4!==1)
     .map(({at,art},i)=>({at:i===0?0:Number((at/route.bossTime*bossTime).toFixed(2)),art}));
   return {...route,bossTime,waves,terrain,rescueX,supplyX:-Math.sign(rescueX)*Math.abs(route.supplyX),
@@ -106,13 +113,18 @@ export function buildExpedition(seed) {
   const marsRandom=generator(seed^0x38DA2261);
   const marsStages=new Set([pick([4,5],marsRandom),20,pick([34,36,38],marsRandom),60,pick([84,86,88],marsRandom),
     pick([115,117,119],marsRandom),140,pick([164,166,168],marsRandom),190]);
+  const frontierRandom=generator(seed^0x487BF301);
+  const glacierStages=new Set([pick([2,3],frontierRandom),pick([42,44,46],frontierRandom),70,
+    pick([105,107,109],frontierRandom),130,pick([155,157,159],frontierRandom),180]);
+  const orbitalStages=new Set([pick([8,9],frontierRandom),pick([52,54,56],frontierRandom),80,
+    pick([122,124,126],frontierRandom),150,pick([172,174,176],frontierRandom),pick([194,196,198],frontierRandom)]);
   let last;
   for(const [chapterIndex,chapter] of CHAPTERS.entries()) {
     const bag=[],pacing=Math.min(chapterIndex,12);
     for(let step=0;step<STAGES_PER_CHAPTER;step++) {
       const stage=stages.length+1;
       last=routeFor(chapter,bag,last,random);
-      const routeId=marsStages.has(stage)?'mars':last;
+      const routeId=marsStages.has(stage)?'mars':glacierStages.has(stage)?'glacier':orbitalStages.has(stage)?'orbit':last;
       const fortress=stage%STAGES_PER_CHAPTER===0,finale=stage===EXPEDITION_LENGTH;
       const apex=stage===FIRST_HALF || finale;
       const openingTime=(fortress?37:26)+pacing*1.15+(step%4)*1.8+Math.floor(random()*4);
@@ -126,10 +138,11 @@ export function buildExpedition(seed) {
         route.waves[slot]=[at,prototype.formation,side];
         airframes=[prototype.airframe,...airframes.slice(0,2)];
       }
+      if(route.cache) airframes=route.airframes;
       const progress=(Math.min(stage,FIRST_HALF)-1)/(FIRST_HALF-1);
       const extension=Math.max(0,(stage-FIRST_HALF)/FIRST_HALF);
       stages.push({stage,routeId,route,chapter:chapterIndex+1,fortress,apex,finale,
-        reinforcement:extension>0 && fortress?chapter.opening:undefined,
+        reinforcement:fortress && route.cache?route.waves[0][1]:extension>0 && fortress?chapter.opening:undefined,
         enemyArmor:1+progress*.61+step*.014+extension*.22,cadence:1-progress*.23-extension*.04,
         bossArmor:1+progress*.52+step*.013+extension*.23,pressure:chapterIndex===0?1:Math.min(4,1+Math.floor(chapterIndex/2)),
         airframes,skills:TACTICS[chapterIndex].map((_,i)=>TACTICS[chapterIndex][(i+step)%4])});

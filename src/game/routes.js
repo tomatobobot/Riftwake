@@ -56,5 +56,25 @@ export const ROUTES={
       [28,'marsConvoy',1],[34,'pincer',-1],[39,'dustRaid',1],[45,'relays',-1],[51,'gates',1],
       [57,'spectra',-1],[63,'marsConvoy',-1],[68,'dustRaid',1]],
     terrain:[{at:0,art:8},{at:22,art:9},{at:46,art:10}]
+  },
+  glacier:{
+    name:'极地研究站',bossName:'寒潮哨站',bossFamily:'ice',bossPattern:'ice',bossTime:72,skillStart:1,
+    rescueAt:21,rescueX:-4.25,supplyAt:45,supplyX:4.4,
+    cache:{at:.48,x:3.8,kind:'shieldCell'},
+    airframes:['comet','harpoon','petrel'],supplies:['shieldCell','splitCell','repair','capacitor'],
+    waves:[[1.1,'icePatrol',1],[6,'cross',-1],[11,'zipper',1],[17,'icePatrol',-1],[22,'guard',1],
+      [28,'dive',1],[34,'weavers',-1],[40,'icePatrol',1],[46,'escort',1],[52,'pincer',-1],
+      [58,'icePatrol',-1],[64,'siege',1],[68,'line',-1]],
+    terrain:[{at:0,art:11},{at:37,art:5}]
+  },
+  orbit:{
+    name:'轨道造船厂',surface:'orbit',bossName:'船坞防卫平台',bossFamily:'harbor',bossPattern:'harbor',bossTime:74,skillStart:3,
+    rescueAt:23,rescueX:4.25,supplyAt:48,supplyX:-4.4,
+    cache:{at:.48,x:-3.8,kind:'capacitor'},
+    airframes:['harpoon','comet','prism'],supplies:['decoy','capacitor','splitCell','shieldCell'],
+    waves:[[1.1,'dockGuard',1],[6,'intercept',-1],[12,'relays',1],[17,'icePatrol',-1],[23,'dockGuard',-1],
+      [29,'gates',1],[35,'flank',1],[41,'mirrors',-1],[47,'dockGuard',1],[53,'escort',-1],
+      [59,'icePatrol',1],[65,'dockGuard',-1],[70,'cross',1]],
+    terrain:[{at:0,art:12}]
   }
 };

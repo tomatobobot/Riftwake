@@ -102,16 +102,23 @@ function shieldShip(mission,enemy,dt) {
 
 function dodgeShot(mission,enemy,dt) {
   const p=mission.player;
-  const fracture=enemy.type==='fracture',mirror=enemy.type==='mirror';
+  const fracture=enemy.type==='fracture',mirror=enemy.type==='mirror',spider=enemy.type==='spider';
+  if(spider && enemy.phase==='recover' && enemy.phaseAge>=1.18) {
+    enemy.originX=enemy.x;
+    enemy.side*=-1;
+    enter(enemy,'entry');
+  }
   if(enemy.phase==='entry' && enemy.y<H-.8 && enemy.y>p.y+1.7 && Math.abs(enemy.x-p.x)<1.05) {
     const side=Math.abs(enemy.x)>3.7?-Math.sign(enemy.x):enemy.side;
-    enemy.shiftX=clamp(enemy.x+side*(fracture?4.0:3.2),-W+.7,W-.7);
+    enemy.shiftX=clamp(enemy.x+side*(fracture || spider?4:3.2),-W+.7,W-.7);
     enter(enemy,'sidestep');
   }
   if(enemy.phase==='sidestep') {
-    steer(enemy,enemy.shiftX,enemy.y-1.4,dt,fracture?9.9:7.9);
-    if(enemy.phaseAge>=.59) {
-      if(fracture) {
+    steer(enemy,enemy.shiftX,enemy.y-1.4,dt,fracture || spider?9.9:7.9);
+    if(enemy.phaseAge>=(spider?.46:.59)) {
+      if(spider) {
+        mission.fan(enemy,aimAhead(p,.18),.22,3,10.8,'enemy','ionEnemy');
+      } else if(fracture) {
         const aim=aimAhead(p,.23);
         for(const side of [-1,1]) mission.fan({x:enemy.x+side*.53,y:enemy.y-.2},aim,.12,2,10.1,'enemy','ionEnemy');
       } else {
@@ -121,7 +128,7 @@ function dodgeShot(mission,enemy,dt) {
       enter(enemy,'recover');
     }
   } else {
-    const weave=mirror || fracture?Math.sin(enemy.clock*(fracture?2.4:1.7))*1.36*enemy.drift:0;
+    const weave=mirror || fracture || spider?Math.sin(enemy.clock*(fracture || spider?2.4:1.7))*1.36*enemy.drift:0;
     const targetX=enemy.phase==='recover'?enemy.shiftX+Math.sin(enemy.phaseAge*2.15)*1.15:enemy.originX+weave;
     steer(enemy,clamp(targetX,-W+.6,W-.6),enemy.y-2.1,dt);
   }
@@ -152,6 +159,33 @@ function siegeVolley(mission,enemy,dt) {
     if(++enemy.bursts===(needle?1:relay?2:3)) enter(enemy,'breakaway');
   } else {
     steer(enemy,enemy.side*(W+2.6),enemy.y-1.55,dt,4.6);
+  }
+}
+
+function broadside(mission,enemy,dt) {
+  const side=enemy.side;
+  if(enemy.phase==='entry') {
+    steer(enemy,side*4.45,7.3,dt);
+    if(enemy.y>8.4) return;
+    enemy.lock={...aimAhead(mission.player,.28),duration:.76};
+    enemy.vx=enemy.vy=0;
+    enter(enemy,'lock');
+  } else if(enemy.phase==='lock') {
+    if(enemy.phaseAge<enemy.lock.duration) return;
+    enemy.mark=enemy.lock;
+    enemy.lock=null;
+    enemy.bursts=0;
+    enemy.timer=0;
+    enter(enemy,'volley');
+  } else if(enemy.phase==='volley') {
+    steer(enemy,-side*4.8,6,dt,5.6);
+    if(enemy.timer>0) return;
+    const x=clamp(enemy.mark.x+side*(enemy.bursts-1)*2.1,-W+.5,W-.5);
+    mission.fan(enemy,{x,y:enemy.mark.y},.14,3,11.8,'enemy','ionEnemy');
+    enemy.timer=.45;
+    if(++enemy.bursts===3) enter(enemy,'breakaway');
+  } else {
+    steer(enemy,-side*(W+2.6),enemy.y-1.7,dt,5.6);
   }
 }
 
@@ -192,8 +226,9 @@ export function moveEnemy(mission,enemy,drone,dt) {
   if(enemy.type==='flanker') flank(mission,enemy,dt);
   else if(enemy.type==='diver') dive(mission,enemy,dt);
   else if(enemy.type==='warden') shieldShip(mission,enemy,dt);
-  else if(enemy.type==='weaver' || enemy.type==='mirror' || enemy.type==='fracture') dodgeShot(mission,enemy,dt);
+  else if(enemy.type==='weaver' || enemy.type==='mirror' || enemy.type==='fracture' || enemy.type==='spider') dodgeShot(mission,enemy,dt);
   else if(enemy.type==='siege' || enemy.type==='needle' || enemy.type==='relay') siegeVolley(mission,enemy,dt);
+  else if(enemy.type==='magnetar') broadside(mission,enemy,dt);
   else if(enemy.type==='trident') tridentPass(mission,enemy,dt);
   else if(enemy.type==='thief' && mission.supply?.state==='falling') {
     const drop=mission.supply;

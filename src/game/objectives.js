@@ -2,6 +2,7 @@ import {FIELD} from './rules.js';
 import {approach, distance} from './math.js';
 import {refillShield} from './player.js';
 import {earnExperience} from './flight-level.js';
+import {dropCacheSupply} from './pickups.js';
 
 const H=FIELD.halfHeight;
 
@@ -40,14 +41,40 @@ export function damageJammer(mission,jammer,damage) {
   mission.audio.push('blast');
 }
 
+function updateCache(mission,config,dt) {
+  if(mission.boss) return;
+  if(!mission.cache && mission.time>=mission.route.bossTime*config.at) {
+    const hp=Math.round(58*(mission.operation?.enemyArmor ?? 1));
+    mission.cache={id:'cache',kind:config.kind,x:config.x,y:H+.7,radius:.88,hp,maxHp:hp,dead:false};
+    mission.structures.push(mission.cache);
+  }
+  const cache=mission.cache;
+  if(!cache || cache.dead) return;
+  cache.y-=1.65*dt;
+  if(cache.y<-H-1) cache.dead=true;
+}
+
+export function damageCache(mission,cache,damage) {
+  if(cache.dead) return;
+  cache.hp=Math.max(0,cache.hp-damage);
+  if(cache.hp>0) return;
+  cache.dead=true;
+  mission.score+=300;
+  earnExperience(mission,22);
+  mission.flash(cache.x,cache.y,'blast',.82);
+  mission.audio.push('blast');
+  dropCacheSupply(mission,cache);
+}
+
 export function updateObjectives(mission,dt) {
   const p=mission.player;
-  const {rescueAt,rescueX,supplyAt,supplyX,dock,surface}=mission.route;
+  const {rescueAt,rescueX,supplyAt,supplyX,dock,surface,cache}=mission.route;
   if(mission.time>=rescueAt && !mission.rescue) {
     mission.rescue={x:rescueX,y:dock?8.35:10.5,hold:0,hp:3,state:'waiting',age:0,escort:0};
-    if(!dock) mission.setRadio(surface==='mars'?'靠近火星求救舱':'靠近信标救援',4);
+    if(!dock) mission.setRadio(surface==='mars'?'靠近火星求救舱':surface==='orbit'?'靠近轨道逃生舱':'靠近信标救援',4);
   }
   if(dock) updateJammer(mission,dock,dt);
+  if(cache) updateCache(mission,cache,dt);
   const rescue=mission.rescue;
   if(rescue?.state==='waiting') {
     rescue.y-=(dock?1.34:2.05)*dt;

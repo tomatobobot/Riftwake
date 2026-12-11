@@ -6,7 +6,8 @@ const STANDARD={
   gunship:BROAD,heavy:BROAD,tender:BROAD,carrier:BROAD,warden:BROAD,siege:BROAD,
   wing:FLYING_WING,flanker:FLYING_WING,diver:SLENDER,lark:SLENDER,
   coastalScout:SLENDER,frostManta:BROAD,jungleFlanker:FLYING_WING,harborSiege:BROAD,
-  kite:SLENDER,shade:FLYING_WING,bulwark:BROAD,needle:SLENDER,mirror:BROAD,bastion:FLYING_WING
+  kite:SLENDER,shade:FLYING_WING,bulwark:BROAD,needle:SLENDER,mirror:BROAD,bastion:FLYING_WING,
+  comet:{root:.43,nose:.39,tail:.74,wingX:.27,wingY:.72}
 };
 
 const MOTION={
@@ -153,7 +154,37 @@ function relay() {
   ];
 }
 
-const CUSTOM={corona,prism,crescent,monolith,trident,fracture,gate,relay};
+function harpoon() {
+  const left=[[.47,0],[.445,.47],[.372,.63],[.407,1]];
+  const [port,hull,starboard]=sectionCuts(left,left.map(([x,y])=>[1-x,y]));
+  return [
+    part('port-prong',[.27,.49],port,[-4.2,-2.3,1.69],'panel',true),
+    part('starboard-prong',[.73,.49],starboard,[4.6,-2.1,1.52],'panel',true),
+    part('rail-core',[.50,.645],hull,[.2,2.8,.8],'engine',false,true)
+  ];
+}
+
+function spider() {
+  return [
+    part('port-fore-claw',[.23,.29],[[0,0],[.5,0],[.5,.29],[.295,.51],[0,.51]],[-4.6,-2.8,1.65],'panel',true),
+    part('starboard-fore-claw',[.77,.28],[[1,0],[.5,0],[.5,.29],[.705,.51],[1,.51]],[4.4,-2.5,1.63],'panel',true),
+    part('port-aft-claw',[.23,.71],[[0,1],[.5,1],[.5,.725],[.295,.51],[0,.51]],[-3.9,2.1,1.3],'panel',true),
+    part('starboard-aft-claw',[.77,.72],[[1,1],[.5,1],[.5,.725],[.705,.51],[1,.51]],[4.0,2.5,1.8],'panel',true),
+    part('red-core',[.5,.51],[[.5,.29],[.705,.51],[.5,.725],[.295,.51]],[-.36,2.4,.95],'cell',false,true)
+  ];
+}
+
+function magnetar() {
+  const front=[[0,.49],[.34,.43],[.46,.36],[.54,.36],[.66,.43],[1,.49]];
+  const rear=[[0,.57],[.35,.63],[.47,.69],[.53,.69],[.65,.63],[1,.57]];
+  return [
+    part('fore-chevron',[.5,.27],[[0,0],[1,0],...front.slice().reverse()],[-1.45,-3.75,1.26],'panel',true),
+    part('rotor-bed',[.5,.51],[...front,...rear.slice().reverse()],[1.3,.55,1.2],'rotor',false,true),
+    part('aft-chevron',[.5,.79],[...rear,[1,1],[0,1]],[1.5,3.82,.84],'panel',true)
+  ];
+}
+
+const CUSTOM={corona,prism,crescent,monolith,trident,fracture,gate,relay,harpoon,spider,magnetar};
 
 export function splitAirframe(kind) {
   return CUSTOM[kind]?.() ?? conventional(kind);

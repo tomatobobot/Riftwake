@@ -170,7 +170,7 @@ export function poseFinalBoss(root,boss,reduced,aftermath) {
   body.position.y=.27+(reduced?0:Math.sin(age*2.15)*.075)-aftermath*.31;
   body.rotation.set(reduced?-.19:-.21+Math.cos(age*1.55)*.061,0,reduced?0:-.07+Math.sin(age*1.81)*.113);
   wake.material.uniforms.clock.value=reduced?0:age;
-  wake.visible=!core.dead || aftermath<.65;
+  wake.visible=!boss.orbit && (!core.dead || aftermath<.65);
   emitter.visible=!core.dead;
   emitter.position.set(0,body.position.y+.87-Math.sin(body.rotation.x)*SWEEP_MOUNT,SWEEP_MOUNT);
   const sweep=boss.beam;

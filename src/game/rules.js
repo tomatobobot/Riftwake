@@ -31,7 +31,9 @@ export const ENEMIES = {
   trident: { hp: 58, radius: .69, speed: 5.1, first: 0, interval: 0, bounty: 56 },
   fracture: { hp: 44, radius: .67, speed: 4.55, first: 1.15, interval: 2.25, bounty: 46 },
   gate: { hp: 148, radius: 1.06, speed: 1.73, first: 1.65, interval: 3.1, bounty: 90 },
-  relay: { hp: 98, radius: .95, speed: 3.4, first: 0, interval: 0, bounty: 72 }
+  relay: { hp: 98, radius: .95, speed: 3.4, first: 0, interval: 0, bounty: 72 },
+  spider: { hp: 51, radius: .74, speed: 4.65, first: 1.5, interval: 2.65, bounty: 51 },
+  magnetar: { hp: 115, radius: 1.0, speed: 3.6, first: 0, interval: 0, bounty: 78 }
 };
 
 // [time in seconds, formation, side]. The sign mirrors a formation across the channel.

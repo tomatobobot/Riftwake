@@ -4,7 +4,7 @@ import {clamp} from './math.js';
 import {equipSkill, improveSkill} from './skills.js';
 import {refillShield, upgradeAirframe} from './player.js';
 
-const ORDER=Object.keys(PICKUPS);
+const ORDER=['rapid','shield','charge','repair'];
 const FIRST_CONSUMABLE=10;
 const KILLS_PER_CONSUMABLE=8;
 const MAX_CONSUMABLES=2;
@@ -18,7 +18,7 @@ const MODULE_KILL=30;
 const {halfWidth:W,halfHeight:H}=FIELD;
 const DROP_EDGE=W-.8;
 const FULL_STATUS={
-  shield:'护盾已满',repair:'机体完好',charge:'充能已满',airframe:'已是当前战机',
+  shield:'护盾已满',shieldCell:'护盾已满',repair:'机体完好',charge:'充能已满',airframe:'已是当前战机',
   railGraze:'沿用当前模块',counterPulse:'沿用当前模块'
 };
 const isEquipment=item=>item.kind==='skill' || item.kind==='airframe';
@@ -39,6 +39,12 @@ function dropAtEnemy(mission,enemy,item,drift=0) {
   });
 }
 
+export function dropCacheSupply(mission,cache) {
+  const nearby=mission.pickups.filter(isConsumable);
+  if(nearby.length>=MAX_CONSUMABLES) mission.pickups.splice(mission.pickups.indexOf(nearby[0]),1);
+  dropAtEnemy(mission,cache,{kind:cache.kind});
+}
+
 export function dropPickup(mission,enemy) {
   const {operation}=mission;
   const skillDrop=(operation?EXPEDITION_SKILL_KILLS:SKILL_KILLS).indexOf(mission.kills);
@@ -57,7 +63,8 @@ export function dropPickup(mission,enemy) {
   const sinceFirst=mission.kills-FIRST_CONSUMABLE;
   if(sinceFirst>=0 && sinceFirst%KILLS_PER_CONSUMABLE===0 &&
     mission.pickups.filter(isConsumable).length<MAX_CONSUMABLES) {
-    const kind=ORDER[(sinceFirst/KILLS_PER_CONSUMABLE)%ORDER.length];
+    const supplies=mission.route.supplies ?? ORDER;
+    const kind=supplies[(sinceFirst/KILLS_PER_CONSUMABLE)%supplies.length];
     dropAtEnemy(mission,enemy,{kind},enemy.id%2?.38:-.38);
   }
   const moduleKill=operation?21:MODULE_KILL;
@@ -78,6 +85,7 @@ function apply(mission,{kind,skillId,airframe}) {
   if(kind==='airframe') return upgradeAirframe(mission,airframe);
   const p=mission.player;
   if(kind==='shield') return refillShield(mission);
+  if(kind==='shieldCell') return refillShield(mission,2);
   if(kind==='repair') {
     if(p.hull>=p.maxHull) return false;
     p.hull++;
@@ -92,7 +100,17 @@ function apply(mission,{kind,skillId,airframe}) {
     if(p.combatModule===kind) return false;
     p.combatModule=kind;
     p.pulseSpreadReady=false;
-  } else {
+  } else if(kind==='capacitor') {
+    p.weapons.rail.cooldown=0;
+    p.railBoost=6;
+  } else if(kind==='splitCell') {
+    p.splitBursts=3;
+    p.weapons.pulse.cooldown=0;
+  } else if(kind==='decoy') {
+    p.decoy=8;
+    mission.enemyMissileLock=null;
+    mission.flash(p.x,p.y,'emp',1.25);
+  } else if(kind==='rapid') {
     p.boost=Math.max(p.boost,6.5);
   }
   return true;

@@ -7,7 +7,7 @@ const START_SPEED=7.2, MAX_SPEED=13.4, TURN_RATE=1.65;
 const LIFE=3.05, TRACK_TIME=1.75, TRACK_ANGLE=1.05;
 
 export function updateEnemyMissiles(mission,dt) {
-  if(mission.boss) {
+  if(mission.boss || mission.player.decoy>0) {
     mission.enemyMissileLock=null;
     return;
   }
@@ -42,7 +42,7 @@ export function updateEnemyMissiles(mission,dt) {
   if(mission.time<mission.nextEnemyMissileAt) return;
   const source=mission.enemies.find(enemy=>{
     if(enemy.dead || enemy.missileFired || enemy.phase!=='entry' ||
-      (enemy.type!=='carrier' && enemy.type!=='warden' && enemy.type!=='bastion')) return false;
+      (enemy.type!=='carrier' && enemy.type!=='warden' && enemy.type!=='bastion' && enemy.type!=='magnetar')) return false;
     if(Math.abs(enemy.x)>W-.4 || enemy.y>H-1.1 || enemy.y<player.y+2.4) return false;
     const range=distance(enemy,player);
     return range>=6 && range<=16;
@@ -57,7 +57,7 @@ export function guideEnemyMissile(mission,missile,dt) {
   flight.age+=dt;
   if(flight.tracking) {
     const error=angleDelta(Math.atan2(player.x-missile.x,player.y-missile.y),flight.heading);
-    if(player.phase || flight.age>=TRACK_TIME || Math.abs(error)>TRACK_ANGLE) {
+    if(player.phase || player.decoy>0 || flight.age>=TRACK_TIME || Math.abs(error)>TRACK_ANGLE) {
       flight.tracking=false;
       mission.flash(missile.x,missile.y,'missileUnlock',.65);
     } else {
