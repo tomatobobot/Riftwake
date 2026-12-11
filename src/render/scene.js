@@ -239,7 +239,7 @@ export class OceanScene {
     this.effects.addShadow(model,8.6,3.6);
   }
 
-  drawObjectives({rescue,supply:drop,jammer,cache,route}={},time) {
+  drawObjectives({rescue,supply:drop,jammer,cache,route,challenge}={},time) {
     const capsule=route?.surface==='mars' || route?.surface==='orbit';
     const waiting=rescue?.state==='waiting';
     if(capsule && waiting && !this.rescueCapsule) {
@@ -287,6 +287,22 @@ export class OceanScene {
     if(this.cacheModel?.visible) {
       this.cacheModel.position.set(cache.x,.07,-cache.y);
       this.effects.addShadow(this.cacheModel,1.95,1.5);
+    }
+    const battery=challenge?.kind==='artillery'?challenge.parts[0]:null;
+    const transmitting=Boolean(battery && !battery.dead);
+    if(transmitting && !this.artilleryBeacon) {
+      this.artilleryBeacon=this.models.jammerTower();
+      this.artilleryBeacon.scale.setScalar(.86);
+      this.artilleryBeacon.userData.lamp.color.set('#ff905a');
+      this.scene.add(this.artilleryBeacon);
+    }
+    if(this.artilleryBeacon) this.artilleryBeacon.visible=transmitting;
+    if(transmitting) {
+      const beacon=this.artilleryBeacon;
+      const lock=challenge.lock;
+      beacon.position.set(battery.x,.08,-battery.y);
+      beacon.userData.head.rotation.y=lock?Math.atan2(battery.y-lock.y,lock.x-battery.x):this.reduced?0:time*.76;
+      this.effects.addShadow(beacon,1.9,1.9);
     }
   }
 

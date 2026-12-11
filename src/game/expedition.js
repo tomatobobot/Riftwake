@@ -4,6 +4,7 @@ import {ROUTES} from './routes.js';
 const STAGES_PER_CHAPTER=10;
 const FIRST_HALF=EXPEDITION_LENGTH/2;
 const ENCOUNTERS=['courier','crossroads','weaponBoss'];
+const CHALLENGES=['mines','artillery'];
 
 const CHAPTERS=[
   {routes:['storm','harbor','ice'],waves:['line','cross','zipper','wedge','pincer','guard'],opening:'line'},
@@ -113,6 +114,7 @@ export function buildExpedition(seed) {
   const marsStages=new Set([pick([4,5],marsRandom),20,pick([34,36,38],marsRandom),60,pick([84,86,88],marsRandom),
     pick([115,117,119],marsRandom),140,pick([164,166,168],marsRandom),190]);
   const frontierRandom=generator(seed^0x487BF301);
+  const challengeRandom=generator(seed^0x624B0C73);
   const glacierStages=new Set([pick([2,3],frontierRandom),pick([42,44,46],frontierRandom),70,
     pick([105,107,109],frontierRandom),130,pick([155,157,159],frontierRandom),180]);
   const orbitalStages=new Set([pick([8,9],frontierRandom),pick([52,54,56],frontierRandom),80,
@@ -129,6 +131,13 @@ export function buildExpedition(seed) {
       const apex=stage===FIRST_HALF || finale;
       const openingTime=(fortress?37:26)+pacing*1.15+(step%4)*1.8+Math.floor(random()*4);
       const route=stageRoute(ROUTES[routeId],chapter,pacing,step,openingTime,random,reinforcementRandom);
+      const kind=stage<=2?CHALLENGES[stage-1]:pick(CHALLENGES,challengeRandom);
+      const tier=Math.min(2,Math.floor(chapterIndex/5));
+      const side=challengeRandom()<.5?-1:1;
+      const challenges=[{kind,tier,side,at:Math.round(route.bossTime*(stage===2?.65:.46))}];
+      if(chapterIndex>=5 && step%3===2) {
+        challenges.push({kind:kind==='mines'?'artillery':'mines',tier,side:-side,at:Math.round(route.bossTime*.73)});
+      }
       const encounter=chapterIndex===0?ENCOUNTERS[step]:
         step===2+(chapterIndex*3)%7?ENCOUNTERS[chapterIndex%ENCOUNTERS.length]:undefined;
       if(encounter==='crossroads') {
@@ -152,7 +161,7 @@ export function buildExpedition(seed) {
       if(route.cache) airframes=route.airframes;
       const progress=(Math.min(stage,FIRST_HALF)-1)/(FIRST_HALF-1);
       const extension=Math.max(0,(stage-FIRST_HALF)/FIRST_HALF);
-      stages.push({stage,routeId,route,terrainArt,chapter:chapterIndex+1,fortress,apex,finale,encounter,
+      stages.push({stage,routeId,route,terrainArt,chapter:chapterIndex+1,fortress,apex,finale,encounter,challenges,
         reinforcement:fortress && route.cache?route.waves[0][1]:extension>0 && fortress?chapter.opening:undefined,
         enemyArmor:1+progress*.61+step*.014+extension*.22,cadence:1-progress*.23-extension*.04,
         bossArmor:1+progress*.52+step*.013+extension*.23,pressure:chapterIndex===0?1:Math.min(4,1+Math.floor(chapterIndex/2)),

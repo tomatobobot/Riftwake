@@ -24,20 +24,30 @@ function spawnFlankers(mission,side) {
 export function updateFlankPressure(mission,dt) {
   const pressure=mission.flankPressure;
   if(!pressure?.left || mission.time>=mission.route.bossTime-6) return;
-  const {x}=mission.player;
+  const {x,y}=mission.player;
   if(pressure.anchor===null || Math.abs(x-pressure.anchor)>1.35) {
     pressure.anchor=x;
     pressure.held=0;
   }
   pressure.held+=dt;
-  if(pressure.held<4.3 || mission.time<pressure.nextAt) return;
+  const low=mission.operation && mission.stage>=3 && y<-7.85;
+  pressure.low=low?pressure.low+dt:0;
+  const intercept=pressure.low>=5.6 && !mission.challenge;
+  if(mission.time<pressure.nextAt || !intercept && pressure.held<4.3) return;
   if(mission.enemies.some(enemy=>enemy.type==='flanker' && enemy.phase!=='breakaway')) return;
 
-  spawnFlankers(mission,Math.sign(x) || (pressure.left%2===0?1:-1));
+  const side=Math.sign(x) || (pressure.left%2===0?1:-1);
+  if(intercept) {
+    mission.spawn('flanker',side*8.3,-10.65).lowIntercept=true;
+    mission.spawn('flanker',-side*8.9,-9.95).lowIntercept=true;
+  } else {
+    spawnFlankers(mission,side);
+  }
   pressure.left--;
   pressure.held=0;
+  pressure.low=0;
   pressure.nextAt=mission.time+15;
-  mission.setRadio('侧翼来袭',1.8);
+  mission.setRadio(intercept?'低空侧翼截击':'侧翼来袭',1.8);
   mission.audio.push('warning');
 }
 

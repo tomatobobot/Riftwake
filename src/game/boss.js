@@ -25,6 +25,7 @@ export function enterBoss(mission) {
   ]};
   if(mission.jammer) mission.jammer.dead=true;
   if(mission.cache) mission.cache.dead=true;
+  mission.challenge=null;
   mission.structures=mission.boss.parts;
   mission.enemyMissileLock=null;
   if(weaponPods) mission.nextEnemyMissileAt=mission.time+1.8;

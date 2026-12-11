@@ -30,17 +30,18 @@ function aimAhead(player,seconds) {
 
 function flank(mission,enemy,dt) {
   const player=mission.player;
-  const side=enemy.side;
+  const {side,lowIntercept}=enemy;
   if(enemy.phase==='entry') {
-    const holdY=clamp(player.y+6.8,-.3,8.2);
+    const holdY=lowIntercept?-10.2:clamp(player.y+6.8,-.3,8.2);
     steer(enemy,side*5.75,holdY,dt);
     if(enemy.y>holdY+.7 || Math.abs(enemy.x)>W-.5) return;
     enter(enemy,'lock');
-    enemy.lock={...aimAhead(player,.16),duration:FLANK_WARNING};
+    enemy.lock={...aimAhead(player,lowIntercept?.34:.16),duration:lowIntercept?.72:FLANK_WARNING};
   } else if(enemy.phase==='lock') {
     steer(enemy,side*5.65,enemy.y,dt);
-    if(enemy.phaseAge<FLANK_WARNING) return;
-    mission.fan(enemy,enemy.lock,.13,3,9.4,'enemy','strike');
+    if(lowIntercept && enemy.phaseAge<.29) Object.assign(enemy.lock,aimAhead(player,.34));
+    if(enemy.phaseAge<enemy.lock.duration) return;
+    mission.fan(enemy,enemy.lock,.13,lowIntercept?5:3,lowIntercept?10.8:9.4,'enemy','strike');
     enemy.lock=null;
     enter(enemy,'sweep');
   } else if(enemy.phase==='sweep') {

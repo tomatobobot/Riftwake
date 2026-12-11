@@ -12,6 +12,7 @@ import {ROUTES} from './routes.js';
 import {updateWingmen} from './air-support.js';
 import {updateEnemyMissiles} from './enemy-missiles.js';
 import {updateAutomaticSkill} from './auto-skills.js';
+import {damageStageHazard, updateStageChallenges} from './stage-challenges.js';
 
 const EFFECT_DURATION={emp:.62,impact:.19,graze:.22,overdrive:.4,lance:.45,pickup:.33,
   counterSpark:.25,missileLaunch:.14,enemyMissileLaunch:.20,missileUnlock:.23,
@@ -27,6 +28,8 @@ export class Mission {
   pickups=[];
   nextId=0;
   cache=null;
+  challenge=null;
+  challengeIndex=0;
   enemyMissileLock=null;
   nextEnemyMissileAt=8;
 
@@ -37,7 +40,7 @@ export class Mission {
     this.terrainArt=operation?.terrainArt ?? this.route.terrainOptions[0];
     this.stage=stage;
     this.stageCount=stageCount;
-    this.flankPressure=stage>1?{left:operation?.pressure ?? Math.min(stage,4),nextAt:14,anchor:null,held:0}:null;
+    this.flankPressure=stage>1?{left:operation?.pressure ?? Math.min(stage,4),nextAt:14,anchor:null,held:0,low:0}:null;
     const upgrades=profile.upgrades;
     this.player=player.createPlayer(upgrades);
     this.skill=createSkill(upgrades.emp);
@@ -86,7 +89,8 @@ export class Mission {
   updateObjectives(dt) {return updateObjectives(this,dt);}
   enterBoss() {return boss.enterBoss(this);}
   damagePart(part,damage) {
-    if(part===this.jammer) damageJammer(this,part,damage);
+    if(part.hazard) damageStageHazard(this,part,damage);
+    else if(part===this.jammer) damageJammer(this,part,damage);
     else if(part===this.cache) damageCache(this,part,damage);
     else boss.damagePart(this,part,damage);
   }
@@ -106,6 +110,8 @@ export class Mission {
       const [,kind,side]=waves[this.wave++];this.spawnWave(kind,side);
     }
     this.updateObjectives(dt);
+    updateStageChallenges(this,dt,x,y);
+    if(this.status!=='playing') return;
     if(this.time>=bossTime && !this.boss) this.enterBoss();
     this.updateEnemies(dt,x,y);
     if(this.status!=='playing') return;

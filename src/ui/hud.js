@@ -4,6 +4,7 @@ import {flightLevelProgress, MAX_FLIGHT_LEVEL} from '../game/flight-level.js';
 import {drawBeam, drawHitEffect, drawRailCharge, drawShield, drawVolley} from './battle-effects.js';
 import {drawArc, drawCounter, drawLance, drawPhase} from './skill-effects.js';
 import {drawEnemySignals, drawMissileLock} from './enemy-signals.js';
+import {drawStageChallenge} from './stage-challenges.js';
 
 const FONT='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const MONO='"SF Mono",ui-monospace,monospace';
@@ -203,6 +204,7 @@ export class FlightHud {
       c.fillRect(entry,left.y,exit-entry,4);
     }
     const center=this.world(player.x,player.y),reduced=this.view.reduced;
+    drawStageChallenge(this,game.challenge,game.time,unit,reduced);
     drawEnemySignals(this,game.enemies,unit,game.time);
     drawShield(c,player,game.time,center,unit,reduced);
     if(game.enemyMissileLock) drawMissileLock(this,game.enemyMissileLock,center,unit,reduced);
