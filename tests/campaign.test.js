@@ -49,6 +49,8 @@ test('a seeded expedition progresses through every stage and ends at the hundred
     assert.equal(entry.fortress,(index+1)%10===0);
     assert.equal(entry.apex,index===99);
     assert.ok(entry.cadence>0 && entry.pressure<=4);
+    assert.ok(entry.route.bossTime>=(entry.fortress?76:56));
+    assert.ok(entry.route.waves.filter(([time])=>time>=entry.route.bossTime-30).length>=5);
     assert.ok(entry.route.waves.every(([time],i,waves)=>time<entry.route.bossTime && (!i || time>waves[i-1][0])));
     waveSignatures.add(JSON.stringify(entry.route.waves));
     clearStage(game);
@@ -61,6 +63,21 @@ test('a seeded expedition progresses through every stage and ends at the hundred
   assert.equal(waveSignatures.size,100);
   assert.equal(campaign.advance(),null);
   assert.equal(campaign.save(),null);
+});
+
+test('the mission continues through the reinforcement waves before spawning the boss',()=>{
+  const {session}=new Campaign(blankProfile(),()=>.42);
+  const {waves,bossTime}=session.route;
+  const dt=1/60;
+  session.player.invuln=bossTime+1;
+  for(let frame=0;frame<35*60;frame++) session.step(dt);
+  assert.equal(session.boss,null);
+  assert.ok(session.wave<waves.length-3);
+  for(let frame=35*60;frame<=bossTime*60 && session.time+dt<bossTime;frame++) session.step(dt);
+  assert.equal(session.wave,waves.length);
+  assert.equal(session.boss,null);
+  session.step(dt);
+  assert.ok(session.boss);
 });
 
 test('the next stage carries earned upgrades and objective rewards, and retries restore its entry state',()=>{

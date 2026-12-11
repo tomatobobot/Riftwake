@@ -49,10 +49,10 @@ function routeFor(chapter,bag,last,random) {
   return id;
 }
 
-function stageRoute(route,chapter,index,step,bossTime,random) {
+function stageRoute(route,chapter,index,step,openingTime,random,reinforcementRandom) {
   const sign=random()<.5?-1:1;
   const count=8+Math.floor(index/3)+Number(step%3===1);
-  const spacing=(bossTime-3)/count;
+  const spacing=(openingTime-3)/count;
   let wavesLast;
   const waves=Array.from({length:count},(_,i)=>{
     const palette=chapter.waves.filter(kind=>kind!==wavesLast);
@@ -60,6 +60,15 @@ function stageRoute(route,chapter,index,step,bossTime,random) {
     wavesLast=kind;
     return [i===0?1.1:1.3+i*spacing+(random()-.5)*.64,kind,(i%3===0?sign:-sign)];
   });
+  const bossTime=openingTime+(step===9?38:30)+index*.55;
+  const firstReinforcement=waves.at(-1)[0]+4.8,lastReinforcement=bossTime-4;
+  const reinforcementSpan=lastReinforcement-firstReinforcement;
+  const intervals=Math.round(reinforcementSpan/4.6);
+  for(let i=0;i<=intervals;i++) {
+    const kind=pick(chapter.waves.filter(wave=>wave!==wavesLast),reinforcementRandom);
+    waves.push([firstReinforcement+i*reinforcementSpan/intervals,kind,i%2===0?-sign:sign]);
+    wavesLast=kind;
+  }
   const rescueX=(route.dock?1:sign)*Math.abs(route.rescueX);
   const terrain=route.terrain.filter((_,i)=>i!==1 || step%4!==1)
     .map(({at,art},i)=>({at:i===0?0:Number((at/route.bossTime*bossTime).toFixed(2)),art}));
@@ -69,6 +78,7 @@ function stageRoute(route,chapter,index,step,bossTime,random) {
 
 export function buildExpedition(seed) {
   const random=generator(seed),stages=[];
+  const reinforcementRandom=generator(seed^0x81A3F72D);
   let last;
   for(const [chapterIndex,chapter] of CHAPTERS.entries()) {
     const bag=[];
@@ -77,8 +87,8 @@ export function buildExpedition(seed) {
       const routeId=routeFor(chapter,bag,last,random);
       last=routeId;
       const fortress=stage%10===0,apex=stage===EXPEDITION_LENGTH;
-      const bossTime=(fortress?37:26)+chapterIndex*1.15+(step%4)*1.8+Math.floor(random()*4);
-      const route=stageRoute(ROUTES[routeId],chapter,chapterIndex,step,bossTime,random);
+      const openingTime=(fortress?37:26)+chapterIndex*1.15+(step%4)*1.8+Math.floor(random()*4);
+      const route=stageRoute(ROUTES[routeId],chapter,chapterIndex,step,openingTime,random,reinforcementRandom);
       let airframes=step%3===1?['kite',...route.airframes.slice(1)]:
         step%3===2?[route.airframes[0],'shade','bulwark']:route.airframes;
       if(step%2===0) {
