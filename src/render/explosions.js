@@ -8,6 +8,7 @@ const MAX_BLASTS=18;
 const TAU=Math.PI*2;
 const {clamp}=THREE.MathUtils;
 const TRAIL_LIFE=.52;
+const SHARD_SIZES=[1.65,.75,.34];
 
 const particleVertex=`
 attribute vec4 intensity;
@@ -174,17 +175,30 @@ export class ExplosionEffects {
     }
   }
 
-  drawDebris(x,z,size,time,seed,count) {
+  drawDebris(x,z,size,time,seed,count,landingSplashes) {
     const pose=this.pose;
     const first=Math.floor(random(seed+8)*this.debris.length);
     for(let i=0;i<count;i++) {
       const s=seed+i*9.79,angle=random(s)*TAU;
       const throwSpeed=(2.3+random(s+2)*4.2)*Math.sqrt(size);
-      const y=1.05+(1.8+random(s+3)*2.4)*time-4.2*time*time;
-      if(y<.05) continue;
+      const lift=1.8+random(s+3)*2.4;
+      const y=1.05+lift*time-4.2*time*time;
+      const scale=size*SHARD_SIZES[i%SHARD_SIZES.length];
+      const w=scale*(.12+random(s+4)*.132);
+      const zReach=scale*(.09+random(s+5)*.25);
+      if(y<.05) {
+        const {ripples}=this.wreckage;
+        if(landingSplashes && ripples.impacts<ripples.impactLimit/3) {
+          // Solve the shard's height at water entry to keep the splash anchored.
+          const contact=(lift+Math.sqrt(lift*lift+16.8))/8.4;
+          const distance=.08+drift(contact,1.9)*throwSpeed;
+          const width=Math.sqrt(w*zReach);
+          ripples.drawImpact({x:x+Math.cos(angle)*distance,z:z+Math.sin(angle)*distance,width,
+            force:Math.min(.49,.14+width*.55),heading:Math.PI*.5-angle,stretch:1.42,seed:s},time-contact,false);
+        }
+        continue;
+      }
       const spread=.08+drift(time,1.9)*throwSpeed;
-      const w=size*(.10+random(s+4)*.17);
-      const zReach=size*(.08+random(s+5)*.26);
       pose.position.set(x+Math.cos(angle)*spread,y,z+Math.sin(angle)*spread);
       pose.rotation.set(s+time*(7+random(s+6)*10),angle+time*4.6,s*.41+time*(4+random(s+7)*9));
       pose.scale.set(w,w,zReach);
@@ -268,6 +282,7 @@ export class ExplosionEffects {
     this.drawMissileSmoke(mission,afterward,reduced);
     const effects=mission?.effects ?? [];
     const blastLimit=this.lowPower?10:MAX_BLASTS,wreckLimit=this.lowPower?4:MAX_WRECKS;
+    const water=this.wreckage.hasWater(mission);
     let visible=0,wrecks=0;
     for(let i=effects.length-1;i>=0 && visible<blastLimit;i--) {
       const event=effects[i];
@@ -286,7 +301,9 @@ export class ExplosionEffects {
       }
       this.drawFire(x,z,size,time,seed,reduced);
       this.drawSmoke(x,z,size,time,seed+3,reduced);
-      if(!reduced && !missile) this.drawDebris(x,z,wreck?size*.8:size,time,seed+11,this.lowPower || wreck?3:9);
+      if(!reduced && !missile) {
+        this.drawDebris(x,z,wreck?size*.8:size,time,seed+11,this.lowPower || wreck?3:9,water && Boolean(event.airframe));
+      }
       this.drawEmbers(x,z,size,time,seed+21,reduced);
     }
 

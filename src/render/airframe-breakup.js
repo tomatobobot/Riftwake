@@ -11,10 +11,10 @@ const STANDARD={
 };
 
 const MOTION={
-  panel:{thickness:.018,drag:1.96,gravity:2.49,spin:3.5,axes:[.35,.57,1],wake:.88,buoyancy:4.2},
-  rotor:{thickness:.038,drag:1.36,gravity:2.76,spin:2.22,axes:[.37,1.2,.26],wake:1.27,buoyancy:4.55},
-  engine:{thickness:.053,drag:1.24,gravity:3.38,spin:1.82,axes:[.91,.38,.65],wake:1.06,buoyancy:3.15},
-  cell:{thickness:.036,drag:1.46,gravity:2.93,spin:2.45,axes:[.59,.8,.42],wake:.98,buoyancy:3.85}
+  panel:{thickness:.018,drag:1.96,gravity:2.49,spin:3.5,axes:[.35,.57,1],density:.55,buoyancy:4.2},
+  rotor:{thickness:.038,drag:1.36,gravity:2.76,spin:2.22,axes:[.37,1.2,.26],density:1.13,buoyancy:4.55},
+  engine:{thickness:.053,drag:1.24,gravity:3.38,spin:1.82,axes:[.91,.38,.65],density:1.96},
+  cell:{thickness:.036,drag:1.46,gravity:2.93,spin:2.45,axes:[.59,.8,.42],density:1.18,buoyancy:3.85}
 };
 
 function part(name,pivot,polygon,impulse,material,floats=false,burns=false) {

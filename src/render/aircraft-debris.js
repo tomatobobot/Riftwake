@@ -3,12 +3,14 @@ import {aircraftImageId, ATLAS_SIZE} from '../assets.js';
 import {enemyFlightScale, PLAYER_FLIGHT_SCALE} from './aircraft-art.js';
 import {splitAirframe} from './airframe-breakup.js';
 import {random} from './particle-motion.js';
-import {landingTime, MAX_FLOAT_AGE, MAX_FLOATING_PANELS, poseFloatingPanel, WATER_ENTRY,
-  WreckRipples, wreckPosition, wreckRotation} from './floating-wreckage.js';
+import {MAX_FLOAT_AGE, MAX_FLOATING_PANELS, panelContact, poseFloatingPanel, WATER_ENTRY,
+  wreckPosition, wreckRotation} from './floating-wreckage.js';
+import {MAX_SPLASH_AGE, WreckRipples} from './wreck-water.js';
 import {uploadInstances} from './instance-upload.js';
 import {waterMaskSampling} from './water-mask.js';
 
 export const MAX_WRECKS=8;
+const MAX_CONTACT_AGE=2.6;
 
 function panelGeometry(frame,part) {
   const {polygon,pivot}=part;
@@ -38,6 +40,15 @@ function panelGeometry(frame,part) {
   return geometry;
 }
 
+function panelWidth(polygon,span) {
+  let area=0;
+  for(let i=0;i<polygon.length;i++) {
+    const [ax,ay]=polygon[i],[bx,by]=polygon[(i+1)%polygon.length];
+    area+=ax*by-ay*bx;
+  }
+  return Math.sqrt(Math.abs(area)*.5)*span;
+}
+
 function trajectory(event,panel,index,span) {
   const {airframe:frame}=event;
   const scale=frame.player?PLAYER_FLIGHT_SCALE:enemyFlightScale(frame.kind);
@@ -53,7 +64,7 @@ function trajectory(event,panel,index,span) {
   const shiftX=throwX*thrust,shiftZ=throwZ*thrust;
   const spin=(index%2===0?-1:1)*panel.physics.spin*(.82+random(seed+2)*.43);
   return {
-    panel,start,scale,yaw,bank,seed,
+    panel,start,scale,yaw,bank,seed,width:panel.width*scale,
     vx:Math.cos(yaw)*shiftX+Math.sin(yaw)*shiftZ+THREE.MathUtils.clamp(frame.vx*.44,-3.8,3.8),
     vz:Math.cos(yaw)*shiftZ-Math.sin(yaw)*shiftX-THREE.MathUtils.clamp(frame.vy*.44,-5,5),
     lift:lift+random(seed+4)*.42,spin
@@ -88,7 +99,7 @@ export class AircraftDebris {
     this.aircraft=aircraft;
     this.surface=surface;
     this.floatLimit=lowPower?8:MAX_FLOATING_PANELS;
-    this.ripples=new WreckRipples(scene,surface);
+    this.ripples=new WreckRipples(scene,surface,lowPower);
     this.templates=new Map();
     this.paths=new WeakMap();
     this.active=new Set();
@@ -119,7 +130,7 @@ export class AircraftDebris {
       mesh.count=0;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(mesh);
-      return {...part,mesh};
+      return {...part,mesh,width:panelWidth(part.polygon,frame.span)};
     });
     const template={span:frame.span,panels};
     this.templates.set(kind,template);
@@ -129,7 +140,7 @@ export class AircraftDebris {
   begin() {
     for(const mesh of this.active) mesh.count=0;
     this.active.clear();
-    this.ripples.mesh.count=0;
+    this.ripples.begin();
   }
 
   pathsFor(event,route) {
@@ -167,26 +178,38 @@ export class AircraftDebris {
     return paths.find(path=>path.panel.burns);
   }
 
+  hasWater(mission) {
+    return mission && mission.route.surface!=='mars' && mission.route.surface!=='orbit' && this.surface.maskReady.value;
+  }
+
   drawFloating(mission,time,reduced) {
     const {surface,pose,patina}=this;
-    if(!mission || mission.route.surface==='mars' || mission.route.surface==='orbit' || !surface.maskReady.value) return;
+    if(!this.hasWater(mission)) return;
     const {aircraftWrecks,routeId}=mission;
     const current=surface.surfaceSize.value.y*(reduced?.013:.039);
-    for(let i=aircraftWrecks.length-1;i>=0 && this.ripples.mesh.count<this.floatLimit;i--) {
+    const contactKey=reduced?'reducedContact':'contact';
+    let floating=0;
+    for(let i=aircraftWrecks.length-1;i>=0;i--) {
+      if(floating>=this.floatLimit && this.ripples.impacts>=this.ripples.impactLimit) break;
       const event=aircraftWrecks[i],fall=time-event.startedAt;
-      if(fall>MAX_FLOAT_AGE) break;
-      if(fall<.48) continue;
+      if(fall>MAX_FLOAT_AGE || fall>MAX_CONTACT_AGE && floating>=this.floatLimit) break;
+      if(fall<.39) continue;
       const paths=this.pathsFor(event,routeId);
       if(!paths) continue;
       for(const path of paths) {
-        if(!path.panel.floats || this.ripples.mesh.count>=this.floatLimit) continue;
-        const impact=landingTime(path,reduced),age=fall-impact;
+        if(fall>MAX_CONTACT_AGE && (!path.panel.floats || floating>=this.floatLimit)) continue;
+        const contact=path[contactKey] ??=panelContact(path,reduced);
+        const impact=contact.time,age=fall-impact;
+        if(age<0) continue;
+        if(age<MAX_SPLASH_AGE) this.ripples.drawImpact(contact,age,reduced);
+        if(!path.panel.floats || floating>=this.floatLimit) continue;
         const life=path.panel.physics.buoyancy+random(path.seed+7)*.85;
-        if(age<0 || age>=life) continue;
+        if(age>=life) continue;
         const sink=poseFloatingPanel(pose,path,impact,age,life,current,reduced);
         patina.copy(this.cold).lerp(this.wet,Math.min(1,age*4)).lerp(this.submerged,sink);
         this.place(path,patina);
-        this.ripples.draw(pose.position.x,pose.position.z,age,path.scale*path.panel.physics.wake*1.6,path.seed,sink,reduced);
+        this.ripples.drawWake(pose.position.x,pose.position.z,age,path.width,path.seed,sink,reduced);
+        floating++;
       }
     }
   }

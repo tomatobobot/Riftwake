@@ -7,7 +7,7 @@ import {upgradeAirframe} from '../src/game/player.js';
 import {MAX_AIRCRAFT_WRECKS} from '../src/game/rules.js';
 import {AircraftDebris} from '../src/render/aircraft-debris.js';
 import {splitAirframe} from '../src/render/airframe-breakup.js';
-import {landingTime,poseFloatingPanel,wreckPosition} from '../src/render/floating-wreckage.js';
+import {landingTime,panelContact,poseFloatingPanel,wreckPosition} from '../src/render/floating-wreckage.js';
 
 test('aircraft destruction snapshots the airframe and its motion while surface targets use a normal blast',()=>{
   const game=new Mission(blankProfile());
@@ -134,4 +134,49 @@ test('floating fragments outlive the blast and respect the mobile and session li
   wreckage.drawFloating(mission,mission.time+8,false);
   assert.equal(wreckage.ripples.mesh.count,0);
   assert.equal(wreckage.active.size,0);
+});
+
+test('a heavy sinking tail and a broad light wing produce distinct splashes at their own impact points',()=>{
+  const scene=new Scene(),texture=new Texture();
+  const frame={left:24,top:24,size:640,span:2.78,light:1.28};
+  const surface={maskReady:{value:true},surfaceSize:{value:new Vector2(15.2,25)}};
+  const debris=new AircraftDebris(scene,{wreckSource:()=>({frame,texture})},surface,true);
+  const mission=new Mission(blankProfile()),p=mission.player;
+  p.y=0;
+  mission.destroyAircraft(p,2.3);
+  const paths=debris.pathsFor(mission.aircraftWrecks[0],mission.routeId);
+  const wing=paths.find(path=>path.panel.name==='port-wing');
+  const tail=paths.find(path=>path.panel.name==='tail');
+  assert.ok(wing.width>tail.width*2);
+  const light=panelContact(wing,false),heavy=panelContact(tail,false);
+  assert.ok(!tail.panel.floats && heavy.time<light.time);
+  assert.ok(heavy.force>light.force && light.stretch>heavy.stretch);
+
+  const {ripples}=debris;
+  for(const contact of [light,heavy]) {
+    ripples.begin();
+    ripples.drawImpact(contact,.12,false);
+    assert.ok(ripples.spray.count>0);
+    const matrix=new Matrix4();
+    ripples.mesh.getMatrixAt(0,matrix);
+    assert.ok(Math.abs(matrix.elements[12]-contact.x)<1e-6 && Math.abs(matrix.elements[14]-contact.z)<1e-6);
+  }
+  const denseSpray=ripples.spray.count;
+  ripples.begin();
+  ripples.drawImpact(light,.12,false);
+  assert.ok(ripples.spray.count<denseSpray);
+
+  debris.begin();
+  debris.drawFloating(mission,heavy.time+.12,false);
+  assert.ok(ripples.impacts>0);
+  assert.equal(debris.active.size,0);
+  debris.begin();
+  debris.drawFloating(mission,heavy.time+.12,true);
+  assert.ok(ripples.impacts>0 && ripples.spray.count===0);
+
+  debris.begin();
+  mission.route={...mission.route,surface:'mars'};
+  debris.drawFloating(mission,heavy.time+.12,false);
+  assert.equal(ripples.mesh.count,0);
+  assert.equal(ripples.spray.count,0);
 });
