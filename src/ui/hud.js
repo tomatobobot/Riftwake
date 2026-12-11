@@ -248,7 +248,7 @@ export class FlightHud {
     const width=Math.min(this.w*.48,204),left=(this.w-width)/2;
     this.plate(left,70,width,26);
     const core=boss.parts[2],exposed=boss.final && boss.phase>1 && !core.locked;
-    const fortress=boss.apex?'终极堡垒':fortressName ?? '深海堡垒';
+    const fortress=boss.finale?'终极堡垒':boss.apex?'百关旗舰':fortressName ?? '深海堡垒';
     const label=boss.final?(exposed?`${fortress} · 核心开放`:boss.phase===1?fortress:`${fortress} · 装甲闭合`):name;
     this.text(label,this.w/2,80,{color:exposed?SHIELD:AMBER,size:10,align:'center'});
     const padding=8;

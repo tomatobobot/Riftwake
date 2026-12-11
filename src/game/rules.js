@@ -1,6 +1,6 @@
 export const FIELD = { halfWidth: 7.6, halfHeight: 12 };
 export const BOSS_TIME = 80;
-export const EXPEDITION_LENGTH = 100;
+export const EXPEDITION_LENGTH = 200;
 export const MAX_PROJECTILES = 740;
 export const MAX_AIRCRAFT_WRECKS = 12;
 export const PROJECTILE_LIFE = { player: 1.8, hostile: 6 };

@@ -4,6 +4,7 @@ import {Mission} from '../src/game/mission.js';
 import {AIRCRAFT} from '../src/game/equipment.js';
 import {ROUTES} from '../src/game/routes.js';
 import {buildExpedition} from '../src/game/expedition.js';
+import {EXPEDITION_LENGTH} from '../src/game/rules.js';
 import {blankProfile,loadProfile} from '../src/game/progress.js';
 import {earnExperience} from '../src/game/flight-level.js';
 import {equipSkill} from '../src/game/skills.js';
@@ -95,7 +96,7 @@ test('standalone routes keep their refit pools and the expedition can drop every
     assert.equal(g.player.aircraft,'player');
   }
   for(const operation of buildExpedition(42)) {
-    const g=new Mission(blankProfile(),{operation,stage:operation.stage,stageCount:100});
+    const g=new Mission(blankProfile(),{operation,stage:operation.stage,stageCount:EXPEDITION_LENGTH});
     for(let count=0;count<31;count++) destroy(g,1);
     const drops=airframes(g);
     assert.deepEqual(drops.map(item=>item.airframe),operation.airframes);

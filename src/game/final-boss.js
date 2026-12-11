@@ -15,7 +15,7 @@ function queueAttack(mission) {
   } else {
     const side=p.x>0?-1:1,first=clamp(p.x+side*2.7,-5.3,5.3);
     const direction=first>0?-1:1;
-    const ranks=b.phase===2?2:b.apex?4:3;
+    const ranks=b.phase===2?2:b.finale?5:b.apex?4:3;
     const gaps=Array.from({length:ranks},(_,i)=>{
       const x=first+direction*i*(b.apex?2.34:2.65);
       return Math.abs(x)>5.65?Math.sign(x)*(11.3-Math.abs(x)):x;

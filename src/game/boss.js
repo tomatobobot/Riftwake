@@ -14,7 +14,8 @@ export function enterBoss(mission) {
   const cut=mission.marks.jammer;
   const offset=final?3.08:2.1;
   const mars=mission.route.surface==='mars';
-  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,mars,apex:mission.operation?.apex,shutterOpen:0,parts:[
+  mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,mars,
+    apex:mission.operation?.apex,finale:mission.operation?.finale,shutterOpen:0,parts:[
     {id:'port',offset:-offset,x:-offset,y:15,radius:1.0,hp:cut?0:turretHp,maxHp:turretHp,dead:cut},
     {id:'starboard',offset,x:offset,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
     {id:'core',offset:0,x:0,y:15,radius:1.24,hp:coreHp,maxHp:coreHp,locked:true}
@@ -43,7 +44,10 @@ export function damagePart(mission,part,damage) {
   if(mission.boss.parts.slice(0,2).every(p=>p.dead)) {
     boss.phase=2;boss.timer=1.1;boss.pattern=0;
     const reinforces=!boss.cut && (mission.stage>=2 || mission.route.dock);
-    if(reinforces) mission.spawnWave(boss.mars?'marsConvoy':'guard',mission.player.x<0?1:-1);
+    if(reinforces) {
+      const formation=boss.mars?'marsConvoy':mission.operation?.reinforcement ?? 'guard';
+      mission.spawnWave(formation,mission.player.x<0?1:-1);
+    }
     if(boss.final) {
       startFinalCore(mission,2);
     } else {

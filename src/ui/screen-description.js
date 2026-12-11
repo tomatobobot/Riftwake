@@ -1,6 +1,6 @@
 import {AIRCRAFT} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
-import {OVERDRIVE} from '../game/rules.js';
+import {EXPEDITION_LENGTH, OVERDRIVE} from '../game/rules.js';
 
 export function describeScreen({screen,profile,session,campaign}) {
   if(screen==='records') {
@@ -17,6 +17,6 @@ export function describeScreen({screen,profile,session,campaign}) {
   const player=screen==='playing' || screen==='paused'?session.player:null;
   const grazes=player?.grazeGoal ?? OVERDRIVE.grazes;
   const aircraft=player?`第 ${session.stage} 关，共 ${session.stageCount} 关。${session.route.name}。当前战机是${AIRCRAFT[player.aircraft].name}。`:
-    '百关远征自动安排航线，进度在关卡之间保存。';
+    `${EXPEDITION_LENGTH} 关远征自动安排航线，进度在关卡之间保存。`;
   return `${aircraft}方向键、WASD 或拖动飞行。主炮自动开火，拾取改装会升级战机。近距离擦过 ${grazes} 发敌弹会触发火力过载。拾取的技能会视战况自动使用。空格或点击技能键可提前释放，Esc 暂停。`;
 }

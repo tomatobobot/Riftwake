@@ -1,6 +1,7 @@
 import {ATLAS_SIZE, SKILL_IMAGES} from '../assets.js';
 import {SKILLS} from '../game/equipment.js';
 import {ROUTES} from '../game/routes.js';
+import {EXPEDITION_LENGTH} from '../game/rules.js';
 import {CanvasControls} from './controls.js';
 
 const FONT='Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
@@ -164,9 +165,9 @@ export class GameInterface {
     const bw=Math.min(300,w-28),bx=cx-bw/2;
     const startH=short?44:52,ctaY=y+h-(short?12:Math.min(42,Math.max(20,innerHeight*.05)))-20-startH;
     const saved=profile.expedition;
-    this.button('start',saved?`继续第 ${saved.stage} 关`:'开始百关远征',bx,ctaY,bw,startH,{kind:'primary'});
+    this.button('start',saved?`继续第 ${saved.stage} 关`:`开始 ${EXPEDITION_LENGTH} 关远征`,bx,ctaY,bw,startH,{kind:'primary'});
     if(saved) this.button('new-expedition','重新开始远征',bx,ctaY-50,bw,44,{
-      label:'重新开始百关远征，覆盖当前进度'
+      label:`重新开始 ${EXPEDITION_LENGTH} 关远征，覆盖当前进度`
     });
     this.text(this.touch.matches?'拖动飞行 · 主炮自动开火':'WASD 移动 · 主炮自动开火',cx,ctaY+startH+15,{
       align:'center',size:12,color:'#c2d0ce',weight:500
