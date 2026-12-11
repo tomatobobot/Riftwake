@@ -1,5 +1,5 @@
 import {angleDelta, approach, clamp, distance} from './math.js';
-import {FIELD, MAX_PROJECTILES} from './rules.js';
+import {BOSS_DAMAGE, FIELD, MAX_PROJECTILES} from './rules.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 const WARNING=1.05, INTERVAL=8.5;
@@ -7,12 +7,13 @@ const START_SPEED=7.2, MAX_SPEED=13.4, TURN_RATE=1.65;
 const LIFE=3.05, TRACK_TIME=1.75, TRACK_ANGLE=1.05;
 
 export function updateEnemyMissiles(mission,dt) {
-  if(mission.boss || mission.player.decoy>0) {
+  const {boss,player}=mission;
+  if(boss && !boss.weaponPods || player.decoy>0) {
     mission.enemyMissileLock=null;
     return;
   }
 
-  const player=mission.player,lock=mission.enemyMissileLock;
+  const lock=mission.enemyMissileLock;
   if(lock) {
     const source=lock.source;
     const inView=Math.abs(source.x)<W && Math.abs(source.y)<H;
@@ -30,17 +31,18 @@ export function updateEnemyMissiles(mission,dt) {
     const x=source.x+dx*.78,y=source.y+dy*.78;
     mission.bullets.add({
       x,y,vx:dx*START_SPEED,vy:dy*START_SPEED,owner:'enemy',style:'enemyMissile',
-      damage:1,life:LIFE,grazed:false,guidance:{heading,speed:START_SPEED,age:0,tracking:true}
+      damage:boss?BOSS_DAMAGE.missile:1,life:LIFE,grazed:false,guidance:{heading,speed:START_SPEED,age:0,tracking:true}
     });
     source.missileFired=true;
-    mission.nextEnemyMissileAt=mission.time+INTERVAL;
+    mission.nextEnemyMissileAt=mission.time+(boss?4.4:INTERVAL);
     mission.flash(x,y,'enemyMissileLaunch',.75);
     mission.audio.push('enemyMissile');
     return;
   }
 
   if(mission.time<mission.nextEnemyMissileAt) return;
-  const source=mission.enemies.find(enemy=>{
+  if(boss && (boss.parts[0].dead || boss.y>10.4)) return;
+  const source=boss?boss.parts[0]:mission.enemies.find(enemy=>{
     if(enemy.dead || enemy.missileFired || enemy.phase!=='entry' ||
       (enemy.type!=='carrier' && enemy.type!=='warden' && enemy.type!=='bastion' && enemy.type!=='magnetar')) return false;
     if(Math.abs(enemy.x)>W-.4 || enemy.y>H-1.1 || enemy.y<player.y+2.4) return false;
@@ -48,7 +50,8 @@ export function updateEnemyMissiles(mission,dt) {
     return range>=6 && range<=16;
   });
   if(!source) return;
-  mission.enemyMissileLock={source,left:WARNING,duration:WARNING};
+  const duration=boss?1.18:WARNING;
+  mission.enemyMissileLock={source,left:duration,duration};
   mission.audio.push('missileLock');
 }
 

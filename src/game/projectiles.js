@@ -77,9 +77,9 @@ export function updateBullets(mission,dt) {
       const t=p.phase?Infinity:sweptHitTime(b.x,b.y,endX,endY,p.x,p.y,.29*p.hitbox,.36*p.hitbox);
       if(t<hit) {
         victim=p;
-        const damaged=mission.damagePlayer(b);
+        const damaged=mission.damagePlayer(b,b.damage);
         if(damaged && b.guidance) {
-          mission.flash(b.x+(endX-b.x)*t,b.y+(endY-b.y)*t,'missileBlast',.65);
+          mission.flash(b.x+(endX-b.x)*t,b.y+(endY-b.y)*t,'missileBlast',b.damage>1?1.03:.65);
           mission.audio.push('missileImpact');
         }
       }

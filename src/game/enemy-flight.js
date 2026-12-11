@@ -223,7 +223,11 @@ export function protectedBy(enemy) {
 export function moveEnemy(mission,enemy,drone,dt) {
   const x=enemy.x,y=enemy.y;
   const combatY=mission.player.y;
-  if(enemy.type==='flanker') flank(mission,enemy,dt);
+  if(enemy.cargo) {
+    if(enemy.phase==='entry' && enemy.phaseAge>=1.35) enter(enemy,'breakaway');
+    const escaping=enemy.phase==='breakaway';
+    steer(enemy,enemy.side*(escaping?W+2.8:3.7),escaping?10.4:6.3,dt,escaping?4.5:3.7);
+  } else if(enemy.type==='flanker') flank(mission,enemy,dt);
   else if(enemy.type==='diver') dive(mission,enemy,dt);
   else if(enemy.type==='warden') shieldShip(mission,enemy,dt);
   else if(enemy.type==='weaver' || enemy.type==='mirror' || enemy.type==='fracture' || enemy.type==='spider') dodgeShot(mission,enemy,dt);

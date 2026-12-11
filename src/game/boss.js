@@ -1,4 +1,4 @@
-import {FIELD} from './rules.js';
+import {BOSS_DAMAGE, FIELD} from './rules.js';
 import {approach, clamp} from './math.js';
 import {earnExperience} from './flight-level.js';
 import {startFinalCore, updateFinalBoss} from './final-boss.js';
@@ -14,8 +14,9 @@ export function enterBoss(mission) {
   const cut=mission.marks.jammer;
   const offset=final?3.08:2.1;
   const mars=mission.route.surface==='mars';
+  const weaponPods=mission.operation?.encounter==='weaponBoss' && !final;
   mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,mars,orbit:mission.route.surface==='orbit',
-    apex:mission.operation?.apex,finale:mission.operation?.finale,shutterOpen:0,parts:[
+    weaponPods,apex:mission.operation?.apex,finale:mission.operation?.finale,shutterOpen:0,parts:[
     {id:'port',offset:-offset,x:-offset,y:15,radius:1.0,hp:cut?0:turretHp,maxHp:turretHp,dead:cut},
     {id:'starboard',offset,x:offset,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
     {id:'core',offset:0,x:0,y:15,radius:1.24,hp:coreHp,maxHp:coreHp,locked:true}
@@ -23,7 +24,10 @@ export function enterBoss(mission) {
   if(mission.jammer) mission.jammer.dead=true;
   if(mission.cache) mission.cache.dead=true;
   mission.structures=mission.boss.parts;
-  mission.setRadio(cut?'左炮停机 · 攻击右炮舱':final?'破坏两侧炮台':'先击毁两侧炮舱',4);mission.audio.push('warning');
+  mission.enemyMissileLock=null;
+  if(weaponPods) mission.nextEnemyMissileAt=mission.time+1.8;
+  const briefing=weaponPods?'左舱追踪弹 · 右舱压制炮':final?'破坏两侧炮台':'先击毁两侧炮舱';
+  mission.setRadio(cut?'左炮停机 · 攻击右炮舱':briefing,4);mission.audio.push('warning');
 }
 
 export function damagePart(mission,part,damage) {
@@ -38,11 +42,12 @@ export function damagePart(mission,part,damage) {
   }
   if(part.hp>0) return;
   part.dead=true;part.destroyedAt=boss.age;
+  if(mission.enemyMissileLock?.source===part) mission.enemyMissileLock=null;
   mission.flash(part.x,part.y,'blast',boss.final && part.id==='core'?3.2:2);mission.audio.push('blast');
   mission.score+=part.id==='core'?5800:1400;
   if(part.id==='core') {mission.status='victory';return;}
   earnExperience(mission,62);
-  if(mission.boss.parts.slice(0,2).every(p=>p.dead)) {
+  if(boss.parts[0].dead && boss.parts[1].dead) {
     boss.phase=2;boss.timer=1.1;boss.pattern=0;
     const reinforces=!boss.cut && (mission.stage>=2 || mission.route.dock);
     if(reinforces) {
@@ -56,6 +61,8 @@ export function damagePart(mission,part,damage) {
       mission.setRadio(reinforces?'核心暴露 · 敌方增援':'核心暴露 · 躲避光束',4);
       mission.audio.push('warning');
     }
+  } else if(boss.weaponPods) {
+    mission.setRadio(part.id==='port'?'追踪弹停火':'压制炮停火',2.3);
   }
 }
 
@@ -82,8 +89,8 @@ export function updateBoss(mission,dt) {
   } else if(b.beam) {
     const beam=b.beam;beam.age+=dt;
     const firing=beam.age-beam.warning;
-    if(firing>=0 && firing<beam.active && Math.abs(p.x-beam.x)<beam.width/2+.26 && p.y<beam.from) {
-      mission.damagePlayer({x:beam.x,y:beam.from});
+    if(!beam.hit && firing>=0 && firing<beam.active && Math.abs(p.x-beam.x)<beam.width/2+.26 && p.y<beam.from) {
+      beam.hit=mission.damagePlayer({x:beam.x,y:beam.from},BOSS_DAMAGE.beam);
     }
     if(firing>=beam.active) b.beam=null;
   }
@@ -98,7 +105,14 @@ export function updateBoss(mission,dt) {
   b.pattern++;
   const routeId=mission.route.bossPattern ?? mission.routeId;
   const ice=routeId==='ice',harbor=routeId==='harbor';
-  if(b.phase===1 && b.mars) {
+  if(b.phase===1 && b.weaponPods) {
+    const cannon=b.parts[1];
+    if(!cannon.dead) {
+      const ahead=clamp(p.x+p.vx*.25,-W+.45,W-.45);
+      mission.fan(cannon,{x:ahead,y:p.y},.17,7,11.4,'enemy','strike');
+    }
+    b.timer=1.45;
+  } else if(b.phase===1 && b.mars) {
     for(const part of b.parts.slice(0,2)) {
       if(part.dead) continue;
       const shift=Math.sign(part.offset)*(b.pattern%2===0?1.55:-1.55);
@@ -113,7 +127,7 @@ export function updateBoss(mission,dt) {
     startBeam(mission);
   } else {
     mission.fan(b,p,.16,9,9.6);
-    if(!b.cut) mission.fan({x:b.x-2,y:b.y},p,.27,3,6.4);
+    if(!b.cut && !b.weaponPods) mission.fan({x:b.x-2,y:b.y},p,.27,3,6.4);
     b.timer=1.7;
   }
 }

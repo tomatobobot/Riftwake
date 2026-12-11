@@ -110,7 +110,8 @@ export class FlightHud {
     const active=player.overdrive>0;
     const module=MODULES[player.combatModule];
     const color=active?'#ffe3a3':module?.color ?? '#a9d9df';
-    const label=active?'火力过载':player.pulseSpreadReady?'散射待发':module?.short ?? '擦弹充能';
+    const spread=player.pulseSpreadReady || player.splitBursts>0;
+    const label=active?'火力过载':spread?'散射待发':module?.short ?? '擦弹充能';
     this.plate(x,y,108,wide?49:39);
     this.text(label,x+9,y+13,{size:11,color});
     if(game.stageCount>1) this.text(`${game.stage}/${game.stageCount}`,x+99,y+13,{size:10,color:MINT,align:'right',mono:true});
@@ -254,8 +255,8 @@ export class FlightHud {
     const padding=8;
     if(boss.phase===1) {
       const segment=width/2-padding-3;
-      this.bar(left+padding,88,segment,3,boss.parts[0].hp/boss.parts[0].maxHp,AMBER);
-      this.bar(this.w/2+3,88,segment,3,boss.parts[1].hp/boss.parts[1].maxHp,AMBER);
+      this.bar(left+padding,88,segment,3,boss.parts[0].hp/boss.parts[0].maxHp,boss.weaponPods?'#ff91a3':AMBER);
+      this.bar(this.w/2+3,88,segment,3,boss.parts[1].hp/boss.parts[1].maxHp,boss.weaponPods?SHIELD:AMBER);
     } else {
       this.bar(left+padding,87,width-padding*2,3,core.hp/core.maxHp,exposed?SHIELD:'#ffa383');
       if(exposed) {

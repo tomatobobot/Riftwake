@@ -2,7 +2,7 @@ import {FIELD} from './rules.js';
 import {approach, distance} from './math.js';
 import {refillShield} from './player.js';
 import {earnExperience} from './flight-level.js';
-import {dropCacheSupply} from './pickups.js';
+import {dropBonusSupply} from './pickups.js';
 
 const H=FIELD.halfHeight;
 
@@ -15,7 +15,7 @@ function updateJammer(mission,dock,dt) {
       expiresAt:mission.time+dock.jammerWindow
     };
     mission.structures.push(mission.jammer);
-    mission.setRadio('左侧靠近拆塔 · 右侧救援',3.6);
+    mission.setRadio(mission.operation?.encounter==='crossroads'?'左侧拆塔 · 右侧救援维修':'左侧靠近拆塔 · 右侧救援',3.6);
     mission.audio.push('warning');
   }
   const jammer=mission.jammer;
@@ -34,6 +34,7 @@ export function damageJammer(mission,jammer,damage) {
   if(jammer.hp>0) return;
   jammer.dead=true;
   mission.marks.jammer=true;
+  if(mission.operation?.encounter==='crossroads' && mission.rescue) mission.rescue.state='missed';
   mission.score+=1100;
   earnExperience(mission,80);
   mission.flash(jammer.x,jammer.y,'blast',1.5);
@@ -63,7 +64,7 @@ export function damageCache(mission,cache,damage) {
   earnExperience(mission,22);
   mission.flash(cache.x,cache.y,'blast',.82);
   mission.audio.push('blast');
-  dropCacheSupply(mission,cache);
+  dropBonusSupply(mission,cache,cache.kind);
 }
 
 export function updateObjectives(mission,dt) {
@@ -87,7 +88,15 @@ export function updateObjectives(mission,dt) {
     if(dock && distance(rescue,p)<=dock.escortRange) rescue.escort+=dt;
     if(dock?rescue.escort>=dock.escortTime:rescue.age>=3.15) {
       rescue.state='saved';mission.marks.rescue=true;mission.score+=1000;earnExperience(mission,95);
-      mission.setRadio('救援成功');mission.audio.push('pickup');
+      if(mission.operation?.encounter==='crossroads') {
+        if(mission.jammer) mission.jammer.dead=true;
+        p.hull=Math.min(p.maxHull,p.hull+2);
+        refillShield(mission);
+        mission.setRadio('救援成功 · 机体与护盾补给');
+      } else {
+        mission.setRadio('救援成功');
+      }
+      mission.audio.push('pickup');
     } else if(dock && rescue.age>=6.5) {
       rescue.state='lost';mission.setRadio('护送超时');mission.audio.push('warning');
     }

@@ -1,6 +1,6 @@
 import {ENEMIES, FIELD} from './rules.js';
 import {moveEnemy, protectedBy} from './enemy-flight.js';
-import {dropPickup} from './pickups.js';
+import {dropBonusSupply, dropPickup} from './pickups.js';
 import {earnExperience} from './flight-level.js';
 import {sweptEllipseTime} from './swept-hit.js';
 
@@ -146,6 +146,13 @@ export function spawnWave(mission,kind,side) {
     mission.spawn('spider',-side*2.5,13.7,side);
     mission.spawn('interceptor',side*1.4,13.25,-side);
     mission.spawn('skimmer',-side*5.3,14.8,side);
+  } else if(kind==='courier') {
+    const courier=mission.spawn('thief',side*5.85,11.4);
+    courier.cargo='splitCell';
+    courier.interval=0;
+    mission.spawn('interceptor',side*2.45,12.9,-side);
+    mission.setRadio('拦截运货机 · 散射晶片',3);
+    mission.audio.push('warning');
   } else {
     mission.spawn('gunship',side*3.5,13);
     [0,1,2].forEach(i=>mission.spawn('skimmer',side*(2.4-i*3.4),13.6+i*.73,-side));
@@ -163,6 +170,10 @@ export function damageEnemy(mission,enemy,amount) {
   enemy.dead=true;mission.kills++;mission.score+=enemy.bounty*10;
   earnExperience(mission,enemy.bounty);
   dropPickup(mission,enemy);
+  if(enemy.cargo) {
+    dropBonusSupply(mission,enemy,enemy.cargo);
+    mission.setRadio('货物掉落 · 飞近拾取',2.3);
+  }
   if(enemy.type==='turret') mission.flash(enemy.x,enemy.y,'blast',enemy.radius);
   else mission.destroyAircraft(enemy,enemy.radius);
   mission.audio.push('blast');
@@ -203,6 +214,11 @@ export function updateEnemies(mission,dt,playerFromX=mission.player.x,playerFrom
     collideAirframes(mission,e,x,y,playerFromX,playerFromY);
     if(e.y<-H-2 || e.phase==='breakaway' && (Math.abs(e.x)>W+1.8 || e.y>H+2.4)) {
       e.dead=true;
+      if(e.cargo) {
+        mission.spawn('warden',e.side*3.95,13.2);
+        mission.setRadio('运货机逃脱 · 护盾舰增援',2.5);
+        mission.audio.push('warning');
+      }
       continue;
     }
     const fires=e.interval>0 && e.phase!=='sidestep';

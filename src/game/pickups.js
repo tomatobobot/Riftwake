@@ -39,10 +39,10 @@ function dropAtEnemy(mission,enemy,item,drift=0) {
   });
 }
 
-export function dropCacheSupply(mission,cache) {
+export function dropBonusSupply(mission,source,kind) {
   const nearby=mission.pickups.filter(isConsumable);
   if(nearby.length>=MAX_CONSUMABLES) mission.pickups.splice(mission.pickups.indexOf(nearby[0]),1);
-  dropAtEnemy(mission,cache,{kind:cache.kind});
+  dropAtEnemy(mission,source,{kind});
 }
 
 export function dropPickup(mission,enemy) {

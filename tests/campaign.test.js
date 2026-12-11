@@ -93,6 +93,51 @@ test('the mission continues through the reinforcement waves before spawning the 
   assert.equal(session.terrainArt,art);
 });
 
+test('opening encounters teach interception, support and weapon targeting, then recur across the expedition',()=>{
+  const campaign=new Campaign(blankProfile(),()=>.42),{stages}=campaign;
+  assert.deepEqual(stages.slice(0,3).map(({encounter})=>encounter),['courier','crossroads','weaponBoss']);
+  for(const encounter of ['courier','crossroads','weaponBoss']) {
+    assert.ok(stages.some(entry=>entry.stage>100 && entry.encounter===encounter));
+  }
+  for(const {route,encounter} of stages) {
+    assert.equal(route.waves.filter(([,kind])=>kind==='courier').length,Number(encounter==='courier'));
+  }
+});
+
+test('intercepting the timed courier drops scatter ammunition and letting it leave calls a shield ship',()=>{
+  const campaign=new Campaign(blankProfile(),()=>0);
+  const main=campaign.session;
+  const index=main.route.waves.findIndex(([,kind])=>kind==='courier');
+  function startEncounter(mission) {
+    mission.wave=index;
+    mission.time=mission.route.waves[index][0]-1/60;
+    mission.step(1/30);
+    const courier=mission.enemies.find(enemy=>enemy.cargo==='splitCell');
+    assert.ok(courier);
+    return courier;
+  }
+
+  const courier=startEncounter(main);
+  main.fire(courier.x,courier.y-1.2,0,24,'player',courier.hp);
+  main.updateBullets(.07);
+  assert.ok(courier.dead);
+  const loot=main.pickups.find(item=>item.kind==='splitCell');
+  assert.ok(loot);
+  Object.assign(main.player,{x:loot.x,y:loot.y-.75});
+  main.step(1/60);
+  assert.equal(main.player.splitBursts,3);
+  main.step(1/60);
+  assert.equal(main.player.splitBursts,2);
+  assert.equal(main.bullets.active.filter(b=>b.style==='pulse').length,4);
+
+  const escape=campaign.retry();
+  const fleeing=startEncounter(escape);
+  for(let i=0;i<360 && !fleeing.dead;i++) escape.updateEnemies(1/60);
+  assert.ok(fleeing.dead);
+  assert.equal(escape.enemies.filter(enemy=>enemy.type==='warden').length,1);
+  assert.equal(escape.pickups.length,0);
+});
+
 test('distinct Mars visits cover its three landscapes and introduce the Mars guard',()=>{
   const profile=blankProfile(),campaign=new Campaign(profile,()=>.42);
   const visits=campaign.stages.filter(entry=>entry.routeId==='mars');

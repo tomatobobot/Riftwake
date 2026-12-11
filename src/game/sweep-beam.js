@@ -1,4 +1,5 @@
 import {clamp} from './math.js';
+import {BOSS_DAMAGE} from './rules.js';
 
 export const SWEEP_MOUNT=2.3;
 export const SWEEP_MUZZLE=.57;
@@ -35,6 +36,8 @@ export function updateSweep(mission,beam,dt) {
   beam.from=mission.boss.y-SWEEP_MOUNT;
   beam.heading=beam.start+(beam.end-beam.start)*t*t*(3-2*t);
   if(wasCharging && firing>=0 && firing<beam.active) mission.audio.push('bossSweep');
-  if(hitsSweep(beam,mission.player)) mission.damagePlayer({x:beam.x,y:beam.from});
+  if(!beam.hit && hitsSweep(beam,mission.player)) {
+    beam.hit=mission.damagePlayer({x:beam.x,y:beam.from},mission.boss.apex?BOSS_DAMAGE.flagshipSweep:BOSS_DAMAGE.beam);
+  }
   if(firing>=beam.active+beam.release) mission.boss.beam=null;
 }

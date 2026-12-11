@@ -70,14 +70,14 @@ export class Mission {
       life:owner==='player'?PROJECTILE_LIFE.player:PROJECTILE_LIFE.hostile
     });
   }
-  fan(source,target,spread,count,speed,owner='enemy',style) {
+  fan(source,target,spread,count,speed,owner='enemy',style,damage=1) {
     const a=Math.atan2(target.x-source.x,target.y-source.y);
-    for(let i=0;i<count;i++) this.fire(source.x,source.y,a+(i-(count-1)*.5)*spread,speed,owner,1,style);
+    for(let i=0;i<count;i++) this.fire(source.x,source.y,a+(i-(count-1)*.5)*spread,speed,owner,damage,style);
   }
 
   move(input,dt) {return player.move(this,input,dt);}
   useSkill(input={}) {return useSkill(this,input);}
-  damagePlayer(source) {return player.damagePlayer(this,source);}
+  damagePlayer(source,damage) {return player.damagePlayer(this,source,damage);}
   spawn(type,x,y,drift=0) {return enemies.spawn(this,type,x,y,drift);}
   spawnWave(kind,side) {return enemies.spawnWave(this,kind,side);}
   damageEnemy(enemy,amount) {return enemies.damageEnemy(this,enemy,amount);}
@@ -122,7 +122,8 @@ export class Mission {
   report() {
     const victory=this.status==='victory';
     const markCount=Number(victory)+Object.values(this.marks).filter(Boolean).length;
-    return {victory,markCount,markTotal:this.route.dock?4:3,route:this.routeId,stage:this.stage,score:this.score,
+    const markTotal=this.route.dock && this.operation?.encounter!=='crossroads'?4:3;
+    return {victory,markCount,markTotal,route:this.routeId,stage:this.stage,score:this.score,
       level:this.flight.level,aircraft:this.player.aircraft,kills:this.kills,hits:this.hits,time:this.time,...this.marks};
   }
 }

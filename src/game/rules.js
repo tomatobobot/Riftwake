@@ -1,5 +1,6 @@
 export const FIELD = { halfWidth: 7.6, halfHeight: 12 };
 export const BOSS_TIME = 80;
+export const BOSS_DAMAGE = { missile:2, beam:2, cannon:2, barrage:2, flagshipSweep:3 };
 export const EXPEDITION_LENGTH = 200;
 export const MAX_PROJECTILES = 740;
 export const MAX_AIRCRAFT_WRECKS = 12;

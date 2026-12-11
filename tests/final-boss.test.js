@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
+import {buildExpedition} from '../src/game/expedition.js';
 import {blankProfile} from '../src/game/progress.js';
 import {SWEEP_MOUNT} from '../src/game/sweep-beam.js';
 
@@ -36,6 +37,7 @@ test('the final cannons aim before the first salvo, and destroying the marked gu
   assert.equal(mission.bullets.active.length,0);
   advanceUntil(mission,()=>mission.bullets.active.length>0);
   assert.equal(mission.bullets.active.length,7);
+  assert.ok(mission.bullets.active.every(shot=>shot.damage===2));
   assert.ok(boss.parts.some(gun=>!gun.dead && gun.firedAt!==undefined));
 });
 
@@ -86,6 +88,7 @@ test('the final sweep follows the emitter, only damaging players on the live ray
     assert.equal(mission.hits,0);
     advanceTo(beam.age+dt,7);
     assert.equal(mission.hits,1);
+    assert.deepEqual([player.shield,player.hull],[0,5]);
     assert.equal(mission.audio.filter(sound=>sound==='bossSweep').length,1);
 
     player.invuln=0;
@@ -99,6 +102,24 @@ test('the final sweep follows the emitter, only damaging players on the live ray
     assert.equal(boss.beam,null);
     assert.equal(boss.parts[2].locked,false);
   }
+});
+
+test('flagship sweep deals three damage once even when the player stays in the live beam',()=>{
+  const operation=buildExpedition(0).at(-1);
+  const mission=new Mission(blankProfile(),{stage:operation.stage,operation});
+  mission.enterBoss();
+  const {boss,player}=mission;
+  boss.y=7.8;
+  player.shield=2;
+  const core=disableGuns(mission);
+  boss.beam.start=boss.beam.end=0;
+  while(boss.beam) {
+    player.x=boss.x;
+    player.invuln=0;
+    mission.updateBoss(dt);
+  }
+  assert.deepEqual([player.shield,player.hull,mission.hits],[0,5,1]);
+  assert.equal(core.locked,false);
 });
 
 test('the emergency curtains emit staggered ranks with a real gap and a second damage window',()=>{
@@ -116,6 +137,7 @@ test('the emergency curtains emit staggered ranks with a real gap and a second d
     const row=mission.bullets.active.slice(before);
     assert.ok(row.length>8);
     assert.ok(row.every(shot=>Math.abs(shot.x-gap)>=attack.width/2));
+    assert.ok(row.every(shot=>shot.damage===2));
     assert.equal(core.locked,true);
   }
   advanceUntil(mission,()=>!core.locked);

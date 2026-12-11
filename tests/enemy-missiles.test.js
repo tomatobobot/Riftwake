@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Mission} from '../src/game/mission.js';
+import {buildExpedition} from '../src/game/expedition.js';
 import {blankProfile} from '../src/game/progress.js';
 import {equipSkill} from '../src/game/skills.js';
 import {upgradeAirframe} from '../src/game/player.js';
@@ -23,7 +24,9 @@ function scenario({edge=false,heavy=false}={}) {
 function launch(game) {
   for(let i=0;i<75 && !missiles(game).length;i++) game.step(dt);
   assert.equal(missiles(game).length,1);
-  return missiles(game)[0];
+  const [shot]=missiles(game);
+  assert.equal(shot.damage,1);
+  return shot;
 }
 
 test('only one missile lock starts at once and destroying its carrier interrupts launch',()=>{
@@ -87,4 +90,40 @@ test('tracking missiles are cleared by EMP and a reflected missile cannot seek t
   assert.equal(shot.style,'counter');
   assert.equal(shot.guidance,null);
   assert.equal(counter.hits,0);
+});
+
+test('the boss missile pod and suppression cannon can be disabled independently',()=>{
+  function weaponBoss() {
+    const operation=buildExpedition(0)[2];
+    const game=new Mission(blankProfile(),{stage:3,operation});
+    game.wave=game.route.waves.length;
+    game.time=game.route.bossTime;
+    game.player.invuln=30;
+    for(const weapon of Object.values(game.player.weapons)) weapon.cooldown=Infinity;
+    game.enterBoss();
+    return game;
+  }
+  const missileFirst=weaponBoss();
+  const [port,starboard]=missileFirst.boss.parts;
+  for(let i=0;i<145 && !missileFirst.enemyMissileLock;i++) missileFirst.step(dt);
+  assert.equal(missileFirst.enemyMissileLock?.source,port);
+  missileFirst.damagePart(port,port.hp);
+  assert.equal(missileFirst.enemyMissileLock,null);
+  for(let i=0;i<130;i++) missileFirst.step(dt);
+  assert.ok(missileFirst.bullets.active.some(shot=>shot.style==='strike'));
+  assert.ok(!starboard.dead && missileFirst.boss.parts[2].locked);
+  assert.equal(missiles(missileFirst).length,0);
+
+  const cannonFirst=weaponBoss();
+  const right=cannonFirst.boss.parts[1];
+  cannonFirst.damagePart(right,right.hp);
+  for(let i=0;i<230 && !missiles(cannonFirst).length;i++) cannonFirst.step(dt);
+  assert.equal(missiles(cannonFirst).length,1);
+  assert.ok(!cannonFirst.bullets.active.some(shot=>shot.style==='strike'));
+  const [missile]=missiles(cannonFirst),p=cannonFirst.player;
+  assert.equal(missile.damage,2);
+  Object.assign(missile,{x:p.x,y:p.y+.08});
+  p.invuln=0;
+  cannonFirst.updateBullets(dt);
+  assert.deepEqual([p.shield,p.hull,cannonFirst.hits],[0,5,1]);
 });

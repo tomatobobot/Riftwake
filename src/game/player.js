@@ -120,22 +120,25 @@ export function triggerOverdrive(mission,duration) {
   }
 }
 
-export function damagePlayer(mission,source) {
+export function damagePlayer(mission,source,damage=1) {
   const p=mission.player;
-  if(p.phase || p.invuln>0 || mission.status!=='playing') return false;
+  if(damage<=0 || p.phase || p.invuln>0 || mission.status!=='playing') return false;
   mission.hits++;p.invuln=.9;
-  if(p.shield>0) {
-    p.shield--;
+  const absorbed=Math.min(p.shield,damage);
+  if(absorbed>0) {
+    p.shield-=absorbed;
     p.shieldPulse=Boolean(p.shieldBurst && !p.shield);
     p.lastDamage='shield';
     p.shieldImpact={
       angle:source?Math.atan2(p.y-source.y,source.x-p.x):-Math.PI/2,at:mission.time,broken:p.shield===0
     };
     mission.audio.push(p.shield?'shieldHit':'shieldBreak');
-  } else {
-    p.hull--;
+  }
+  const excess=damage-absorbed;
+  if(excess>0) {
+    p.hull=Math.max(0,p.hull-excess);
     p.lastDamage='hull';
-    if(p.hull) mission.flash(p.x,p.y,'hit');
+    if(p.hull) mission.flash(p.x,p.y,'hit',damage>1?1.45:1);
     else mission.destroyAircraft(p,2.3);
     mission.audio.push(p.hull?'hurt':'blast');
     if(!p.hull) mission.status='defeat';

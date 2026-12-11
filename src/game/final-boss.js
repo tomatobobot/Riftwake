@@ -1,4 +1,4 @@
-import {FIELD} from './rules.js';
+import {BOSS_DAMAGE, FIELD} from './rules.js';
 import {clamp} from './math.js';
 import {beginSweep} from './sweep-beam.js';
 
@@ -41,7 +41,8 @@ function cannons(mission) {
     if(b.age<fireAt && !part.dead) return;
     if(!part.dead) {
       part.firedAt=b.age;
-      mission.fan(part,aim,b.mars?.19:.145,b.apex?9:7,b.apex?12:10.9,'enemy',b.mars?'ionEnemy':'strike');
+      mission.fan(part,aim,b.mars?.19:.145,b.apex?9:7,b.apex?12:10.9,'enemy',
+        b.mars?'ionEnemy':'strike',BOSS_DAMAGE.cannon);
       mission.audio.push('bossCannon');
     }
     b.volley=null;
@@ -86,7 +87,7 @@ export function updateFinalBoss(mission) {
     const gap=attack.gaps[attack.row++];
     for(let lane=-7;lane<=7;lane++) {
       const x=lane*WALL_SPACING;
-      if(Math.abs(x-gap)>=attack.width/2) mission.fire(x,b.y-1.25,Math.PI,10.7,'enemy',1,'strike');
+      if(Math.abs(x-gap)>=attack.width/2) mission.fire(x,b.y-1.25,Math.PI,10.7,'enemy',BOSS_DAMAGE.barrage,'strike');
     }
     attack.nextAt+=b.apex?.51:.55;
     mission.audio.push('bossCannon');

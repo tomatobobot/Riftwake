@@ -89,6 +89,31 @@ test('harbor rescue requires close escort and carries repair into the next stage
   assert.equal(campaign.advance().player.hull,5);
 });
 
+test('the expedition support encounter awards the completed branch and closes the other',()=>{
+  const profile=blankProfile(),campaign=new Campaign(profile,()=>0),operation=campaign.stages[1];
+  const rescue=new Mission(profile,{stage:2,operation});
+  startDock(rescue);
+  rescue.player.hull=2;
+  rescue.player.shield=0;
+  followRescue(rescue,198);
+  assert.equal(rescue.rescue.state,'saved');
+  assert.ok(rescue.jammer.dead && !rescue.marks.jammer);
+  assert.equal(rescue.report().markTotal,3);
+  assert.deepEqual([rescue.player.hull,rescue.player.shield],[4,1]);
+  rescue.enterBoss();
+  assert.equal(rescue.boss.parts[0].dead,false);
+
+  const sabotage=new Mission(profile,{stage:2,operation});
+  startDock(sabotage);
+  Object.assign(sabotage.player,{x:sabotage.jammer.x,y:sabotage.jammer.y-2});
+  sabotage.updateObjectives(0);
+  sabotage.damagePart(sabotage.jammer,sabotage.jammer.hp);
+  assert.ok(sabotage.marks.jammer && !sabotage.marks.rescue);
+  assert.equal(sabotage.rescue.state,'missed');
+  sabotage.enterBoss();
+  assert.equal(sabotage.boss.parts[0].dead,true);
+});
+
 test('four-objective harbor records retain old three-objective scores',()=>{
   let data=JSON.stringify({history:[{route:'harbor',score:99,time:20,markCount:3}]});
   const storage={getItem:()=>data,setItem:(_key,value)=>{data=value;}};

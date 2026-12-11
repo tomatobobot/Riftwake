@@ -47,6 +47,17 @@ export function drawEnemySignals(hud,enemies,unit,time) {
   const c=hud.ctx;
   for(const enemy of enemies) {
     if(enemy.dead) continue;
+    if(enemy.cargo) {
+      const {x,y}=hud.world(enemy.x,enemy.y+enemy.radius+.32);
+      c.fillStyle='#ffe5a9';
+      c.beginPath();
+      c.moveTo(x-6,y-3);
+      c.lineTo(x,y+4);
+      c.lineTo(x+6,y-3);
+      c.lineTo(x,y-1);
+      c.closePath();
+      c.fill();
+    }
     const guard=protectedBy(enemy);
     if(guard) drawLink(c,hud,enemy,guard,unit,time);
     if(enemy.lock) drawLock(c,hud,enemy,unit);

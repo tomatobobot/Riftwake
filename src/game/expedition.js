@@ -3,6 +3,7 @@ import {ROUTES} from './routes.js';
 
 const STAGES_PER_CHAPTER=10;
 const FIRST_HALF=EXPEDITION_LENGTH/2;
+const ENCOUNTERS=['courier','crossroads','weaponBoss'];
 
 const CHAPTERS=[
   {routes:['storm','harbor','ice'],waves:['line','cross','zipper','wedge','pincer','guard'],opening:'line'},
@@ -128,6 +129,13 @@ export function buildExpedition(seed) {
       const apex=stage===FIRST_HALF || finale;
       const openingTime=(fortress?37:26)+pacing*1.15+(step%4)*1.8+Math.floor(random()*4);
       const route=stageRoute(ROUTES[routeId],chapter,pacing,step,openingTime,random,reinforcementRandom);
+      const encounter=chapterIndex===0?ENCOUNTERS[step]:
+        step===2+(chapterIndex*3)%7?ENCOUNTERS[chapterIndex%ENCOUNTERS.length]:undefined;
+      if(encounter==='crossroads') {
+        route.dock=route.dock ?? ROUTES.harbor.dock;
+        route.rescueX=Math.abs(route.rescueX);
+        route.supplyX=-Math.abs(route.supplyX);
+      }
       const visit=visits.get(routeId) ?? 0;
       const terrainArt=route.terrainOptions[visit%route.terrainOptions.length];
       visits.set(routeId,visit+1);
@@ -140,10 +148,11 @@ export function buildExpedition(seed) {
         route.waves[slot]=[at,prototype.formation,side];
         airframes=[prototype.airframe,...airframes.slice(0,2)];
       }
+      if(encounter==='courier') route.waves[5][1]='courier';
       if(route.cache) airframes=route.airframes;
       const progress=(Math.min(stage,FIRST_HALF)-1)/(FIRST_HALF-1);
       const extension=Math.max(0,(stage-FIRST_HALF)/FIRST_HALF);
-      stages.push({stage,routeId,route,terrainArt,chapter:chapterIndex+1,fortress,apex,finale,
+      stages.push({stage,routeId,route,terrainArt,chapter:chapterIndex+1,fortress,apex,finale,encounter,
         reinforcement:fortress && route.cache?route.waves[0][1]:extension>0 && fortress?chapter.opening:undefined,
         enemyArmor:1+progress*.61+step*.014+extension*.22,cadence:1-progress*.23-extension*.04,
         bossArmor:1+progress*.52+step*.013+extension*.23,pressure:chapterIndex===0?1:Math.min(4,1+Math.floor(chapterIndex/2)),

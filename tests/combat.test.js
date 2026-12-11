@@ -31,6 +31,29 @@ test('enemy shots and listed shield layers deal real damage and respect invulner
   assert.equal(p.shield,1);assert.equal(p.shieldImpact.broken,false);
 });
 
+test('heavy hits spend available shield layers and carry excess damage into the hull',()=>{
+  const g=fresh(),p=g.player;
+  const strike=()=>{
+    g.fire(p.x,p.y+1,Math.PI,12,'enemy',2,'strike');
+    g.updateBullets(.08);
+  };
+  p.shield=3;
+  strike();
+  assert.deepEqual([p.shield,p.hull,g.hits],[1,6,1]);
+  strike();
+  assert.deepEqual([p.shield,p.hull,g.hits],[1,6,1]);
+  p.invuln=0;
+  strike();
+  assert.deepEqual([p.shield,p.hull,g.hits],[0,5,2]);
+  assert.ok(p.shieldImpact.broken);
+  p.invuln=0;
+  p.hull=1;
+  strike();
+  assert.equal(p.hull,0);
+  assert.equal(g.status,'defeat');
+  assert.equal(g.aircraftWrecks.length,1);
+});
+
 test('a wing-side collision breaks shield, then a separate collision damages hull',()=>{
   const g=fresh(),p=g.player;
   const enemy=g.spawn('skimmer',p.x+.98,p.y);
@@ -174,6 +197,7 @@ test('the boss core is protected until both wings are lost and its marked beam d
   boss.y=7.8;g.updateBoss(1.12);assert.ok(boss.beam);
   g.updateBoss(boss.beam.warning-.01);assert.equal(g.hits,0);
   g.updateBoss(.03);assert.equal(g.hits,1);
+  assert.deepEqual([g.player.shield,g.player.hull],[0,5]);
   g.damagePart(core,999);assert.equal(g.status,'victory');assert.equal(g.report().victory,true);
 });
 
