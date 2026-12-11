@@ -1,8 +1,8 @@
 import {ENEMIES, FIELD} from './rules.js';
-import {distance} from './math.js';
 import {moveEnemy, protectedBy} from './enemy-flight.js';
 import {dropPickup} from './pickups.js';
 import {earnExperience} from './flight-level.js';
+import {sweptEllipseTime} from './swept-hit.js';
 
 const {halfWidth:W,halfHeight:H}=FIELD;
 
@@ -168,12 +168,39 @@ export function damageEnemy(mission,enemy,amount) {
   mission.audio.push('blast');
 }
 
-export function updateEnemies(mission,dt) {
+function collideAirframes(mission,enemy,fromX,fromY,playerFromX,playerFromY) {
+  const p=mission.player;
+  if(enemy.type==='turret') return;
+  const halfX=enemy.radius*.86+p.hitbox*.56;
+  const halfY=enemy.radius*.86+p.hitbox*.72;
+  const endX=enemy.x-p.x,endY=enemy.y-p.y;
+  if(enemy.ramming) {
+    enemy.ramming=(endX/halfX)**2+(endY/halfY)**2<=1;
+    return;
+  }
+  if(p.phase || p.invuln>0 || mission.status!=='playing') return;
+  const startX=fromX-playerFromX,startY=fromY-playerFromY;
+  const t=sweptEllipseTime(startX,startY,endX,endY,halfX,halfY);
+  if(t===Infinity) return;
+
+  const dx=startX+(endX-startX)*t,dy=startY+(endY-startY)*t;
+  if(!mission.damagePlayer({x:p.x+dx,y:p.y+dy})) return;
+  enemy.ramming=(endX/halfX)**2+(endY/halfY)**2<=1;
+  enemy.hitAt=mission.time;
+  enemy.hitSide=Math.sign(-dx) || 1;
+  const x=playerFromX+(p.x-playerFromX)*t+dx*.5;
+  const y=playerFromY+(p.y-playerFromY)*t+dy*.5;
+  mission.flash(x,y,'impact',1.06,Math.atan2(-dy,dx));
+}
+
+export function updateEnemies(mission,dt,playerFromX=mission.player.x,playerFromY=mission.player.y) {
   for(const e of mission.enemies) {
     if(e.dead) continue;
+    const {x,y}=e;
     e.clock+=dt;e.phaseAge+=dt;e.timer-=dt;
     const drone=e.huntsRescue && mission.rescue?.state==='flight'?mission.rescue:null;
     moveEnemy(mission,e,drone,dt);
+    collideAirframes(mission,e,x,y,playerFromX,playerFromY);
     if(e.y<-H-2 || e.phase==='breakaway' && (Math.abs(e.x)>W+1.8 || e.y>H+2.4)) {
       e.dead=true;
       continue;
@@ -193,7 +220,6 @@ export function updateEnemies(mission,dt) {
       }
       e.timer=e.interval;
     }
-    if(e.type!=='turret' && distance(e,mission.player)<e.radius*.7+.32*mission.player.hitbox) mission.damagePlayer(e);
   }
   for(let i=mission.enemies.length-1;i>=0;i--) if(mission.enemies[i].dead) mission.enemies.splice(i,1);
 }

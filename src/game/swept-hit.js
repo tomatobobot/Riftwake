@@ -26,4 +26,20 @@ function sweptHitTime(ax,az,bx,bz,x,z,halfX,halfZ) {
   return enter<=exit?enter:Infinity;
 }
 
-export {sweptHit,sweptHitTime};
+// Earliest contact with an ellipse centered at the origin, in relative motion.
+function sweptEllipseTime(ax,ay,bx,by,halfX,halfY) {
+  if(Math.max(ax,bx)<-halfX || Math.min(ax,bx)>halfX || Math.max(ay,by)<-halfY || Math.min(ay,by)>halfY) return Infinity;
+  const x=ax/halfX,y=ay/halfY;
+  const outside=x*x+y*y-1;
+  if(outside<=0) return 0;
+  const dx=(bx-ax)/halfX,dy=(by-ay)/halfY;
+  const approach=x*dx+y*dy;
+  if(approach>=0) return Infinity;
+  const travel=dx*dx+dy*dy;
+  const discriminant=approach*approach-travel*outside;
+  if(discriminant<0) return Infinity;
+  const time=outside/(Math.sqrt(discriminant)-approach);
+  return time<=1?time:Infinity;
+}
+
+export {sweptHit,sweptHitTime,sweptEllipseTime};

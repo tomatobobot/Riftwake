@@ -81,7 +81,7 @@ export class Mission {
   spawn(type,x,y,drift=0) {return enemies.spawn(this,type,x,y,drift);}
   spawnWave(kind,side) {return enemies.spawnWave(this,kind,side);}
   damageEnemy(enemy,amount) {return enemies.damageEnemy(this,enemy,amount);}
-  updateEnemies(dt) {return enemies.updateEnemies(this,dt);}
+  updateEnemies(dt,startX,startY) {return enemies.updateEnemies(this,dt,startX,startY);}
   updateObjectives(dt) {return updateObjectives(this,dt);}
   enterBoss() {return boss.enterBoss(this);}
   damagePart(part,damage) {
@@ -103,7 +103,7 @@ export class Mission {
     }
     this.updateObjectives(dt);
     if(this.time>=bossTime && !this.boss) this.enterBoss();
-    this.updateEnemies(dt);
+    this.updateEnemies(dt,x,y);
     if(this.status!=='playing') return;
     if(this.boss) this.updateBoss(dt);
     if(this.status!=='playing') return;

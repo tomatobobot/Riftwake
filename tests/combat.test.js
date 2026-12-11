@@ -31,6 +31,57 @@ test('enemy shots and listed shield layers deal real damage and respect invulner
   assert.equal(p.shield,1);assert.equal(p.shieldImpact.broken,false);
 });
 
+test('a wing-side collision breaks shield, then a separate collision damages hull',()=>{
+  const g=fresh(),p=g.player;
+  const enemy=g.spawn('skimmer',p.x+.98,p.y);
+  enemy.speed=0;
+  enemy.interval=0;
+  g.step(tick);
+  assert.deepEqual([p.shield,p.hull,g.hits],[0,6,1]);
+  assert.equal(p.shieldImpact.broken,true);
+  assert.ok(g.effects.some(effect=>effect.kind==='impact' && effect.x>p.x));
+
+  p.invuln=0;
+  g.step(tick);
+  assert.equal(g.hits,1);
+  enemy.originX=3;
+  g.updateEnemies(.5);
+  assert.equal(g.hits,1);
+  enemy.originX=.98;
+  g.updateEnemies(.5);
+  assert.deepEqual([p.shield,p.hull,g.hits],[0,5,2]);
+});
+
+test('airframe contact is detected when both aircraft cross within a single step',()=>{
+  const g=fresh(),p=g.player;
+  p.x=-2.5;
+  p.y=-6;
+  const enemy=g.spawn('skimmer',0,p.y+.32);
+  g.step(.27,{touch:{x:2.5,y:p.y}});
+  assert.ok(enemy.y<p.y && p.x===2.5);
+  assert.deepEqual([p.shield,p.hull,g.hits],[0,6,1]);
+});
+
+test('aircraft near misses, turrets, phase and brief invulnerability do not damage by contact',()=>{
+  const g=fresh(),p=g.player;
+  const enemy=g.spawn('skimmer',p.x+.95,p.y+1.03);
+  enemy.speed=0;
+  g.spawn('turret',p.x,p.y);
+  g.updateEnemies(tick);
+  assert.equal(g.hits,0);
+  enemy.x=enemy.originX=p.x;
+  enemy.y=p.y;
+  p.phase={x:1,y:0,left:.2};
+  g.updateEnemies(tick);
+  p.phase=null;
+  p.invuln=.25;
+  g.updateEnemies(tick);
+  assert.equal(g.hits,0);
+  p.invuln=0;
+  g.updateEnemies(tick);
+  assert.equal(g.hits,1);
+});
+
 test('each missed projectile charges overdrive once, and upgraded volleys expire',()=>{
   const g=fresh(),p=g.player;
   function pass(offset) {
