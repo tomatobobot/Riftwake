@@ -6,6 +6,7 @@ import {blankProfile} from '../src/game/progress.js';
 import {upgradeAirframe} from '../src/game/player.js';
 import {MAX_AIRCRAFT_WRECKS} from '../src/game/rules.js';
 import {AircraftDebris} from '../src/render/aircraft-debris.js';
+import {splitAirframe} from '../src/render/airframe-breakup.js';
 import {landingTime,poseFloatingPanel,wreckPosition} from '../src/render/floating-wreckage.js';
 
 test('aircraft destruction snapshots the airframe and its motion while surface targets use a normal blast',()=>{
@@ -89,6 +90,28 @@ test('wing panels start floating at the exact landing point, then drift and sink
     poseFloatingPanel(pose,path,impact,life,life,current,reduced);
     assert.ok(pose.position.y<-.12);
   }
+});
+
+test('prototype wrecks keep their original sections and engine trails',()=>{
+  const probe=new AircraftDebris(new Scene(),{wreckSource:()=>({
+    frame:{left:16,top:16,size:480,span:3.2,light:1.4},texture:new Texture()
+  })},{});
+  for(const [kind,names,engine] of [
+    ['corona',['bridge-arc','starboard-arc','drive-arc','port-arc'],'drive-arc'],
+    ['prism',['port-pod','starboard-pod','cockpit-spine'],'cockpit-spine'],
+    ['crescent',['port-scythe','starboard-scythe','pilot-cell'],'pilot-cell'],
+    ['relay',['fore-loop','aft-loop'],'aft-loop']
+  ]) {
+    probe.begin();
+    const tail=probe.draw({airframe:{kind,heading:0,bank:0,vx:0,vy:0},x:0,y:0,startedAt:0},.3,false);
+    assert.equal(tail.panel.name,engine);
+    assert.deepEqual([...probe.active].map(({name})=>name),names);
+  }
+  const ring=splitAirframe('corona'),pod=splitAirframe('prism');
+  assert.ok(ring.every(arc=>arc.polygon.some(([x,y])=>x===.5 && y===.51)));
+  assert.ok(pod[0].polygon.every(([x])=>x<=.39) && pod[1].polygon.every(([x])=>x>=.612));
+  const [wing,,,hull]=splitAirframe('player');
+  assert.ok(wing.physics.thickness<hull.physics.thickness && wing.physics.gravity<hull.physics.gravity);
 });
 
 test('floating fragments outlive the blast and respect the mobile and session limits',()=>{

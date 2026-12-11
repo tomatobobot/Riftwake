@@ -74,18 +74,22 @@ function particles(fragmentShader,maxPerBlast,order,uniforms={},blending=THREE.N
 }
 
 function metalFragments() {
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute([
-    -.52,0,-.29,.37,.13,-.40,.55,-.1,.19,
-    -.52,0,-.29,.55,-.1,.19,-.19,.06,.42
-  ],3));
-  geometry.computeVertexNormals();
   const material=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.57,metalness:.34,side:THREE.DoubleSide});
-  const mesh=new THREE.InstancedMesh(geometry,material,MAX_BLASTS*9);
-  mesh.frustumCulled=false;
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.count=0;
-  return mesh;
+  const shapes=[
+    [-.52,0,-.29,.29,.12,-.39,.43,-.12,.13, -.52,0,-.29,.43,-.12,.13,-.24,.07,.42],
+    [-.23,.04,-.52,.18,.09,-.41,.1,-.07,.60, -.23,.04,-.52,.10,-.07,.60,-.16,.17,.28],
+    [-.29,0,-.38,.44,.09,-.01,-.36,.11,.36]
+  ];
+  return shapes.map(positions=>{
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.computeVertexNormals();
+    const mesh=new THREE.InstancedMesh(geometry,material,MAX_BLASTS*3);
+    mesh.frustumCulled=false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.count=0;
+    return mesh;
+  });
 }
 
 export class ExplosionEffects {
@@ -104,7 +108,7 @@ export class ExplosionEffects {
     this.wreckFlames=particles(puffFragment,1,4,{atlas,slot:{value:0},flame:{value:true}});
     this.embers=particles(glowFragment,14,5,{},THREE.AdditiveBlending);
     this.debris=metalFragments();
-    this.batches=[this.surfaceLight,this.smoke,this.missileSmoke,this.wreckSmoke,this.flames,this.wreckFlames,this.embers,this.debris];
+    this.batches=[this.surfaceLight,this.smoke,this.missileSmoke,this.wreckSmoke,this.flames,this.wreckFlames,this.embers,...this.debris];
     this.trail=[];
     this.lastPuff=new WeakMap();
     this.coldMetal=new THREE.Color('#64727b');
@@ -172,6 +176,7 @@ export class ExplosionEffects {
 
   drawDebris(x,z,size,time,seed,count) {
     const pose=this.pose;
+    const first=Math.floor(random(seed+8)*this.debris.length);
     for(let i=0;i<count;i++) {
       const s=seed+i*9.79,angle=random(s)*TAU;
       const throwSpeed=(2.3+random(s+2)*4.2)*Math.sqrt(size);
@@ -184,10 +189,11 @@ export class ExplosionEffects {
       pose.rotation.set(s+time*(7+random(s+6)*10),angle+time*4.6,s*.41+time*(4+random(s+7)*9));
       pose.scale.set(w,w,zReach);
       pose.updateMatrix();
-      const index=this.debris.count++;
-      this.debris.setMatrixAt(index,pose.matrix);
+      const batch=this.debris[(i+first)%this.debris.length];
+      const index=batch.count++;
+      batch.setMatrixAt(index,pose.matrix);
       this.fragmentColor.copy(this.coldMetal).lerp(this.hotMetal,Math.max(0,1-time/.26)*.65);
-      this.debris.setColorAt(index,this.fragmentColor);
+      batch.setColorAt(index,this.fragmentColor);
     }
   }
 
@@ -280,7 +286,7 @@ export class ExplosionEffects {
       }
       this.drawFire(x,z,size,time,seed,reduced);
       this.drawSmoke(x,z,size,time,seed+3,reduced);
-      if(!reduced && !missile) this.drawDebris(x,z,size,time,seed+11,this.lowPower?3:wreck?6:9);
+      if(!reduced && !missile) this.drawDebris(x,z,wreck?size*.8:size,time,seed+11,this.lowPower || wreck?3:9);
       this.drawEmbers(x,z,size,time,seed+21,reduced);
     }
 

@@ -7,33 +7,34 @@ export const MAX_FLOATING_PANELS=14;
 export const MAX_FLOAT_AGE=7.4;
 export const WATER_ENTRY=.04;
 const {smoothstep,lerp}=THREE.MathUtils;
-const gravity=reduced=>reduced?3.5:2.72;
+const gravity=(path,reduced)=>reduced?3.5:(path.panel.physics?.gravity ?? 2.72);
+const resistance=path=>path.panel.physics?.drag ?? 1.6;
 const lift=(path,reduced)=>reduced?.31:path.lift;
 
 export function wreckPosition(path,time,reduced,out) {
-  const travel=drift(time,1.6)*(reduced?.38:1);
+  const travel=drift(time,resistance(path))*(reduced?.38:1);
   return out.set(
     path.start.x+path.vx*travel,
-    path.start.y+lift(path,reduced)*time-gravity(reduced)*time*time,
+    path.start.y+lift(path,reduced)*time-gravity(path,reduced)*time*time,
     path.start.z+path.vz*travel
   );
 }
 
 export function wreckRotation(path,time,reduced,out) {
   const tumble=reduced?0:drift(time,1.2)*path.spin;
-  const wing=path.panel.floats;
-  out.set(tumble*(wing?.42:.77),path.yaw+tumble*.56,path.bank+tumble*(wing?.84:1),'YXZ');
+  const axes=path.panel.physics?.axes;
+  out.set(tumble*(axes?.[0] ?? .42),path.yaw+tumble*(axes?.[1] ?? .56),path.bank+tumble*(axes?.[2] ?? .84),'YXZ');
 }
 
 export function landingTime(path,reduced) {
-  const g=gravity(reduced),speed=lift(path,reduced);
+  const g=gravity(path,reduced),speed=lift(path,reduced);
   return (speed+Math.sqrt(speed*speed+4*g*(path.start.y-WATER_ENTRY)))/(2*g);
 }
 
 export function poseFloatingPanel(pose,path,impact,age,life,current,reduced) {
   wreckPosition(path,impact,reduced,pose.position);
   wreckRotation(path,impact,reduced,pose.rotation);
-  const momentum=Math.exp(-impact*1.6)*drift(age,4.8)*(reduced?.38:1);
+  const momentum=Math.exp(-impact*resistance(path))*drift(age,4.8)*(reduced?.38:1);
   const settle=smoothstep(age,0,.46);
   const sink=smoothstep(age,life-1.12,life);
   const driftTime=age-drift(age,3.4);
