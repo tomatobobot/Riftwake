@@ -2,7 +2,6 @@ import {waterMaskSampling} from './water-mask.js';
 
 export const waterFragment=`
 uniform sampler2D coast;
-uniform sampler2D nextCoast;
 uniform float waveTime;
 uniform float menu;
 uniform float swell;
@@ -69,10 +68,6 @@ void main() {
   }
 
   vec3 sea=waterAt(coast,coastMask,uv,dx,dy,displace,light,highlights);
-  if(change>0.) {
-    vec3 next=waterAt(nextCoast,nextMask,uv,dx,dy,displace,light,highlights);
-    sea=mix(sea,next,change);
-  }
 
   float edge=smoothstep(.24,.71,distance(vUV,vec2(.48,.54)));
   float clouds=sin(vUV.x*8.+vUV.y*11.-waveTime*.45)*sin(vUV.y*6.+waveTime*.37);

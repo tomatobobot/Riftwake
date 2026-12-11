@@ -1,8 +1,8 @@
 export const waterMaskSampling=`
 uniform sampler2D waterMasks;
-uniform vec2 coastMask, nextMask;
+uniform vec2 coastMask;
 uniform bool maskReady;
-uniform float scrollTime, crop, change;
+uniform float scrollTime, crop;
 uniform vec2 surfaceSize;
 
 vec2 terrainCoordinates(vec2 screenUV) {
@@ -23,8 +23,6 @@ float tiledLiquid(vec2 tile, vec2 uv) {
 float waterAtWorld(vec2 world) {
   vec2 uv=terrainCoordinates(.5+vec2(world.x,-world.y)/surfaceSize);
   uv.y=fract(uv.y)*.89;
-  float liquid=tiledLiquid(coastMask,uv);
-  if(change>0.) liquid=mix(liquid,tiledLiquid(nextMask,uv),change);
-  return liquid;
+  return tiledLiquid(coastMask,uv);
 }
 `;

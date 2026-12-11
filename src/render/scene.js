@@ -307,7 +307,7 @@ export class OceanScene {
     });
   }
 
-  draw(session,mode,elapsed,aftermath=0) {
+  draw(session,mode,elapsed,aftermath=0,nextTerrainArt) {
     const battle=['playing','paused','results'].includes(mode)?session:null;
     if(battle && !this.battleTexturesRequested) {
       this.battleTexturesRequested=true;
@@ -326,7 +326,8 @@ export class OceanScene {
       this.atlases.request('frontierSupplies');
     }
     const time=battle?battle.time:elapsed*.32;
-    this.ocean.draw(time,Boolean(battle),this.reduced,battle?.route.terrain);
+    const upcomingArt=battle && battle.time>=battle.route.bossTime-8?nextTerrainArt:undefined;
+    this.ocean.draw(time,Boolean(battle),this.reduced,battle?.terrainArt,upcomingArt);
     this.effects.begin();
     this.drawPlayer(battle?.player,elapsed,time,battle?.routeId);
     this.drawWingmen(battle?.player);

@@ -121,9 +121,9 @@ export class GameDisplay {
   }
 
   draw(elapsed,ticked,aftermath) {
-    const {session,screen}=this.state;
+    const {session,screen,campaign}=this.state;
     if(ticked || this.sceneDirty) {
-      this.view.draw(session,screen,elapsed,aftermath);
+      this.view.draw(session,screen,elapsed,aftermath,campaign?.nextOperation?.terrainArt);
       this.hud.draw(session,screen);
       this.sceneDirty=false;
     }

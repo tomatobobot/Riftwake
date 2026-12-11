@@ -101,9 +101,7 @@ function stageRoute(route,chapter,pacing,step,openingTime,random,reinforcementRa
       waves[i]=[at,i%8===0?opening:counter,side];
     }
   }
-  const terrain=route.terrain.filter((_,i)=>route.surface==='mars' || i!==1 || step%4!==1)
-    .map(({at,art},i)=>({at:i===0?0:Number((at/route.bossTime*bossTime).toFixed(2)),art}));
-  return {...route,bossTime,waves,terrain,rescueX,supplyX:-Math.sign(rescueX)*Math.abs(route.supplyX),
+  return {...route,bossTime,waves,rescueX,supplyX:-Math.sign(rescueX)*Math.abs(route.supplyX),
     rescueAt:Math.round(bossTime*(step%3===1?.29:.34)),supplyAt:Math.round(bossTime*(step%3===2?.53:.63))};
 }
 
@@ -118,6 +116,7 @@ export function buildExpedition(seed) {
     pick([105,107,109],frontierRandom),130,pick([155,157,159],frontierRandom),180]);
   const orbitalStages=new Set([pick([8,9],frontierRandom),pick([52,54,56],frontierRandom),80,
     pick([122,124,126],frontierRandom),150,pick([172,174,176],frontierRandom),pick([194,196,198],frontierRandom)]);
+  const visits=new Map();
   let last;
   for(const [chapterIndex,chapter] of CHAPTERS.entries()) {
     const bag=[],pacing=Math.min(chapterIndex,12);
@@ -129,6 +128,9 @@ export function buildExpedition(seed) {
       const apex=stage===FIRST_HALF || finale;
       const openingTime=(fortress?37:26)+pacing*1.15+(step%4)*1.8+Math.floor(random()*4);
       const route=stageRoute(ROUTES[routeId],chapter,pacing,step,openingTime,random,reinforcementRandom);
+      const visit=visits.get(routeId) ?? 0;
+      const terrainArt=route.terrainOptions[visit%route.terrainOptions.length];
+      visits.set(routeId,visit+1);
       let airframes=step%3===1?['kite',...route.airframes.slice(1)]:
         step%3===2?[route.airframes[0],'shade','bulwark']:route.airframes;
       if(step%2===0) {
@@ -141,7 +143,7 @@ export function buildExpedition(seed) {
       if(route.cache) airframes=route.airframes;
       const progress=(Math.min(stage,FIRST_HALF)-1)/(FIRST_HALF-1);
       const extension=Math.max(0,(stage-FIRST_HALF)/FIRST_HALF);
-      stages.push({stage,routeId,route,chapter:chapterIndex+1,fortress,apex,finale,
+      stages.push({stage,routeId,route,terrainArt,chapter:chapterIndex+1,fortress,apex,finale,
         reinforcement:fortress && route.cache?route.waves[0][1]:extension>0 && fortress?chapter.opening:undefined,
         enemyArmor:1+progress*.61+step*.014+extension*.22,cadence:1-progress*.23-extension*.04,
         bossArmor:1+progress*.52+step*.013+extension*.23,pressure:chapterIndex===0?1:Math.min(4,1+Math.floor(chapterIndex/2)),

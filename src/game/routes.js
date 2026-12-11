@@ -5,7 +5,7 @@ export const ROUTES={
     name:'风暴水道',bossTime:BOSS_TIME,bossName:'潮汐平台',
     rescueAt:27,rescueX:-4.3,supplyAt:52,supplyX:4.1,waves:WAVES,
     airframes:['scout','wing','thunder'],
-    terrain:[{at:0,art:0},{at:11,art:1},{at:29,art:2},{at:46,art:3}]
+    terrainOptions:[0,1,2,3]
   },
   harbor:{
     name:'夜港突围',bossTime:76,bossName:'港口堡垒',
@@ -18,7 +18,7 @@ export const ROUTES={
       [37,'dive',-1],[42,'escort',-1],[46,'blockade',-1],[51,'guard',1],
       [56,'turrets',-1],[61,'weavers',1],[66,'flank',-1],[71,'blockade',1],[74,'line',-1]
     ],
-    terrain:[{at:0,art:4},{at:27,art:3},{at:49,art:4}]
+    terrainOptions:[4]
   },
   ice:{
     name:'冰峡疾袭',bossTime:70,bossName:'冰峡哨站',
@@ -30,7 +30,7 @@ export const ROUTES={
       [35,'line',-1],[39,'flank',1],[44,'pincer',-1],[48,'guard',1],
       [52,'zipper',-1],[56,'siege',1],[61,'dive',1],[65,'wedge',-1],[68,'cross',1]
     ],
-    terrain:[{at:0,art:5},{at:23,art:2},{at:42,art:5}]
+    terrainOptions:[5]
   },
   canyon:{
     name:'赤砂峡谷',bossName:'断崖要塞',bossFamily:'storm',skillStart:3,
@@ -38,7 +38,7 @@ export const ROUTES={
     airframes:['kite','scout','bulwark'],
     waves:[[1.2,'line',1],[6,'cross',-1],[11,'needles',1],[16,'dive',-1],[22,'guard',1],
       [28,'mirrors',-1],[34,'wedge',1],[40,'cross',-1],[46,'siege',1],[52,'bastions',-1],[58,'pincer',1]],
-    bossTime:62,terrain:[{at:0,art:6},{at:22,art:1},{at:40,art:6}]
+    bossTime:62,terrainOptions:[6]
   },
   basalt:{
     name:'玄岩群岛',bossName:'黑潮堡垒',bossFamily:'ice',skillStart:1,
@@ -46,7 +46,7 @@ export const ROUTES={
     airframes:['shade','manta','bulwark'],
     waves:[[1.2,'zipper',1],[6,'guard',1],[11,'mirrors',-1],[16,'weavers',1],[22,'needles',-1],
       [28,'bastions',1],[34,'flank',-1],[40,'siege',1],[46,'guard',-1],[52,'dive',1],[58,'bastions',-1]],
-    bossTime:62,terrain:[{at:0,art:7},{at:26,art:3},{at:42,art:7}]
+    bossTime:62,terrainOptions:[7]
   },
   mars:{
     name:'穿越火星',surface:'mars',bossName:'赤砂守卫',fortressName:'赤砂堡垒',bossTime:72,skillStart:2,
@@ -55,7 +55,7 @@ export const ROUTES={
     waves:[[1.2,'spectra',1],[6,'dustRaid',-1],[11,'relays',1],[17,'gates',1],[22,'escort',-1],
       [28,'marsConvoy',1],[34,'pincer',-1],[39,'dustRaid',1],[45,'relays',-1],[51,'gates',1],
       [57,'spectra',-1],[63,'marsConvoy',-1],[68,'dustRaid',1]],
-    terrain:[{at:0,art:8},{at:22,art:9},{at:46,art:10}]
+    terrainOptions:[8,9,10]
   },
   glacier:{
     name:'极地研究站',bossName:'寒潮哨站',bossFamily:'ice',bossPattern:'ice',bossTime:72,skillStart:1,
@@ -65,7 +65,7 @@ export const ROUTES={
     waves:[[1.1,'icePatrol',1],[6,'cross',-1],[11,'zipper',1],[17,'icePatrol',-1],[22,'guard',1],
       [28,'dive',1],[34,'weavers',-1],[40,'icePatrol',1],[46,'escort',1],[52,'pincer',-1],
       [58,'icePatrol',-1],[64,'siege',1],[68,'line',-1]],
-    terrain:[{at:0,art:11},{at:37,art:5}]
+    terrainOptions:[11]
   },
   orbit:{
     name:'轨道造船厂',surface:'orbit',bossName:'船坞防卫平台',bossFamily:'harbor',bossPattern:'harbor',bossTime:74,skillStart:3,
@@ -75,6 +75,6 @@ export const ROUTES={
     waves:[[1.1,'dockGuard',1],[6,'intercept',-1],[12,'relays',1],[17,'icePatrol',-1],[23,'dockGuard',-1],
       [29,'gates',1],[35,'flank',1],[41,'mirrors',-1],[47,'dockGuard',1],[53,'escort',-1],
       [59,'icePatrol',1],[65,'dockGuard',-1],[70,'cross',1]],
-    terrain:[{at:0,art:12}]
+    terrainOptions:[12]
   }
 };

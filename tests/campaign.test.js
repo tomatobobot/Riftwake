@@ -6,6 +6,7 @@ import {earnExperience} from '../src/game/flight-level.js';
 import {upgradeAirframe} from '../src/game/player.js';
 import {blankProfile, loadProfile, recordRun, writeProfile} from '../src/game/progress.js';
 import {ROUTES} from '../src/game/routes.js';
+import {oceanTextureUrls} from '../src/assets.js';
 import {AIRCRAFT, SKILLS} from '../src/game/equipment.js';
 import {EXPEDITION_LENGTH} from '../src/game/rules.js';
 import {equipSkill} from '../src/game/skills.js';
@@ -41,6 +42,7 @@ test('a seeded expedition progresses through 20 chapters and ends at the 200th b
   const entries=campaign.stages;
   assert.equal(entries.length,200);
   assert.deepEqual(new Set(entries.map(entry=>entry.routeId)),new Set(Object.keys(ROUTES)));
+  assert.deepEqual(new Set(entries.map(entry=>entry.terrainArt)),new Set(oceanTextureUrls.keys()));
   assert.deepEqual(new Set(entries.flatMap(entry=>entry.skills)),new Set(Object.keys(SKILLS)));
   assert.deepEqual(new Set(entries.flatMap(entry=>entry.airframes)),
     new Set(Object.keys(AIRCRAFT).filter(id=>id!=='player')));
@@ -51,6 +53,9 @@ test('a seeded expedition progresses through 20 chapters and ends at the 200th b
     const game=campaign.session;
     assert.notEqual(entry.routeId,entries[index-1]?.routeId);
     assert.deepEqual([game.routeId,game.stage,game.stageCount],[entry.routeId,index+1,EXPEDITION_LENGTH]);
+    assert.ok(ROUTES[entry.routeId].terrainOptions.includes(entry.terrainArt));
+    assert.equal(game.terrainArt,entry.terrainArt);
+    assert.notEqual(game.terrainArt,entries[index-1]?.terrainArt);
     assert.equal(entry.fortress,(index+1)%10===0);
     assert.equal(entry.apex,index===99 || index===199);
     assert.equal(entry.finale,index===199);
@@ -74,7 +79,7 @@ test('a seeded expedition progresses through 20 chapters and ends at the 200th b
 
 test('the mission continues through the reinforcement waves before spawning the boss',()=>{
   const {session}=new Campaign(blankProfile(),()=>.42);
-  const {waves,bossTime}=session.route;
+  const {waves,bossTime}=session.route,art=session.terrainArt;
   const dt=1/60;
   session.player.invuln=bossTime+1;
   for(let frame=0;frame<35*60;frame++) session.step(dt);
@@ -85,17 +90,17 @@ test('the mission continues through the reinforcement waves before spawning the 
   assert.equal(session.boss,null);
   session.step(dt);
   assert.ok(session.boss);
+  assert.equal(session.terrainArt,art);
 });
 
-test('seeded Mars visits traverse every surface sector and introduce the Mars guard',()=>{
+test('distinct Mars visits cover its three landscapes and introduce the Mars guard',()=>{
   const profile=blankProfile(),campaign=new Campaign(profile,()=>.42);
   const visits=campaign.stages.filter(entry=>entry.routeId==='mars');
   assert.equal(visits.length,9);
   assert.equal(visits.filter(({stage})=>stage>100).length,4);
   assert.ok([4,5].includes(visits[0].stage));
+  assert.deepEqual(visits.slice(0,3).map(({terrainArt})=>terrainArt),[8,9,10]);
   for(const {route} of visits) {
-    assert.deepEqual(route.terrain.map(({art})=>art),[8,9,10]);
-    assert.ok(route.terrain[2].at<route.bossTime);
     assert.ok(route.waves.some(([,kind])=>kind==='marsConvoy'));
     assert.ok(route.waves.some(([,kind])=>kind==='dustRaid'));
   }
@@ -123,8 +128,8 @@ test('both new regions enter the seeded expedition early and return in the secon
       const visits=campaign.stages.filter(entry=>entry.routeId===id);
       assert.ok(firstStages.includes(visits[0].stage));
       assert.ok(visits.some(entry=>entry.stage>100 && entry.fortress));
-      for(const {route,airframes} of visits) {
-        assert.equal(route.terrain[0].art,art);
+      for(const {route,airframes,terrainArt} of visits) {
+        assert.equal(terrainArt,art);
         assert.equal(airframes[0],airframe);
         assert.equal(route.waves[0][1],formation);
       }
@@ -162,6 +167,7 @@ test('the next stage carries earned upgrades and objective rewards, and retries 
   assert.equal(campaign.advance(),null);
   const retry=campaign.retry();
   assert.equal(retry.routeId,next.routeId);
+  assert.equal(retry.terrainArt,next.terrainArt);
   assert.deepEqual([retry.stage,retry.player.hull,retry.player.shield,retry.skill.left],[2,6,2,3]);
 });
 
@@ -235,6 +241,7 @@ test('stage-entry saves preserve the route seed and loadout, including a win bef
   const resumed=new Campaign(loaded,()=>.88,loaded.expedition);
   const expected=campaign.advance();
   assert.deepEqual(resumed.stages,campaign.stages);
+  assert.equal(resumed.session.terrainArt,expected.terrainArt);
   assert.deepEqual(resumed.session.player,expected.player);
   assert.deepEqual(resumed.session.skill,expected.skill);
   assert.equal(resumed.session.stage,2);

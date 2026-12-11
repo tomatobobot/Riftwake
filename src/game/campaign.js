@@ -28,8 +28,12 @@ export class Campaign {
     this.retry();
   }
 
+  get nextOperation() {
+    return this.stages[this.index+1];
+  }
+
   get nextRoute() {
-    return this.session.status==='victory'?this.stages[this.index+1]?.routeId:undefined;
+    return this.session.status==='victory'?this.nextOperation?.routeId:undefined;
   }
 
   retry() {

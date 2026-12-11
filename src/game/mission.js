@@ -33,6 +33,7 @@ export class Mission {
     this.operation=operation;
     this.routeId=operation?.routeId ?? (Object.hasOwn(ROUTES,profile.route)?profile.route:'storm');
     this.route=operation?.route ?? ROUTES[this.routeId];
+    this.terrainArt=operation?.terrainArt ?? this.route.terrainOptions[0];
     this.stage=stage;
     this.stageCount=stageCount;
     this.flankPressure=stage>1?{left:operation?.pressure ?? Math.min(stage,4),nextAt:14,anchor:null,held:0}:null;

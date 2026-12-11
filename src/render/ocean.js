@@ -20,6 +20,7 @@ const SURFACES=[
 ];
 
 const planeVertex=`varying vec2 vUV; void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const MENU_ART=ROUTES.storm.terrainOptions[0];
 
 function setMaskTile(uniform,index) {
   if(SURFACES[index].dry) {
@@ -32,14 +33,12 @@ function setMaskTile(uniform,index) {
 
 export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
   const textures=new Map(),urls=lowPower?mobileOceanTextureUrls:oceanTextureUrls;
-  let visibleArt;
   const surfaceUniforms={
     waterMasks:{value:null},maskReady:{value:false},surfaceSize:{value:new THREE.Vector2(1,1)},
-    coastMask:{value:new THREE.Vector2()},nextMask:{value:new THREE.Vector2()},
-    scrollTime:{value:0},crop:{value:1},change:{value:0}
+    coastMask:{value:new THREE.Vector2(-1,0)},scrollTime:{value:0},crop:{value:1}
   };
   const uniforms={
-    ...surfaceUniforms,coast:{value:null},nextCoast:{value:null},
+    ...surfaceUniforms,coast:{value:null},
     waveTime:{value:0},menu:{value:1},swell:{value:1},storm:{value:0},rain:{value:0},snow:{value:0},dust:{value:0}
   };
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
@@ -66,7 +65,6 @@ export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
       invalidate();
     });
   }
-  const getTexture=art=>textures.get(art)?.texture;
   loader.load(waterMaskUrl,texture=>{
     uniforms.waterMasks.value=texture;
     uniforms.maskReady.value=true;
@@ -80,42 +78,31 @@ export function createOcean(anisotropy,invalidate,lowPower,prepareTexture) {
       uniforms.surfaceSize.value.set(mesh.scale.x,mesh.scale.y);
       uniforms.crop.value=Math.min(1,(halfW/halfH)*1.58+.06);
     },
-    draw(time,playing,reduced,terrain=ROUTES.storm.terrain) {
-      const sector=playing?terrain.findLastIndex(stage=>time>=stage.at):0;
-      const target=terrain[sector],upcoming=terrain[sector+1];
-      const nextArt=playing && upcoming && upcoming.at-time<=8?upcoming.art:undefined;
-      const prior=sector>0 && time<target.at+5?terrain[sector-1].art:undefined;
-      requestTerrain(target.art);
+    draw(time,playing,reduced,art=MENU_ART,nextArt) {
+      requestTerrain(art);
       if(nextArt!==undefined) requestTerrain(nextArt,true);
-
-      const previousReady=Boolean(getTexture(prior));
-      const to=getTexture(target.art)?target.art:previousReady?prior:visibleArt;
-      const from=previousReady?prior:to;
-      for(const [art,entry] of textures) {
-        if(art===from || art===to || art===target.art || art===nextArt) continue;
+      for(const [cachedArt,entry] of textures) {
+        if(cachedArt===art || cachedArt===nextArt) continue;
         entry.texture?.dispose();
-        textures.delete(art);
+        textures.delete(cachedArt);
       }
-      mesh.visible=to!==undefined;
-      if(!mesh.visible) return;
-      visibleArt=to;
-      const blend=from===to?0:THREE.MathUtils.smoothstep(time,target.at,target.at+5);
-      const settingsFrom=SURFACES[from],settingsTo=SURFACES[to];
-      const rain=THREE.MathUtils.lerp(settingsFrom.storm,settingsTo.storm,blend);
-
-      uniforms.coast.value=getTexture(from);
-      uniforms.nextCoast.value=getTexture(to);
-      setMaskTile(uniforms.coastMask,from);
-      setMaskTile(uniforms.nextMask,to);
-      uniforms.change.value=blend;
+      const texture=textures.get(art).texture;
+      mesh.visible=Boolean(texture);
+      uniforms.coast.value=texture;
+      if(!texture) {
+        uniforms.coastMask.value.set(-1,0);
+        return;
+      }
+      const {swell,storm,snow,dust=0}=SURFACES[art];
+      setMaskTile(uniforms.coastMask,art);
       uniforms.scrollTime.value=time;
       uniforms.waveTime.value=reduced?0:time;
       uniforms.menu.value=playing?0:.73;
-      uniforms.swell.value=THREE.MathUtils.lerp(settingsFrom.swell,settingsTo.swell,blend);
-      uniforms.storm.value=rain;
-      uniforms.rain.value=reduced?0:rain;
-      uniforms.snow.value=reduced?0:THREE.MathUtils.lerp(settingsFrom.snow,settingsTo.snow,blend);
-      uniforms.dust.value=(reduced?.53:1)*THREE.MathUtils.lerp(settingsFrom.dust ?? 0,settingsTo.dust ?? 0,blend);
+      uniforms.swell.value=swell;
+      uniforms.storm.value=storm;
+      uniforms.rain.value=reduced?0:storm;
+      uniforms.snow.value=reduced?0:snow;
+      uniforms.dust.value=(reduced?.53:1)*dust;
     }
   };
 }
