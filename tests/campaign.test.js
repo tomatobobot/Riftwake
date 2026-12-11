@@ -160,6 +160,9 @@ test('distinct Mars visits cover its three landscapes and introduce the Mars gua
   assert.ok(mission.boss.mars && !mission.boss.final);
   assert.equal(mission.bullets.active.filter(shot=>shot.style==='ionEnemy').length,8);
   for(const turret of mission.boss.parts.slice(0,2)) mission.damagePart(turret,turret.hp);
+  assert.ok(mission.boss.escorts.corePending);
+  mission.player.invuln=10;
+  for(let i=0;i<360 && mission.boss.escorts.corePending;i++) mission.updateBoss(1/60);
   assert.ok(mission.enemies.some(enemy=>enemy.type==='gate'));
 });
 
@@ -239,6 +242,47 @@ test('later boss phases bring reinforcements and the final core locks for the sw
   final.updateBoss(beam.warning+beam.active+beam.release+.01);
   assert.equal(final.boss.beam,null);
   assert.equal(final.boss.parts[2].locked,false);
+});
+
+test('ordinary bosses bring an entry pair and a second escort from the opposite flank',()=>{
+  const mission=new Mission(blankProfile());
+  mission.enterBoss();
+  mission.updateBoss(.85);
+  assert.equal(mission.enemies.length,0);
+  mission.updateBoss(.1);
+  assert.deepEqual(mission.enemies.map(({type})=>type),['interceptor','skimmer']);
+  const side=Math.sign(mission.enemies[0].x);
+  assert.equal(Math.sign(mission.enemies[1].x),-side);
+  mission.updateBoss(7.55);
+  assert.deepEqual(mission.enemies.slice(2).map(({type})=>type),['flanker','interceptor']);
+  assert.equal(Math.sign(mission.enemies[2].x),-side);
+  mission.updateBoss(10);
+  assert.equal(mission.spawned,4);
+});
+
+test('fortress escorts wait for squad capacity and a break in heavy fire',()=>{
+  const mission=new Mission(blankProfile(),{stage:10});
+  mission.enterBoss();
+  for(let i=0;i<8;i++) mission.spawn('skimmer',0,4);
+  mission.updateBoss(1);
+  assert.equal(mission.spawned,8);
+  mission.enemies[0].dead=true;
+  mission.updateBoss(1/60);
+  assert.equal(mission.spawned,11);
+  assert.equal(mission.enemies.filter(enemy=>!enemy.dead).length,10);
+
+  for(const enemy of mission.enemies) enemy.dead=true;
+  const {boss}=mission;
+  mission.damagePart(boss.parts[0],boss.parts[0].hp);
+  mission.damagePart(boss.parts[1],boss.parts[1].hp);
+  mission.player.invuln=20;
+  for(let i=0;i<60*9 && boss.escorts.corePending;i++) {
+    mission.updateBoss(1/60);
+    if(boss.attack) assert.equal(mission.spawned,11);
+  }
+  assert.equal(boss.escorts.corePending,false);
+  assert.equal(mission.enemies.filter(enemy=>!enemy.dead).length,4);
+  assert.ok(mission.enemies.some(enemy=>enemy.type==='warden' && !enemy.dead));
 });
 
 test('stage labels survive local storage with older route-only records',()=>{

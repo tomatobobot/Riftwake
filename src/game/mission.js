@@ -2,6 +2,7 @@ import {MAX_AIRCRAFT_WRECKS, PROJECTILE_LIFE} from './rules.js';
 import * as player from './player.js';
 import * as enemies from './enemies.js';
 import * as boss from './boss.js';
+import {updateBossEscorts} from './boss-escorts.js';
 import {damageCache, damageJammer, updateObjectives} from './objectives.js';
 import {Projectiles, updateBullets} from './projectiles.js';
 import {createSkill, useSkill} from './skills.js';
@@ -89,7 +90,10 @@ export class Mission {
     else if(part===this.cache) damageCache(this,part,damage);
     else boss.damagePart(this,part,damage);
   }
-  updateBoss(dt) {return boss.updateBoss(this,dt);}
+  updateBoss(dt) {
+    boss.updateBoss(this,dt);
+    updateBossEscorts(this);
+  }
   updateBullets(dt) {return updateBullets(this,dt);}
 
   step(dt,input={}) {

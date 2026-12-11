@@ -3,6 +3,7 @@ import {approach, clamp} from './math.js';
 import {earnExperience} from './flight-level.js';
 import {startFinalCore, updateFinalBoss} from './final-boss.js';
 import {updateSweep} from './sweep-beam.js';
+import {createBossEscorts, requestCoreEscorts} from './boss-escorts.js';
 
 const W=FIELD.halfWidth;
 
@@ -16,6 +17,7 @@ export function enterBoss(mission) {
   const mars=mission.route.surface==='mars';
   const weaponPods=mission.operation?.encounter==='weaponBoss' && !final;
   mission.boss={x:0,y:15,age:0,phase:1,timer:2.6,pattern:0,beam:null,cut,final,mars,orbit:mission.route.surface==='orbit',
+    escorts:createBossEscorts(mission.player,final),
     weaponPods,apex:mission.operation?.apex,finale:mission.operation?.finale,shutterOpen:0,parts:[
     {id:'port',offset:-offset,x:-offset,y:15,radius:1.0,hp:cut?0:turretHp,maxHp:turretHp,dead:cut},
     {id:'starboard',offset,x:offset,y:15,radius:1.0,hp:turretHp,maxHp:turretHp},
@@ -49,11 +51,7 @@ export function damagePart(mission,part,damage) {
   earnExperience(mission,62);
   if(boss.parts[0].dead && boss.parts[1].dead) {
     boss.phase=2;boss.timer=1.1;boss.pattern=0;
-    const reinforces=!boss.cut && (mission.stage>=2 || mission.route.dock);
-    if(reinforces) {
-      const formation=boss.mars?'marsConvoy':mission.operation?.reinforcement ?? 'guard';
-      mission.spawnWave(formation,mission.player.x<0?1:-1);
-    }
+    const reinforces=requestCoreEscorts(mission);
     if(boss.final) {
       startFinalCore(mission,2);
     } else {

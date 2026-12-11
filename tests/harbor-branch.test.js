@@ -65,6 +65,8 @@ test('closing on the jammer lets normal rounds destroy it and disables the boss 
   assert.equal(core.locked,true);
   mission.damagePart(starboard,starboard.hp);
   assert.equal(core.locked,false);
+  mission.player.invuln=25;
+  for(let i=0;i<60*19;i++) mission.updateBoss(dt);
   assert.equal(mission.enemies.length,0);
 });
 
